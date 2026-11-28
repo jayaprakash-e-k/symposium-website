@@ -6,13 +6,16 @@ use App\Enums\EventCategory;
 use App\Filament\Support\DepartmentScope;
 use App\Models\User;
 use App\Services\Reports\Report;
+use App\Services\Reports\ReportCache;
 use App\Services\Reports\ReportExporter;
 use App\Services\Reports\ReportScope;
 use App\Settings\SymposiumSettings;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
+use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Carbon;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -100,12 +103,41 @@ abstract class ReportPage extends Page
     }
 
     /**
-     * @return array{stats: list<array<string, mixed>>, charts: list<array<string, mixed>>, tables: list<array<string, mixed>>}
+     * Bypass the cache on the next build (set by the Refresh action).
+     */
+    protected bool $fresh = false;
+
+    /**
+     * The cached build: data plus when it was generated.
+     *
+     * @return array{data: array{stats: list<array<string, mixed>>, charts: list<array<string, mixed>>, tables: list<array<string, mixed>>}, generated_at: string, cached: bool}
      */
     #[Computed]
+    public function result(): array
+    {
+        $fresh = $this->fresh;
+        $this->fresh = false;
+
+        return app(ReportCache::class)->get($this->reportInstance(), $this->scope(), $fresh);
+    }
+
+    /**
+     * @return array{stats: list<array<string, mixed>>, charts: list<array<string, mixed>>, tables: list<array<string, mixed>>}
+     */
     public function data(): array
     {
-        return $this->reportInstance()->build($this->scope());
+        return $this->result['data'];
+    }
+
+    public function generatedAt(): Carbon
+    {
+        return Carbon::parse($this->result['generated_at']);
+    }
+
+    public function refreshReport(): void
+    {
+        $this->fresh = true;
+        unset($this->result);
     }
 
     /**
@@ -171,6 +203,16 @@ abstract class ReportPage extends Page
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('refresh')
+                ->label(__('Refresh'))
+                ->icon(Heroicon::OutlinedArrowPath)
+                ->color('gray')
+                ->action(function (): void {
+                    $this->refreshReport();
+                    $this->result;
+
+                    Notification::make()->success()->title(__('Report refreshed'))->send();
+                }),
             ActionGroup::make([
                 Action::make('exportCsv')
                     ->label(__('Export CSV'))

@@ -18,6 +18,7 @@ use App\Models\Payment;
 use App\Models\User;
 use App\Services\Reports\FinancialReport;
 use App\Services\Reports\OverviewReport;
+use App\Services\Reports\ReportCache;
 use App\Services\Reports\ReportExporter;
 use App\Services\Reports\ReportScope;
 use App\Services\Reports\ResultsReport;
@@ -198,5 +199,83 @@ class ReportsTest extends TestCase
 
         $this->actingAs($viewer->refresh());
         Livewire::test(RegistrationSummary::class)->assertActionHidden('exportCsv');
+    }
+
+    public function test_pdf_includes_line_and_bar_charts(): void
+    {
+        $event = Event::factory()->create(['name' => 'Robo Race']);
+        $this->registrations($event, 2);
+        $registration = EventRegistration::query()->firstOrFail();
+        EventResult::query()->create(['event_id' => $event->id, 'position' => 1, 'event_registration_id' => $registration->id]);
+        $scope = new ReportScope(User::factory()->admin()->create()->refresh());
+        $exporter = app(ReportExporter::class);
+
+        $trend = app(TrendReport::class);
+        $html = $exporter->pdfHtml($trend, $scope, $trend->build($scope));
+        $this->assertStringContainsString('data:image/svg+xml;base64,', $html);
+        preg_match('/data:image\/svg\+xml;base64,([^"]+)/', $html, $m);
+        $this->assertStringContainsString('<polyline', base64_decode($m[1]));
+
+        $results = app(ResultsReport::class);
+        $html = $exporter->pdfHtml($results, $scope, $results->build($scope));
+        $this->assertStringContainsString('Top colleges by points', $html);
+        $this->assertStringContainsString('class="bar-fill"', $html);
+
+        $this->assertStringStartsWith('%PDF', $exporter->pdfString($trend, $scope, $trend->build($scope)));
+    }
+
+    public function test_reports_are_cached_until_the_data_changes(): void
+    {
+        $event = Event::factory()->create();
+        $this->registrations($event, 1);
+        $scope = new ReportScope(User::factory()->admin()->create()->refresh());
+        $cache = app(ReportCache::class);
+        $report = app(OverviewReport::class);
+
+        $first = $cache->get($report, $scope);
+        $this->assertFalse($first['cached']);
+        $this->assertTrue($cache->get($report, $scope)['cached']);
+        $this->assertSame($first['data'], $cache->get($report, $scope)['data']);
+
+        $this->registrations($event, 1);
+        $after = $cache->get($report, $scope);
+        $this->assertFalse($after['cached'], 'a new registration changes the data version');
+        $this->assertNotSame($first['data'], $after['data']);
+
+        $this->assertFalse($cache->get($report, $scope, fresh: true)['cached']);
+    }
+
+    public function test_cache_keys_are_separated_by_scope_and_filters(): void
+    {
+        $mine = Event::factory()->create();
+        $coordinator = Coordinator::factory()->create();
+        $coordinator->events()->attach($mine);
+        $admin = User::factory()->admin()->create()->refresh();
+        $cache = app(ReportCache::class);
+        $report = app(OverviewReport::class);
+
+        $keys = [
+            $cache->key($report, new ReportScope($admin)),
+            $cache->key($report, new ReportScope($coordinator->user->refresh())),
+            $cache->key($report, new ReportScope($admin, ['event' => $mine->id])),
+            $cache->key($report, new ReportScope($admin, ['from' => '2026-11-01'])),
+            $cache->key(app(TrendReport::class), new ReportScope($admin)),
+        ];
+
+        $this->assertCount(5, array_unique($keys));
+    }
+
+    public function test_refresh_action_rebuilds_and_page_shows_generated_time(): void
+    {
+        $this->registrations(Event::factory()->create(), 1);
+        $this->actingAs(User::factory()->admin()->create()->refresh());
+
+        Livewire::test(RegistrationSummary::class)->assertSee('Generated');
+
+        $component = Livewire::test(RegistrationSummary::class);
+        $this->assertTrue($component->instance()->result['cached']);
+
+        $component->callAction('refresh')->assertNotified('Report refreshed');
+        $this->assertFalse($component->instance()->result['cached']);
     }
 }

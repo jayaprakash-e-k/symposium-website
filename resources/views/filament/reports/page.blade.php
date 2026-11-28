@@ -1,5 +1,5 @@
 @php
-    $data = $this->data;
+    $data = $this->data();
     $filters = $this->filters();
 @endphp
 <x-filament-panels::page>
@@ -66,7 +66,12 @@
                 <x-filament::loading-indicator wire:loading class="h-5 w-5 text-gray-400" />
             </div>
         </div>
-        <p class="mt-3 text-xs text-gray-500 dark:text-gray-400">{{ $this->scope()->describe() }}</p>
+        <p class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-gray-500 dark:text-gray-400">
+            <span>{{ $this->scope()->describe() }}</span>
+            <span title="{{ $this->generatedAt()->format('d M Y, h:i:s A') }}">
+                {{ __('Generated :time', ['time' => $this->generatedAt()->diffForHumans()]) }}@if ($this->result['cached']) · {{ __('cached for up to :n min', ['n' => intdiv(\App\Services\Reports\ReportCache::TTL_SECONDS, 60)]) }}@endif
+            </span>
+        </p>
     </x-filament::section>
 
     {{-- Stats --}}

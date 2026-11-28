@@ -2,7 +2,7 @@
     $palette = ['var(--primary-500)', 'var(--color-amber-500, #f59e0b)', 'var(--color-sky-500, #0ea5e9)', 'var(--color-emerald-500, #10b981)', 'var(--color-rose-500, #f43f5e)'];
     $labels = $chart['labels'];
     $series = $chart['series'];
-    $format = fn ($v) => $chart['money'] ? '₹'.number_format($v, $v == (int) $v ? 0 : 2) : number_format($v, $v == (int) $v ? 0 : 1);
+    $format = fn ($v) => $chart['money'] ? \App\Support\Money::format((int) round($v * 100)) : number_format($v, $v == (int) $v ? 0 : 1);
     $max = max(1, collect($series)->flatMap(fn ($s) => $s['values'])->max() ?? 0);
 @endphp
 

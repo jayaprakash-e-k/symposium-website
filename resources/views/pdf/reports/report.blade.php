@@ -8,6 +8,15 @@
     .stat-hint { font-size: 8.5px; color: #6b7280; margin-top: 2px; }
     h2.section { font-size: 12px; margin: 16px 0 6px; }
     .num { text-align: right; }
+    .chart { page-break-inside: avoid; }
+    .bars { width: 100%; }
+    .bars td { padding: 1.5px 0; vertical-align: middle; }
+    .bar-label { width: 28%; font-size: 9px; color: #374151; padding-right: 8px; }
+    .bar-track { width: 60%; }
+    .bar-fill { height: 7px; }
+    .bar-value { width: 12%; font-size: 9px; color: #6b7280; padding-left: 6px; white-space: nowrap; }
+    .legend { font-size: 9px; color: #6b7280; margin: 4px 0 0; }
+    .swatch { font-size: 8px; }
 @endsection
 
 @section('body')
@@ -39,6 +48,11 @@
             @endforeach
         </tr>
     </table>
+
+    @php $colors = [$theme->primary(), $theme->accent(), $theme->secondary(), '#0ea5e9', '#10b981']; @endphp
+    @foreach ($data['charts'] as $chart)
+        @include('pdf.reports.chart', ['chart' => $chart, 'colors' => $colors, 'landscape' => $report->landscape()])
+    @endforeach
 
     @foreach ($data['tables'] as $table)
         <h2 class="section">{{ $table['title'] }}</h2>

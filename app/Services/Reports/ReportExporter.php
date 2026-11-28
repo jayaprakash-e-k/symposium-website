@@ -52,16 +52,17 @@ class ReportExporter
     /**
      * @param  array{stats: list<array<string, mixed>>, charts: list<array<string, mixed>>, tables: list<array<string, mixed>>}  $data
      */
+    public function pdfHtml(Report $report, ReportScope $scope, array $data): string
+    {
+        return view('pdf.reports.report', $this->pdfViewData($report, $scope, $data))->render();
+    }
+
+    /**
+     * @param  array{stats: list<array<string, mixed>>, charts: list<array<string, mixed>>, tables: list<array<string, mixed>>}  $data
+     */
     public function pdfString(Report $report, ReportScope $scope, array $data): string
     {
-        return Pdf::loadView('pdf.reports.report', [
-            'report' => $report,
-            'scopeLabel' => $scope->describe(),
-            'data' => $data,
-            'theme' => $this->theme,
-            'documentTitle' => $report->title(),
-            'logo' => $this->theme->logoDataUri('symposium'),
-        ])
+        return Pdf::loadView('pdf.reports.report', $this->pdfViewData($report, $scope, $data))
             ->setPaper('a4', $report->landscape() ? 'landscape' : 'portrait')
             ->setOption(['isRemoteEnabled' => false, 'isPhpEnabled' => false, 'isJavascriptEnabled' => false, 'defaultFont' => 'DejaVu Sans'])
             ->addInfo(['Title' => $report->title()])
@@ -76,6 +77,22 @@ class ReportExporter
         $pdf = $this->pdfString($report, $scope, $data);
 
         return response()->streamDownload(fn () => print ($pdf), $this->filename($report, 'pdf'), ['Content-Type' => 'application/pdf']);
+    }
+
+    /**
+     * @param  array{stats: list<array<string, mixed>>, charts: list<array<string, mixed>>, tables: list<array<string, mixed>>}  $data
+     * @return array<string, mixed>
+     */
+    private function pdfViewData(Report $report, ReportScope $scope, array $data): array
+    {
+        return [
+            'report' => $report,
+            'scopeLabel' => $scope->describe(),
+            'data' => $data,
+            'theme' => $this->theme,
+            'documentTitle' => $report->title(),
+            'logo' => $this->theme->logoDataUri('symposium'),
+        ];
     }
 
     private function filename(Report $report, string $extension): string
