@@ -86,7 +86,7 @@ class SignatoryResource extends Resource
             ->columns([
                 ImageColumn::make('signature')->label('Signature')
                     ->state(fn (Signatory $record): string => route('signatures.image', $record))
-                    ->imageHeight(36)->extraImgAttributes(['class' => 'rounded bg-white p-0.5']),
+                    ->imageHeight(36)->extraImgAttributes(fn (Signatory $record): array => ['class' => 'rounded bg-white p-0.5', 'alt' => 'Signature of '.$record->name]),
                 TextColumn::make('name')->searchable()->weight(FontWeight::Medium)->description(fn (Signatory $record): string => $record->designation),
                 TextColumn::make('department.short_name')->label('Department')->placeholder('Whole college')
                     ->visible(fn (): bool => DepartmentResource::isMultiDepartment()),

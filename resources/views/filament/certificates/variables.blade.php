@@ -11,7 +11,7 @@
                 <div class="min-w-0">
                     <code class="block truncate font-mono text-xs text-primary-600 dark:text-primary-400">{{ $token }}</code>
                     <span class="block text-xs text-gray-500 dark:text-gray-400">{{ $meta['label'] }}</span>
-                    <span class="block truncate text-xs text-gray-400 dark:text-gray-500">{{ __('e.g.') }} {{ $meta['sample'] }}</span>
+                    <span class="block truncate text-xs text-gray-400 dark:text-gray-400">{{ __('e.g.') }} {{ $meta['sample'] }}</span>
                 </div>
                 <button type="button"
                         x-data="{ copied: false }"

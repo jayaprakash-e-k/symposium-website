@@ -17,7 +17,7 @@
                 {!! $this->previewSvg($this->venueUrl()) !!}
             </div>
             <div class="min-w-0 space-y-4">
-                <p class="break-all font-mono text-xs text-zinc-500">{{ $this->venueUrl() }}</p>
+                <p class="break-all font-mono text-xs text-zinc-500 dark:text-zinc-400">{{ $this->venueUrl() }}</p>
                 <div class="flex flex-wrap gap-2">
                     <x-filament::button wire:click="download('poster')" icon="heroicon-o-document-arrow-down">A4 poster (PDF)</x-filament::button>
                     <x-filament::button wire:click="download('png')" color="gray" icon="heroicon-o-photo">PNG</x-filament::button>
@@ -36,7 +36,7 @@
                     </div>
                     <div class="min-w-0">
                         <p class="font-medium text-zinc-950 dark:text-white">{{ $event->name }}</p>
-                        <p class="text-xs text-zinc-500">
+                        <p class="text-xs text-zinc-500 dark:text-zinc-400">
                             {{ $event->starts_at?->format('D j M, g:i A') ?? 'Date to be announced' }}@if ($event->venue) · {{ $event->venue }}@endif
                             @unless ($event->acceptsRegistrations()) · <span class="text-warning-600">registrations closed</span>@endunless
                         </p>
@@ -49,7 +49,7 @@
                 </div>
             </div>
         @empty
-            <p class="text-sm text-zinc-500">No events available to you yet.</p>
+            <p class="text-sm text-zinc-500 dark:text-zinc-400">No events available to you yet.</p>
         @endforelse
     </x-filament::section>
 </x-filament-panels::page>

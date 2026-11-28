@@ -173,7 +173,9 @@ class ParticipantResource extends Resource
                 TextColumn::make('department')->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('year_of_study')->label('Year')->toggleable(isToggledHiddenByDefault: true),
                 IconColumn::make('user.email_verified_at')->label('Verified')->boolean(),
-                IconColumn::make('fee_paid_at')->label('Fee paid')->boolean(),
+                IconColumn::make('fee_paid_at')->label('Fee paid')->boolean()
+                    ->state(fn (Participant $record): bool => $record->fee_paid_at !== null)
+                    ->tooltip(fn (Participant $record): string => $record->fee_paid_at !== null ? 'Paid' : 'Not paid'),
                 TextColumn::make('source')->badge()->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('created_at')->label('Registered')->dateTime('d M Y')->sortable(),
             ])

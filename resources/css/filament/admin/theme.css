@@ -43,8 +43,15 @@
         @apply gap-y-5 px-3 py-4;
     }
 
+    /* Placeholders ("Not set", "Online", …) stay readable on dark rows (WCAG AA). */
+    .fi-ta-cell .fi-ta-placeholder,
+    .fi-ta-col .fi-ta-placeholder,
+    .fi-in-placeholder {
+        @apply dark:text-gray-400;
+    }
+
     .fi-sidebar-group-label {
-        @apply text-[11px] font-semibold tracking-wider text-zinc-400 uppercase dark:text-zinc-500;
+        @apply text-[11px] font-semibold tracking-wider text-zinc-500 uppercase dark:text-zinc-400;
     }
 
     .fi-sidebar-item-btn {

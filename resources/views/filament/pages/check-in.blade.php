@@ -88,12 +88,12 @@
                     <button type="button" wire:click="lookup('{{ $recent->code }}')" class="flex w-full items-center justify-between gap-3 border-b border-zinc-100 py-2.5 text-left text-sm last:border-0 hover:text-primary-600 dark:border-white/5">
                         <span>
                             <span class="font-medium text-zinc-950 dark:text-white">{{ $recent->user->name }}</span>
-                            <span class="ms-1 font-mono text-xs text-zinc-500">{{ $recent->code }}</span>
+                            <span class="ms-1 font-mono text-xs text-zinc-500 dark:text-zinc-400">{{ $recent->code }}</span>
                         </span>
-                        <span class="text-xs text-zinc-500">{{ $recent->checked_in_at->diffForHumans() }}</span>
+                        <span class="text-xs text-zinc-500 dark:text-zinc-400">{{ $recent->checked_in_at->diffForHumans() }}</span>
                     </button>
                 @empty
-                    <p class="text-sm text-zinc-500">Nobody has been checked in yet.</p>
+                    <p class="text-sm text-zinc-500 dark:text-zinc-400">Nobody has been checked in yet.</p>
                 @endforelse
             </x-filament::section>
         </div>
@@ -107,7 +107,7 @@
                             <p class="font-mono text-sm font-semibold tracking-widest text-primary-600 dark:text-primary-400">{{ $participant->code }}</p>
                             <h2 class="mt-1 text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white">{{ $participant->user->name }}</h2>
                             <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{{ $participant->college }}</p>
-                            <p class="text-sm text-zinc-500">{{ $participant->department }} · {{ $participant->degree }} {{ $participant->year_of_study }}</p>
+                            <p class="text-sm text-zinc-500 dark:text-zinc-400">{{ $participant->department }} · {{ $participant->degree }} {{ $participant->year_of_study }}</p>
                             <div class="mt-3 flex flex-wrap gap-2">
                                 @if ($participant->user->email_verified_at)
                                     <x-filament::badge color="success" icon="heroicon-m-check-badge">Email verified</x-filament::badge>
@@ -152,7 +152,7 @@
                         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-100 py-3 last:border-0 dark:border-white/5" wire:key="member-{{ $member->id }}">
                             <div>
                                 <p class="font-medium text-zinc-950 dark:text-white">{{ $member->event->name }}</p>
-                                <p class="text-xs text-zinc-500">{{ $member->event->starts_at?->format('D j M, g:i A') }}@if ($member->event->venue) · {{ $member->event->venue }}@endif @if ($member->registration->team_name) · Team {{ $member->registration->team_name }}@endif</p>
+                                <p class="text-xs text-zinc-500 dark:text-zinc-400">{{ $member->event->starts_at?->format('D j M, g:i A') }}@if ($member->event->venue) · {{ $member->event->venue }}@endif @if ($member->registration->team_name) · Team {{ $member->registration->team_name }}@endif</p>
                             </div>
                             @can('registrations.update')
                                 <div class="flex gap-2">
@@ -164,7 +164,7 @@
                             @endcan
                         </div>
                     @empty
-                        <p class="text-sm text-zinc-500">No registrations for events you manage.</p>
+                        <p class="text-sm text-zinc-500 dark:text-zinc-400">No registrations for events you manage.</p>
                     @endforelse
 
                     @if ($this->registerableEvents->isNotEmpty())
@@ -179,14 +179,14 @@
                             </x-filament::input.wrapper>
                             <x-filament::button type="submit" icon="heroicon-o-plus" color="gray">Register</x-filament::button>
                         </form>
-                        <p class="mt-2 text-xs text-zinc-500">Registers this participant individually. Teams can add members from Registrations.</p>
+                        <p class="mt-2 text-xs text-zinc-500 dark:text-zinc-400">Registers this participant individually. Teams can add members from Registrations.</p>
                     @endif
                 </x-filament::section>
             @else
                 <div class="flex h-full min-h-72 flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-zinc-300 p-10 text-center dark:border-white/10">
                     <x-filament::icon icon="heroicon-o-identification" class="h-12 w-12 text-zinc-400" />
                     <p class="text-base font-semibold text-zinc-950 dark:text-white">Ready to check in</p>
-                    <p class="max-w-sm text-sm text-zinc-500">Scan a pass or enter a participant ID to see their details, fee status and event attendance.</p>
+                    <p class="max-w-sm text-sm text-zinc-500 dark:text-zinc-400">Scan a pass or enter a participant ID to see their details, fee status and event attendance.</p>
                 </div>
             @endif
         </div>
