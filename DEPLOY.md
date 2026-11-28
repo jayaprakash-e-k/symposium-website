@@ -73,6 +73,8 @@ index index.php;
 location / { try_files $uri $uri/ /index.php?$query_string; }
 location ~ \.php$ { include snippets/fastcgi-php.conf; fastcgi_pass unix:/run/php/php8.3-fpm.sock; }
 location ~ /\.(?!well-known) { deny all; }
+location /build/   { expires 1y; add_header Cache-Control "public, immutable"; try_files $uri =404; }
+location /storage/ { expires 30d; add_header Cache-Control "public"; try_files $uri =404; }
 ```
 
 **Apache / cPanel**: point the domain's document root at `public/` (the bundled

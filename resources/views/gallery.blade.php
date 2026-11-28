@@ -8,7 +8,7 @@
                     <div class="mt-6 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
                         @foreach ($images as $image)
                             <a href="{{ $image->url() }}" target="_blank" rel="noopener">
-                                <img src="{{ $image->url() }}" alt="{{ $image->caption ?? $heading }}" loading="lazy" class="aspect-square w-full rounded-xl object-cover transition hover:opacity-90">
+                                <img src="{{ \App\Support\ResponsiveImage::url($image->path, 640) }}" srcset="{{ \App\Support\ResponsiveImage::srcset($image->path, [400, 640, 960]) }}" sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw" alt="{{ $image->caption ?? $heading }}" loading="lazy" decoding="async" class="aspect-square w-full rounded-xl object-cover transition hover:opacity-90">
                             </a>
                         @endforeach
                     </div>

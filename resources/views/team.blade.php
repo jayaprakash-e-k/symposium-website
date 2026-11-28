@@ -18,7 +18,7 @@
                         <li class="group" data-reveal style="--reveal-index: {{ $i % 3 }}">
                             <div class="relative aspect-square overflow-hidden rounded-3xl bg-paper-2">
                                 @if ($photo = Branding::url($member->photo))
-                                    <img src="{{ $photo }}" alt="{{ $member->name }}" loading="lazy" class="h-full w-full object-cover transition duration-700 group-hover:scale-105">
+                                    <img src="{{ \App\Support\ResponsiveImage::url($member->photo, 400) }}" srcset="{{ \App\Support\ResponsiveImage::srcset($member->photo, [240, 400, 640]) }}" sizes="(min-width: 768px) 20vw, 50vw" alt="{{ $member->name }}" loading="lazy" decoding="async" class="h-full w-full object-cover transition duration-700 group-hover:scale-105">
                                 @else
                                     <span class="flex h-full items-center justify-center font-display text-7xl font-bold text-ink/15" aria-hidden="true">{{ collect(explode(' ', preg_replace('/^(Dr|Prof|Mr|Ms|Mrs)\.?\s+/i', '', $member->name)))->map(fn ($w) => mb_substr($w, 0, 1))->take(2)->implode('') }}</span>
                                 @endif
