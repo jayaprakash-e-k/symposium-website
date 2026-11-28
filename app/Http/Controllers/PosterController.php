@@ -12,6 +12,8 @@ class PosterController extends Controller
 {
     public function __invoke(PosterGenerator $generator): Response
     {
-        return response($generator->html())->header('X-Robots-Tag', 'noindex');
+        return response($generator->html())
+            ->header('X-Robots-Tag', 'noindex')
+            ->header('Cache-Control', 'public, max-age=300');
     }
 }

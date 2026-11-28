@@ -93,6 +93,11 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('register', fn (Request $request): Limit => Limit::perHour(10)->by('register|'.$request->ip()));
 
+        // Heavy renders (poster HTML with inlined fonts, pass PDF, certificate ZIPs) get their own counters.
+        RateLimiter::for('poster', fn (Request $request): Limit => Limit::perMinute(20)->by('poster|'.$request->ip()));
+        RateLimiter::for('pass', fn (Request $request): Limit => Limit::perMinute(10)->by('pass|'.($request->user()?->getKey() ?? $request->ip())));
+        RateLimiter::for('certificate-archive', fn (Request $request): Limit => Limit::perMinute(3)->by('certificate-archive|'.($request->user()?->getKey() ?? $request->ip())));
+
         RateLimiter::for('otp-verify', fn (Request $request): Limit => Limit::perMinute(6)->by('otp|'.($request->user()?->getKey() ?? $request->ip())));
 
         RateLimiter::for('otp-resend', fn (Request $request): array => [

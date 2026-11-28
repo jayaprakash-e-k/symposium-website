@@ -36,7 +36,7 @@ Route::middleware('site.ready')->group(function (): void {
     Route::get('/events/{event}', [EventController::class, 'show'])->name('events.show');
     Route::get('/gallery', GalleryController::class)->name('gallery');
     Route::get('/team', TeamController::class)->name('team');
-    Route::get('/poster', PosterController::class)->name('poster');
+    Route::get('/poster', PosterController::class)->middleware('throttle:poster')->name('poster');
     Route::get('/contact', [ContactController::class, 'create'])->name('contact');
     Route::post('/contact', [ContactController::class, 'store'])->middleware('throttle:contact')->name('contact.store');
 
@@ -61,7 +61,8 @@ Route::get('/check-in/{participant:code}', CheckInLinkController::class)->middle
 // Certificate PDFs for their recipient or for staff who manage the event (policy-checked).
 Route::middleware(['auth', 'throttle:60,1'])->group(function (): void {
     Route::get('/certificates/{certificate:code}/download', CertificateDownloadController::class)->name('certificates.download');
-    Route::get('/certificates/events/{event:id}/archive', CertificateArchiveController::class)->name('certificates.archive');
+    // A ZIP renders up to 500 PDFs: keep it to a few per minute.
+    Route::get('/certificates/events/{event:id}/archive', CertificateArchiveController::class)->middleware('throttle:certificate-archive')->name('certificates.archive');
     Route::get('/certificates/templates/{template}/preview', CertificateTemplatePreviewController::class)->name('certificates.templates.preview');
     Route::get('/certificates/designs/{preset}/thumbnail', CertificatePresetImageController::class)->name('certificates.presets.thumbnail');
     Route::get('/signatures/{signatory}/image', SignatureImageController::class)->withTrashed()->name('signatures.image');
@@ -83,7 +84,7 @@ Route::get('/profile', [ProfileController::class, 'edit'])->middleware(['auth', 
 // Participant area
 Route::middleware(['auth', 'participant', 'verified.otp'])->group(function (): void {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
-    Route::get('/pass', PassController::class)->name('pass.download');
+    Route::get('/pass', PassController::class)->middleware('throttle:pass')->name('pass.download');
     Route::get('/certificates', [CertificateController::class, 'index'])->name('participant.certificates');
 
     Route::middleware('throttle:participant-actions')->group(function (): void {
