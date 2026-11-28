@@ -8,9 +8,15 @@ use App\Enums\RegistrationStatus;
 use App\Exceptions\DomainRuleException;
 use App\Filament\Concerns\ScopesToManagedEvents;
 use App\Filament\Resources\EventRegistrations\Pages\ListEventRegistrations;
+use App\Filament\Resources\EventRegistrations\Pages\ViewEventRegistration;
+use App\Filament\Resources\EventRegistrations\RelationManagers\MembersRelationManager;
+use App\Filament\Resources\Events\EventResource;
+use App\Filament\Resources\PaperSubmissions\PaperSubmissionResource;
 use App\Filament\Resources\Participants\ParticipantResource;
 use App\Filament\Support\DepartmentScope;
 use App\Models\EventRegistration;
+use App\Models\EventResult;
+use App\Models\PaperSubmission;
 use App\Models\Payment;
 use App\Models\RegistrationMember;
 use App\Services\PaymentService;
@@ -21,10 +27,15 @@ use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
+use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Infolists\Components\RepeatableEntry;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -33,6 +44,9 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use UnitEnum;
 
 class EventRegistrationResource extends Resource
@@ -71,7 +85,85 @@ class EventRegistrationResource extends Resource
 
     public static function getGlobalSearchResultUrl(Model $record): ?string
     {
-        return static::getUrl('index', ['tableSearch' => $record->leader->code]);
+        return static::getUrl('view', ['record' => $record]);
+    }
+
+    public static function infolist(Schema $schema): Schema
+    {
+        return $schema->components([
+            Section::make('Registration')->icon(Heroicon::OutlinedClipboardDocumentCheck)->columns(4)->columnSpanFull()->schema([
+                TextEntry::make('event.name')->label('Event')->weight('medium')
+                    ->url(fn (EventRegistration $record): ?string => Gate::allows('update', $record->event) ? EventResource::getUrl('edit', ['record' => $record->event]) : null),
+                TextEntry::make('team_name')->label('Team')->placeholder('Individual entry'),
+                TextEntry::make('status')->badge(),
+                TextEntry::make('created_at')->label('Registered')->dateTime('d M Y, h:i A'),
+                TextEntry::make('leader.code')->label('Leader ID')->copyable(),
+                TextEntry::make('leader.user.name')->label('Leader'),
+                TextEntry::make('leader.college')->label('College'),
+                TextEntry::make('leader.user.phone')->label('Phone')->placeholder('—'),
+                TextEntry::make('fee')->label('Event fee')
+                    ->state(fn (EventRegistration $record): string => $record->event->fee === 0 ? 'Free' : Money::format($record->amountDue())),
+                TextEntry::make('outstanding')->label('Outstanding')
+                    ->state(fn (EventRegistration $record): string => Money::format(app(PaymentService::class)->outstanding($record)))
+                    ->color(fn (EventRegistration $record): ?string => app(PaymentService::class)->outstanding($record) > 0 ? 'danger' : 'success'),
+                TextEntry::make('result')->label('Result')->badge()->color('warning')->icon(Heroicon::OutlinedTrophy)
+                    ->state(fn (EventRegistration $record): ?string => static::result($record)?->positionLabel())
+                    ->visible(fn (EventRegistration $record): bool => static::result($record) !== null),
+            ]),
+            Section::make('Paper submission')->icon(Heroicon::OutlinedDocumentText)->columns(4)->columnSpanFull()
+                ->visible(fn (EventRegistration $record): bool => $record->paperSubmission !== null && Gate::allows('view', $record->paperSubmission))
+                ->schema([
+                    TextEntry::make('paperSubmission.title')->label('Title')->columnSpan(2)
+                        ->url(fn (EventRegistration $record): ?string => $record->paperSubmission ? PaperSubmissionResource::getUrl('view', ['record' => $record->paperSubmission]) : null),
+                    TextEntry::make('paperSubmission.status')->label('Status')->badge(),
+                    TextEntry::make('paperSubmission.created_at')->label('Submitted')->dateTime('d M Y, h:i A'),
+                ])
+                ->footerActions([
+                    Action::make('downloadPaper')
+                        ->label('Download file')
+                        ->icon(Heroicon::OutlinedArrowDownTray)
+                        ->color('gray')
+                        ->visible(fn (EventRegistration $record): bool => filled($record->paperSubmission?->file_path) && Gate::allows('download', $record->paperSubmission))
+                        ->action(function (EventRegistration $record): ?StreamedResponse {
+                            $paper = $record->paperSubmission;
+                            abort_if($paper === null, 404);
+                            Gate::authorize('download', $paper);
+
+                            return static::downloadPaper($paper);
+                        }),
+                ]),
+            Section::make('Payments')->icon(Heroicon::OutlinedBanknotes)->columnSpanFull()
+                ->visible(fn (): bool => Gate::allows('viewAny', Payment::class))
+                ->schema([
+                    RepeatableEntry::make('payments')->hiddenLabel()->columns(5)->schema([
+                        TextEntry::make('participant.code')->label('Paid by'),
+                        TextEntry::make('amount')->formatStateUsing(fn (int $state): string => Money::format($state)),
+                        TextEntry::make('method')->badge(),
+                        TextEntry::make('status')->badge(),
+                        TextEntry::make('paid_at')->dateTime('d M Y, h:i A')->placeholder('—'),
+                    ])->placeholder('No payments recorded for this registration.'),
+                ]),
+        ]);
+    }
+
+    public static function downloadPaper(PaperSubmission $paper): ?StreamedResponse
+    {
+        $disk = Storage::disk('local');
+
+        if (blank($paper->file_path) || ! $disk->exists($paper->file_path)) {
+            Notification::make()->danger()->title('File not found')->send();
+
+            return null;
+        }
+
+        $extension = pathinfo((string) $paper->original_name, PATHINFO_EXTENSION) ?: pathinfo($paper->file_path, PATHINFO_EXTENSION);
+
+        return $disk->download($paper->file_path, Str::slug($paper->registration->leader->code.'-'.$paper->title).($extension ? '.'.$extension : ''));
+    }
+
+    public static function result(EventRegistration $record): ?EventResult
+    {
+        return EventResult::query()->where('event_registration_id', $record->getKey())->first();
     }
 
     public static function getEloquentQuery(): Builder
@@ -100,8 +192,10 @@ class EventRegistrationResource extends Resource
                 SelectFilter::make('status')->options(RegistrationStatus::class),
                 DepartmentScope::filter('event'),
             ])
+            ->recordUrl(fn (EventRegistration $record): string => static::getUrl('view', ['record' => $record]))
             ->recordActions([
                 ActionGroup::make([
+                    ViewAction::make(),
                     static::recordEventFeeAction(),
                     DeleteAction::make()->label('Cancel registration')->icon(Heroicon::OutlinedXCircle)
                         ->modalHeading('Cancel this registration?')
@@ -152,7 +246,7 @@ class EventRegistrationResource extends Resource
                     PaymentMethod::Onspot->value => PaymentMethod::Onspot->getLabel(),
                     PaymentMethod::Waived->value => PaymentMethod::Waived->getLabel(),
                 ])->default(PaymentMethod::Onspot->value)->required(),
-                TextInput::make('amount')->prefix('₹')->numeric()->minValue(0)
+                TextInput::make('amount')->prefix(fn (): string => Money::symbol())->numeric()->minValue(0)
                     ->default(app(PaymentService::class)->outstanding($record) / 100)->required(),
                 TextInput::make('reference')->label('Receipt / reference no.')->maxLength(100),
             ])
@@ -176,6 +270,14 @@ class EventRegistrationResource extends Resource
     {
         return [
             'index' => ListEventRegistrations::route('/'),
+            'view' => ViewEventRegistration::route('/{record}'),
+        ];
+    }
+
+    public static function getRelations(): array
+    {
+        return [
+            MembersRelationManager::class,
         ];
     }
 }
