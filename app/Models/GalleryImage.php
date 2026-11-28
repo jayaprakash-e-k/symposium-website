@@ -3,8 +3,8 @@
 namespace App\Models;
 
 use App\Enums\GalleryCategory;
-use Illuminate\Database\Eloquent\Model;
 use App\Support\Branding;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
 
 class GalleryImage extends Model

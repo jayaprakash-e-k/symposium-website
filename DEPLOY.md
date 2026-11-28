@@ -37,7 +37,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, DROP, REFERENCES ON 
 ## Web server
 
 The document root **must** be the `public/` directory. The project root (`.env`, `storage/`,
-`legacy/`, `database/`) must never be web-accessible.
+`database/`) must never be web-accessible.
 
 **nginx**
 
