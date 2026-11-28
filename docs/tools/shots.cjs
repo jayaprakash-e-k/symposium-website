@@ -184,6 +184,19 @@ module.exports = [
     { name: 'admin/settings-content', as: 'admin', url: '/admin/settings/content' },
     { name: 'admin/settings-security', as: 'admin', url: '/admin/settings/security', steps: [{ eval: "document.querySelectorAll('.fi-section-header-description, p, .fi-callout').forEach(el => { if (el.textContent.includes('REQUIRE_TWO_FACTOR_ROLES')) el.remove(); })" }] },
 
+    /* ---------------- Super admin & two-factor (docs-only accounts, see DocsAccountsSeeder) ---------------- */
+    { name: 'admin/system', as: 'superAdmin', url: '/admin/system', annotate: [
+        { target: { role: 'button', name: 'Check now' }, side: 'right' },
+        { target: { text: 'Clear all caches' } },
+    ] },
+    { name: 'admin/role-edit', as: 'superAdmin', url: '/admin/roles/4/edit' },
+    { name: 'admin/role-create', as: 'superAdmin', url: '/admin/roles/create' },
+    { name: 'admin/staff-create', as: 'superAdmin', url: '/admin/staff/create' },
+    { name: 'admin/staff-reset-2fa', as: 'superAdmin', url: '/admin/staff/192/edit', steps: [{ click: { role: 'button', name: 'Reset two-factor' }, wait: 1000 }] },
+    { name: 'admin/profile-2fa-enabled', as: 'twoFactor', url: '/admin/profile' },
+    { name: 'auth/two-factor-challenge', as: 'twoFactor', challenge: true, url: '/two-factor-challenge' },
+    { name: 'auth/two-factor-required', as: 'enforcedAdmin', url: '/admin' },
+
     /* ---------------- Other roles ---------------- */
     { name: 'admin/coordinator-dashboard', as: 'coordinator', url: '/admin' },
     { name: 'admin/dept-admin-dashboard', as: 'deptAdmin', url: '/admin' },

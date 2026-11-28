@@ -24,12 +24,22 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright-core')
 const BASE = (process.env.DOCS_BASE_URL || 'http://127.0.0.1:8099').replace(/\/$/, '');
 const OUT = path.resolve(__dirname, '..', 'images');
 const PASSWORD = process.env.DOCS_PASSWORD || 'Test@1234';
+// Docs-only accounts from `php artisan db:seed --class=DocsAccountsSeeder` (never on a live site).
+const DOCS_ACCOUNTS_PASSWORD = process.env.DOCS_ACCOUNTS_PASSWORD || 'Docs@12345';
+// The seeder prints DOCS_TOTP_SECRET for docs-2fa@example.com; needed for the twoFactor shots.
+const TOTP_SECRET = process.env.DOCS_TOTP_SECRET || '';
+// Optional second server started with REQUIRE_TWO_FACTOR_ROLES=admin, for the "set up required" screen.
+const ENFORCED_BASE = (process.env.DOCS_ENFORCED_BASE_URL || '').replace(/\/$/, '');
 const ACCOUNTS = {
     admin: process.env.DOCS_ADMIN || 'office@example.com',
     coordinator: process.env.DOCS_COORDINATOR || 'coord.debug@example.com',
     deptAdmin: process.env.DOCS_DEPT_ADMIN || 'hod.it@example.com',
     participant: process.env.DOCS_PARTICIPANT || 'student91@example.com',
     paperAuthor: process.env.DOCS_PAPER_AUTHOR || 'student62@example.com',
+    superAdmin: { email: process.env.DOCS_SUPER_ADMIN || 'docs-admin@example.com', password: DOCS_ACCOUNTS_PASSWORD },
+    twoFactor: { email: process.env.DOCS_TWO_FACTOR || 'docs-2fa@example.com', password: DOCS_ACCOUNTS_PASSWORD, totp: true },
+    // Signs in on the enforced server as an Administrator without 2FA.
+    enforcedAdmin: { email: process.env.DOCS_ADMIN || 'office@example.com', password: PASSWORD, base: 'enforced' },
 };
 const VIEWPORTS = { desktop: { width: 1440, height: 900 }, mobile: { width: 390, height: 844 } };
 
@@ -53,17 +63,52 @@ function locate(page, target) {
     throw new Error('Unknown target ' + JSON.stringify(target));
 }
 
-async function signIn(context, account) {
+/** RFC 6238 code (30 s, 6 digits, SHA-1) from a base32 secret. */
+function totp(secret, offset = 0) {
+    const crypto = require('crypto');
+    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+    let bits = '';
+    for (const char of secret.replace(/=+$/, '').toUpperCase()) bits += alphabet.indexOf(char).toString(2).padStart(5, '0');
+    const key = Buffer.from(bits.match(/.{8}/g).map((b) => parseInt(b, 2)));
+    const counter = Buffer.alloc(8);
+    counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000) + offset));
+    const hmac = crypto.createHmac('sha1', key).update(counter).digest();
+    const pos = hmac[hmac.length - 1] & 0xf;
+    return String((hmac.readUInt32BE(pos) & 0x7fffffff) % 1000000).padStart(6, '0');
+}
+
+function accountFor(account) {
+    return typeof account === 'string' ? { email: account, password: PASSWORD } : account;
+}
+
+function baseFor(account) {
+    if (accountFor(account).base === 'enforced') {
+        if (!ENFORCED_BASE) throw new Error('Set DOCS_ENFORCED_BASE_URL for the enforced-2FA shots.');
+        return ENFORCED_BASE;
+    }
+    return BASE;
+}
+
+/** Fills the sign-in form; stops at the two-factor challenge when stopAtChallenge is set. */
+async function signIn(context, account, { stopAtChallenge = false } = {}) {
+    const { email, password, totp: usesTotp } = accountFor(account);
     const page = await context.newPage();
-    await page.goto(BASE + '/login');
-    await page.fill('input[name=email]', account);
-    await page.fill('input[name=password]', PASSWORD);
+    await page.goto(baseFor(account) + '/login');
+    await page.fill('input[name=email]', email);
+    await page.fill('input[name=password]', password);
     await page.locator('form button[type=submit]').first().click();
     await page.waitForURL((url) => !url.pathname.endsWith('/login'), { timeout: 20000 });
     if (page.url().includes('two-factor-challenge')) {
-        throw new Error(`${account} has two-factor authentication on; use an account without it for screenshots.`);
+        if (stopAtChallenge) return page;
+        if (!usesTotp || !TOTP_SECRET) {
+            throw new Error(`${email} has two-factor authentication on; set DOCS_TOTP_SECRET or use another account.`);
+        }
+        await page.locator('input[name=code]').first().fill(totp(TOTP_SECRET));
+        await page.locator('form button[type=submit]').first().click();
+        await page.waitForURL((url) => !url.pathname.includes('two-factor-challenge'), { timeout: 20000 });
     }
     await page.close();
+    return null;
 }
 
 /** Makes scroll-reveal content visible and hides things that change between runs. */
@@ -193,10 +238,15 @@ function toWebp(png, webp) {
 
     let failures = 0;
     for (const shot of shots) {
-        const context = await contextFor(shot.as ?? 'guest', shot.viewport ?? 'desktop');
-        const page = await context.newPage();
+        // challenge: true opens a fresh context and stops at the two-factor challenge page.
+        const context = shot.challenge
+            ? await browser.newContext({ viewport: VIEWPORTS[shot.viewport ?? 'desktop'], colorScheme: 'light', locale: 'en-IN', timezoneId: 'Asia/Kolkata' })
+            : await contextFor(shot.as ?? 'guest', shot.viewport ?? 'desktop');
+        const page = shot.challenge ? await signIn(context, ACCOUNTS[shot.as], { stopAtChallenge: true }) : await context.newPage();
         try {
-            await page.goto(BASE + shot.url, { waitUntil: 'networkidle', timeout: 45000 });
+            if (!shot.challenge) {
+                await page.goto(baseFor(ACCOUNTS[shot.as] ?? 'guest') + shot.url, { waitUntil: 'networkidle', timeout: 45000 });
+            }
             await settle(page);
             for (const step of shot.steps ?? []) await runStep(page, step);
             await settle(page);
@@ -212,6 +262,7 @@ function toWebp(png, webp) {
             console.error('✗', shot.name, '-', error.message.split('\n')[0]);
         } finally {
             await page.close();
+            if (shot.challenge) await context.close();
         }
     }
 

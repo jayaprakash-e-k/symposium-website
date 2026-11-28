@@ -67,9 +67,21 @@ Open your profile from the avatar in the top-right corner → **Profile** (`/adm
 You can turn on either method, or both. With both, the sign-in screen asks for the app code first
 and offers **E-mail me a code instead**. **Use a recovery code** is always available. Turning a method off asks for your password and a code.
 
+Once a method is on, the profile shows it as enabled:
+
+![Two-factor turned on](images/admin/profile-2fa-enabled.webp)
+
+At sign-in, after your password, you are asked for the code:
+
+![The two-factor sign-in step](images/auth/two-factor-challenge.webp)
+
 **Required 2FA.** Roles chosen under **Settings → Security** (by default Super Admin and
 Administrator) must set up two-factor on their next visit to the admin panel; until they do,
-every admin page redirects to the set-up screen. If someone loses both their phone and their
+every admin page redirects to the set-up screen:
+
+![Two-factor set-up required](images/auth/two-factor-required.webp)
+
+If someone loses both their phone and their
 recovery codes, a user with the "Reset two-factor" permission can reset it from
 **Users & access → Staff** (see [Resetting two-factor](admin/users-and-access.md#resetting-two-factor)).
 

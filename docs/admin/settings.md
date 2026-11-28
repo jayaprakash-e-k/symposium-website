@@ -130,6 +130,11 @@ The tabs cover the landing page:
 
 **Super Admin only** (permission "System & updates"), at the bottom of the Settings group.
 
+![System & updates](../images/admin/system.webp)
+
+1. **Check now** asks GitHub for the latest release.
+2. **Maintenance** tasks, each with a **Run** button.
+
 - **Updates**: shows the installed version and checks the project's GitHub releases. When a new
   version is out, it shows the release notes, a **View release** link and **How to update**: the
   exact commands to run on the server, after backing up the database and storage.

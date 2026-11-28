@@ -77,12 +77,19 @@ The images in `docs/images` are captured from a local copy with the demo data by
 [`docs/tools/capture-screenshots.cjs`](tools/capture-screenshots.cjs). The list of shots, with
 the numbered highlight boxes, is in [`docs/tools/shots.cjs`](tools/shots.cjs).
 
-1. Seed the demo data on a local database: `php artisan db:seed --class=DemoSeeder`.
+1. Seed the demo data on a local database: `php artisan db:seed --class=DemoSeeder`, then the
+   docs-only accounts: `php artisan db:seed --class=DocsAccountsSeeder` (refuses to run in
+   production). It prints `DOCS_TOTP_SECRET=…`; keep it for step 4.
 2. Install a browser for Playwright once (nothing is added to `package.json`):
    `npx playwright install chromium`.
-3. Start the app on port 8099 with two-factor enforcement off for the session:
-   `REQUIRE_TWO_FACTOR_ROLES= php artisan serve --port=8099`.
-4. Run `node docs/tools/capture-screenshots.cjs` (or pass a name filter, e.g. `admin/settings`).
+3. Start the app twice from the `public/` folder, with `APP_URL` matching each port so uploaded
+   images load (`R=../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php`):
+   - `APP_URL=http://127.0.0.1:8099 REQUIRE_TWO_FACTOR_ROLES= php -S 127.0.0.1:8099 $R`
+     (two-factor enforcement off, for the normal screenshots)
+   - `APP_URL=http://127.0.0.1:8098 REQUIRE_TWO_FACTOR_ROLES=admin php -S 127.0.0.1:8098 $R`
+     (only needed for the "two-factor set-up required" screenshot)
+4. Run `DOCS_TOTP_SECRET=… DOCS_ENFORCED_BASE_URL=http://127.0.0.1:8098 node docs/tools/capture-screenshots.cjs`
+   (or pass a name filter, e.g. `admin/settings`).
 
 Environment variables:
 
@@ -91,8 +98,12 @@ Environment variables:
 | `PLAYWRIGHT_MODULE` | `playwright-core` | Module name or path to load Playwright from |
 | `PLAYWRIGHT_CHROMIUM` | Playwright's own browser | Path to a Chromium or chrome-headless-shell binary |
 | `DOCS_BASE_URL` | `http://127.0.0.1:8099` | Where the app is running |
+| `DOCS_ENFORCED_BASE_URL` | none | Second server with two-factor enforced (set-up required screen) |
 | `DOCS_PASSWORD` | `Test@1234` | Demo password |
+| `DOCS_ACCOUNTS_PASSWORD` | `Docs@12345` | Password of the docs-only accounts |
+| `DOCS_TOTP_SECRET` | none | Authenticator secret of `docs-2fa@example.com`, printed by the seeder |
 | `DOCS_ADMIN` and similar | demo accounts | Accounts used for each role (see the top of the script) |
 
-The accounts used for screenshots must not have two-factor authentication turned on. The script
-only opens pages, forms and pop-ups; it never saves anything.
+Super-admin pages are captured as `docs-admin@example.com` (no two-factor; the capture server has
+enforcement off), and the two-factor screens as `docs-2fa@example.com`. Never create these
+accounts on a live site. The script only opens pages, forms and pop-ups; it never saves anything.
