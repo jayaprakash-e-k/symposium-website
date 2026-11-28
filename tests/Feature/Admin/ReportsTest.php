@@ -5,6 +5,7 @@ namespace Tests\Feature\Admin;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentPurpose;
 use App\Enums\PaymentStatus;
+use App\Exports\ExportFormat;
 use App\Filament\Pages\Reports\FinancialSummary;
 use App\Filament\Pages\Reports\RegistrationSummary;
 use App\Models\Coordinator;
@@ -25,6 +26,8 @@ use App\Services\Reports\ResultsReport;
 use App\Services\Reports\TrendReport;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
+use Maatwebsite\Excel\Excel as ExcelWriter;
+use Maatwebsite\Excel\Facades\Excel;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -167,12 +170,12 @@ class ReportsTest extends TestCase
         $scope = new ReportScope($admin);
         $report = app(OverviewReport::class);
 
-        $csv = app(ReportExporter::class)->csvString($report, $scope, $report->build($scope));
+        $csv = Excel::raw(app(ReportExporter::class)->workbook($report, $scope, $report->build($scope), ExportFormat::Csv), ExcelWriter::CSV);
 
         $this->assertStringContainsString("'=HYPERLINK", $csv);
         $this->assertStringNotContainsString(',=HYPERLINK', $csv);
-        $this->assertStringNotContainsString("\n=HYPERLINK", $csv);
-        $this->assertMatchesRegularExpression('/"\'=HYPERLINK\(""http:\/\/evil""\)",[^,]*,[^,]*,3,3,3,0/', $csv);
+        $this->assertStringNotContainsString('"=HYPERLINK', $csv);
+        $this->assertMatchesRegularExpression('/"\'=HYPERLINK\(""http:\/\/evil""\)",[^,]*,[^,]*,"?3"?,"?3"?,"?3"?,"?0"?/', $csv);
     }
 
     public function test_pdf_export_renders(): void
@@ -189,7 +192,7 @@ class ReportsTest extends TestCase
         $this->registrations(Event::factory()->create(), 1);
 
         $this->actingAs(User::factory()->admin()->create()->refresh());
-        Livewire::test(RegistrationSummary::class)->callAction('exportCsv')->assertFileDownloaded();
+        Livewire::test(RegistrationSummary::class)->callAction('exportSpreadsheet')->assertFileDownloaded();
         Livewire::test(FinancialSummary::class)->callAction('exportPdf')->assertFileDownloaded();
 
         $role = Role::create(['name' => 'viewer', 'guard_name' => 'web']);
@@ -198,7 +201,7 @@ class ReportsTest extends TestCase
         $viewer->assignRole($role);
 
         $this->actingAs($viewer->refresh());
-        Livewire::test(RegistrationSummary::class)->assertActionHidden('exportCsv');
+        Livewire::test(RegistrationSummary::class)->assertActionHidden('exportSpreadsheet');
     }
 
     public function test_pdf_includes_line_and_bar_charts(): void

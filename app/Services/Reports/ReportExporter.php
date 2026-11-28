@@ -2,14 +2,16 @@
 
 namespace App\Services\Reports;
 
+use App\Exports\ExportFormat;
+use App\Exports\Reports\ReportExport;
 use App\Mail\Support\Theme;
-use App\Support\Csv;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * CSV (formula-safe, every table as a section) and branded PDF exports of a report.
+ * Spreadsheet (XLSX workbook or flat CSV, formula-safe) and branded PDF exports of a report.
  */
 class ReportExporter
 {
@@ -18,35 +20,17 @@ class ReportExporter
     /**
      * @param  array{stats: list<array<string, mixed>>, charts: list<array<string, mixed>>, tables: list<array<string, mixed>>}  $data
      */
-    public function csvString(Report $report, ReportScope $scope, array $data): string
+    public function workbook(Report $report, ReportScope $scope, array $data, ExportFormat $format = ExportFormat::Xlsx): ReportExport
     {
-        $rows = [[__('Generated'), now()->format('Y-m-d H:i')], [__('Scope'), $scope->describe()], []];
-
-        foreach ($data['stats'] as $stat) {
-            $rows[] = [$stat['label'], $stat['value'], $stat['hint'] ?? ''];
-        }
-
-        foreach ($data['tables'] as $table) {
-            $rows[] = [];
-            $rows[] = [$table['title']];
-            $rows[] = $table['columns'];
-
-            foreach ($table['rows'] as $row) {
-                $rows[] = $row;
-            }
-        }
-
-        return Csv::toString([$report->title()], $rows);
+        return (new ReportExport($report, $scope, $data))->as($format);
     }
 
     /**
      * @param  array{stats: list<array<string, mixed>>, charts: list<array<string, mixed>>, tables: list<array<string, mixed>>}  $data
      */
-    public function csv(Report $report, ReportScope $scope, array $data): StreamedResponse
+    public function spreadsheet(Report $report, ReportScope $scope, array $data, ExportFormat $format = ExportFormat::Xlsx): BinaryFileResponse
     {
-        $csv = $this->csvString($report, $scope, $data);
-
-        return response()->streamDownload(fn () => print ($csv), $this->filename($report, 'csv'), ['Content-Type' => 'text/csv; charset=UTF-8']);
+        return $this->workbook($report, $scope, $data, $format)->download();
     }
 
     /**

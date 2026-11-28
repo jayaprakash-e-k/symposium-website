@@ -3,13 +3,15 @@
 namespace App\Filament\Resources\EventRegistrations\Pages;
 
 use App\Exceptions\DomainRuleException;
+use App\Exports\EventRegistrationsExport;
+use App\Exports\ExportFormat;
+use App\Exports\SpreadsheetExportAction;
 use App\Filament\Resources\EventRegistrations\EventRegistrationResource;
 use App\Filament\Resources\Participants\ParticipantResource;
 use App\Models\Event;
 use App\Models\EventRegistration;
 use App\Models\Participant;
 use App\Services\EventRegistrationService;
-use App\Support\Csv;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
@@ -18,7 +20,7 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\Gate;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class ListEventRegistrations extends ListRecords
 {
@@ -66,36 +68,11 @@ class ListEventRegistrations extends ListRecords
 
                     Notification::make()->success()->title('Registered for '.$event->name)->send();
                 }),
-            Action::make('exportCsv')
-                ->label('Export CSV')
-                ->icon(Heroicon::OutlinedArrowDownTray)
-                ->color('gray')
+            SpreadsheetExportAction::make()
                 ->authorize(fn (): bool => Gate::allows('export', EventRegistration::class))
-                ->action(fn (): StreamedResponse => $this->exportCsv()),
+                ->action(fn (array $data): BinaryFileResponse => (new EventRegistrationsExport($this->getTableQueryForExport()))
+                    ->as(ExportFormat::fromData($data))
+                    ->download('registrations')),
         ];
-    }
-
-    private function exportCsv(): StreamedResponse
-    {
-        $rows = $this->getTableQueryForExport()
-            ->with(['event', 'members.participant.user'])
-            ->lazyById(200)
-            ->flatMap(fn (EventRegistration $registration) => $registration->members->map(fn ($member): array => [
-                $registration->event->name,
-                $registration->getKey(),
-                $registration->team_name,
-                $member->participant->code,
-                $member->participant->user->name,
-                $member->participant->user->email,
-                $member->participant->user->phone,
-                $member->participant->college,
-                $member->participant_id === $registration->leader_id,
-                $registration->status,
-                $member->attendance,
-            ]));
-
-        return Csv::download('registrations-'.now()->format('Y-m-d').'.csv', [
-            'Event', 'Registration', 'Team', 'ID', 'Name', 'Email', 'Phone', 'College', 'Leader', 'Status', 'Attendance',
-        ], $rows);
     }
 }

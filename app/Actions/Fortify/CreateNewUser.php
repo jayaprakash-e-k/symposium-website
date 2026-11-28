@@ -38,11 +38,6 @@ class CreateNewUser implements CreatesNewUsers
         $this->ensureRegistrationIsOpen();
         $this->ensureNotRateLimited();
 
-        // Honeypot: real users never fill this hidden field.
-        if (filled($input['website'] ?? null)) {
-            throw ValidationException::withMessages(['email' => __('Unable to register. Please try again.')]);
-        }
-
         $data = Validator::make($input, [
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'string', 'email:rfc', 'max:150', Rule::unique(User::class)],

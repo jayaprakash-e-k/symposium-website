@@ -70,7 +70,9 @@ class RegistrationAndVerificationTest extends TestCase
     {
         $this->openRegistration();
 
-        $this->post('/register', $this->payload(['website' => 'http://spam.test']))->assertSessionHasErrors('email');
+        config(['honeypot.enabled' => true]);
+        $this->post('/register', $this->payload(['my_name' => 'http://spam.test', 'valid_from' => 'x']))->assertSessionHasErrors('email');
+        config(['honeypot.enabled' => false]);
         $this->post('/register', $this->payload(['phone' => '12345', 'degree' => '-1']))->assertSessionHasErrors(['phone', 'degree']);
 
         $this->assertDatabaseCount('users', 0);

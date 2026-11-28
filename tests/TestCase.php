@@ -26,6 +26,9 @@ abstract class TestCase extends BaseTestCase
     {
         parent::setUp();
 
+        // Form tests post instantly; tests/Feature/Security/HoneypotTest.php covers the honeypot itself.
+        config(['honeypot.enabled' => false]);
+
         // (The RefreshDatabase trait owns afterRefreshingDatabase(), so this lives in setUp.)
         if ($this->setupComplete && Schema::hasTable('settings')) {
             $this->settings(SetupSettings::class, ['completed_at' => CarbonImmutable::now()]);

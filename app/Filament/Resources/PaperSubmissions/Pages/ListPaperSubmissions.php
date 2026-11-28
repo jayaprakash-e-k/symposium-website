@@ -2,13 +2,12 @@
 
 namespace App\Filament\Resources\PaperSubmissions\Pages;
 
+use App\Exports\ExportFormat;
+use App\Exports\PaperAbstractsExport;
+use App\Exports\SpreadsheetExportAction;
 use App\Filament\Resources\PaperSubmissions\PaperSubmissionResource;
-use App\Models\PaperSubmission;
-use App\Support\Csv;
-use Filament\Actions\Action;
 use Filament\Resources\Pages\ListRecords;
-use Filament\Support\Icons\Heroicon;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class ListPaperSubmissions extends ListRecords
 {
@@ -17,22 +16,12 @@ class ListPaperSubmissions extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            Action::make('exportCsv')->label('Export abstracts (CSV)')->icon(Heroicon::OutlinedArrowDownTray)->color('gray')
+            SpreadsheetExportAction::make()
+                ->label(__('Export abstracts'))
                 ->authorize(fn (): bool => (bool) auth()->user()?->can('papers.export'))
-                ->action(fn (): StreamedResponse => Csv::download('paper-abstracts-'.now()->format('Y-m-d').'.csv', [
-                    'Event', 'Title', 'Abstract', 'Leader ID', 'Leader', 'Members', 'College', 'Status',
-                ], $this->getTableQueryForExport()->with(['event', 'registration.leader.user', 'registration.members.participant.user'])
-                    ->lazyById(200)
-                    ->map(fn (PaperSubmission $paper): array => [
-                        $paper->event->name,
-                        $paper->title,
-                        $paper->abstract,
-                        $paper->registration->leader->code,
-                        $paper->registration->leader->user->name,
-                        $paper->registration->members->map(fn ($m) => $m->participant->code.' '.$m->participant->user->name)->implode('; '),
-                        $paper->registration->leader->college,
-                        $paper->status,
-                    ]))),
+                ->action(fn (array $data): BinaryFileResponse => (new PaperAbstractsExport($this->getTableQueryForExport()))
+                    ->as(ExportFormat::fromData($data))
+                    ->download('paper-abstracts')),
         ];
     }
 }

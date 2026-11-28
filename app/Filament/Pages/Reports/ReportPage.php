@@ -3,6 +3,8 @@
 namespace App\Filament\Pages\Reports;
 
 use App\Enums\EventCategory;
+use App\Exports\ExportFormat;
+use App\Exports\SpreadsheetExportAction;
 use App\Filament\Support\DepartmentScope;
 use App\Models\User;
 use App\Services\Reports\Report;
@@ -18,6 +20,7 @@ use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Carbon;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 use UnitEnum;
@@ -214,10 +217,9 @@ abstract class ReportPage extends Page
                     Notification::make()->success()->title(__('Report refreshed'))->send();
                 }),
             ActionGroup::make([
-                Action::make('exportCsv')
-                    ->label(__('Export CSV'))
-                    ->icon(Heroicon::OutlinedTableCells)
-                    ->action(fn (): StreamedResponse => app(ReportExporter::class)->csv($this->reportInstance(), $this->scope(), $this->data())),
+                SpreadsheetExportAction::make()
+                    ->modalDescription(__('XLSX has a Summary sheet and one sheet per table; CSV puts every table in one file.'))
+                    ->action(fn (array $data): BinaryFileResponse => app(ReportExporter::class)->spreadsheet($this->reportInstance(), $this->scope(), $this->data(), ExportFormat::fromData($data))),
                 Action::make('exportPdf')
                     ->label(__('Export PDF'))
                     ->icon(Heroicon::OutlinedDocumentArrowDown)

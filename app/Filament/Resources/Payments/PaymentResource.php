@@ -7,7 +7,6 @@ use App\Enums\PaymentPurpose;
 use App\Enums\PaymentStatus;
 use App\Filament\Resources\Payments\Pages\ListPayments;
 use App\Models\Payment;
-use App\Support\Csv;
 use App\Support\Money;
 use BackedEnum;
 use Filament\Forms\Components\DatePicker;
@@ -19,7 +18,6 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 use UnitEnum;
 
 class PaymentResource extends Resource
@@ -66,36 +64,10 @@ class PaymentResource extends Resource
             ]);
     }
 
-    /**
-     * @param  Builder<Payment>  $query
-     */
-    public static function exportRows(Builder $query): iterable
-    {
-        return $query->with('participant.user')->lazyById(500)->map(fn (Payment $p): array => [
-            $p->getKey(), $p->participant->code, $p->participant->user->name, $p->purpose, $p->amount / 100,
-            $p->method, $p->status, $p->gateway_order_id, $p->gateway_payment_id, $p->reference, $p->paid_at,
-        ]);
-    }
-
-    public static function exportHeaders(): array
-    {
-        return ['Payment', 'ID', 'Participant', 'Purpose', 'Amount (INR)', 'Method', 'Status', 'Order ID', 'Payment ID', 'Reference', 'Paid at'];
-    }
-
-    public static function csvFilename(): string
-    {
-        return 'payments-'.now()->format('Y-m-d').'.csv';
-    }
-
     public static function getPages(): array
     {
         return [
             'index' => ListPayments::route('/'),
         ];
-    }
-
-    public static function downloadCsv(Builder $query): StreamedResponse
-    {
-        return Csv::download(static::csvFilename(), static::exportHeaders(), static::exportRows($query));
     }
 }

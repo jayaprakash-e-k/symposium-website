@@ -4,6 +4,7 @@ use App\Exceptions\DomainRuleException;
 use App\Http\Middleware\EnsureEmailIsVerified;
 use App\Http\Middleware\EnsureParticipant;
 use App\Http\Middleware\EnsureSiteIsReady;
+use App\Http\Middleware\ProtectFormsAgainstSpam;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -18,6 +19,9 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(SecurityHeaders::class);
+
+        // Honeypot for the public forms (sign-in, sign-up, password reset, on-spot, contact).
+        $middleware->web(append: [ProtectFormsAgainstSpam::class]);
 
         $middleware->alias([
             'verified.otp' => EnsureEmailIsVerified::class,

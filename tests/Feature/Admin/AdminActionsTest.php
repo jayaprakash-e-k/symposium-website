@@ -223,10 +223,11 @@ class AdminActionsTest extends TestCase
         $registration = EventRegistration::factory()->for(Event::factory()->papers())->create();
         PaperSubmission::query()->create(['event_registration_id' => $registration->getKey(), 'event_id' => $registration->event_id, 'title' => '=HYPERLINK("x")', 'abstract' => 'A']);
 
-        Livewire::test(ListParticipants::class)->callAction('exportCsv')->assertFileDownloaded();
+        Livewire::test(ListParticipants::class)->callAction('exportSpreadsheet')->assertFileDownloaded('participants-'.now()->format('Y-m-d').'.xlsx');
+        Livewire::test(ListParticipants::class)->callAction('exportSpreadsheet', data: ['format' => 'csv'])->assertFileDownloaded('participants-'.now()->format('Y-m-d').'.csv');
         Livewire::test(ListParticipants::class)->callAction('exportPdf')->assertFileDownloaded();
-        Livewire::test(ListEventRegistrations::class)->callAction('exportCsv')->assertFileDownloaded();
-        Livewire::test(ListPaperSubmissions::class)->callAction('exportCsv')->assertFileDownloaded();
-        Livewire::test(ListPayments::class)->callAction('exportCsv')->assertFileDownloaded();
+        Livewire::test(ListEventRegistrations::class)->callAction('exportSpreadsheet')->assertFileDownloaded();
+        Livewire::test(ListPaperSubmissions::class)->callAction('exportSpreadsheet')->assertFileDownloaded();
+        Livewire::test(ListPayments::class)->callAction('exportSpreadsheet')->assertFileDownloaded();
     }
 }

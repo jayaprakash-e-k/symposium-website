@@ -2,11 +2,12 @@
 
 namespace App\Filament\Resources\Payments\Pages;
 
+use App\Exports\ExportFormat;
+use App\Exports\PaymentsExport;
+use App\Exports\SpreadsheetExportAction;
 use App\Filament\Resources\Payments\PaymentResource;
-use Filament\Actions\Action;
 use Filament\Resources\Pages\ListRecords;
-use Filament\Support\Icons\Heroicon;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class ListPayments extends ListRecords
 {
@@ -17,9 +18,11 @@ class ListPayments extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            Action::make('exportCsv')->label('Export CSV')->icon(Heroicon::OutlinedArrowDownTray)->color('gray')
+            SpreadsheetExportAction::make()
                 ->authorize(fn (): bool => (bool) auth()->user()?->can('payments.export'))
-                ->action(fn (): StreamedResponse => PaymentResource::downloadCsv($this->getTableQueryForExport())),
+                ->action(fn (array $data): BinaryFileResponse => (new PaymentsExport($this->getTableQueryForExport()))
+                    ->as(ExportFormat::fromData($data))
+                    ->download('payments')),
         ];
     }
 }

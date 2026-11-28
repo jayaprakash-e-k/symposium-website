@@ -21,7 +21,7 @@
             </div>
             <x-input name="subject" :label="__('Subject')" required maxlength="150" />
             <x-input name="message" type="textarea" :label="__('Message')" required maxlength="3000" rows="6" />
-            <div class="hidden" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+            <x-honeypot />
             <button type="submit" class="btn-primary">{{ __('Send message') }}</button>
         </form>
     </div>

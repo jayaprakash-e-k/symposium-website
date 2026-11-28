@@ -34,7 +34,7 @@
                     <x-password-input name="password_confirmation" :label="__('Confirm password')" autocomplete="new-password" required />
                 </div>
             </section>
-            <div class="hidden" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+            <x-honeypot />
             <div>
                 <label class="flex items-start gap-2 text-sm text-ink">
                     <input type="checkbox" name="terms" value="1" required class="mt-0.5 h-4 w-4 rounded border-rule" @checked(old('terms'))>

@@ -21,15 +21,6 @@ class ContactRequest extends FormRequest
             'email' => ['required', 'email:rfc', 'max:150'],
             'subject' => ['required', 'string', 'max:150'],
             'message' => ['required', 'string', 'min:10', 'max:3000'],
-            'website' => ['prohibited'],
         ];
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    public function messages(): array
-    {
-        return ['website.prohibited' => __('Unable to send your message.')];
     }
 }

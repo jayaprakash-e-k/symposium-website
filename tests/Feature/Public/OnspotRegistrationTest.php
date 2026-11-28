@@ -74,7 +74,10 @@ class OnspotRegistrationTest extends TestCase
         User::factory()->create(['email' => 'walkin@example.com']);
 
         $this->post(route('onspot.store'), $this->payload())->assertSessionHasErrors('email');
-        $this->post(route('onspot.store'), $this->payload(['email' => 'new@example.com', 'website' => 'x']))->assertSessionHasErrors('website');
+        config(['honeypot.enabled' => true]);
+        $this->post(route('onspot.store'), $this->payload(['email' => 'new@example.com', 'my_name' => 'x', 'valid_from' => 'x']))->assertSessionHasErrors('email');
+        $this->assertDatabaseMissing('users', ['email' => 'new@example.com']);
+        config(['honeypot.enabled' => false]);
         $this->post(route('onspot.store'), $this->payload(['email' => 'new2@example.com', 'phone' => '123']))->assertSessionHasErrors('phone');
     }
 

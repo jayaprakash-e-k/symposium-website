@@ -37,7 +37,6 @@ class OnspotRegistrationRequest extends FormRequest
             'college_roll_no' => ['nullable', 'string', 'max:50'],
             'password' => ['required', 'string', Password::default(), 'confirmed'],
             'event' => ['nullable', 'string', 'max:255'],
-            'website' => ['prohibited'],
         ];
     }
 
@@ -48,7 +47,6 @@ class OnspotRegistrationRequest extends FormRequest
     {
         return [
             'phone.regex' => app(RegionalSettings::class)->phoneFormat()->message(),
-            'website.prohibited' => __('Unable to register. Please try again.'),
         ];
     }
 }

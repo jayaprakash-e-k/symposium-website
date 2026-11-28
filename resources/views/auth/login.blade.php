@@ -14,6 +14,7 @@
 
     <form method="POST" action="{{ route('login') }}" class="space-y-5" data-submit-once>
         @csrf
+        <x-honeypot />
         <div>
             <label for="field-email" class="form-label">{{ __('Email address') }}</label>
             <input id="field-email" name="email" type="email" value="{{ old('email') }}" required autofocus autocomplete="username" inputmode="email" class="form-control py-2.5" placeholder="you@college.edu">

@@ -37,7 +37,7 @@ class OnspotRegistrationController extends Controller
     {
         abort_unless($settings->onspot_self_registration, 403);
 
-        $participant = $register->handle($request->safe()->except(['event', 'website', 'password_confirmation']), ParticipantSource::Onspot);
+        $participant = $register->handle($request->safe()->except(['event', 'password_confirmation']), ParticipantSource::Onspot);
 
         Auth::login($participant->user);
         $request->session()->regenerate();

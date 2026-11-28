@@ -63,7 +63,9 @@ class PublicSiteTest extends TestCase
         $this->assertDatabaseHas('contact_messages', ['email' => 'eve@example.com']);
         Mail::assertQueued(ContactAcknowledgementMail::class);
 
-        $this->post('/contact', [...$payload, 'website' => 'spam'])->assertSessionHasErrors('website');
+        config(['honeypot.enabled' => true]);
+        $this->post('/contact', [...$payload, 'my_name' => 'spam', 'valid_from' => 'x'])->assertSessionHasErrors('email');
+        config(['honeypot.enabled' => false]);
 
         $this->post('/contact', $payload);
         $this->post('/contact', $payload)->assertStatus(429);

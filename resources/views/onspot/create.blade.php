@@ -39,7 +39,7 @@
                     <x-password-input :label="__('Password')" autocomplete="new-password" required />
                     <x-password-input name="password_confirmation" :label="__('Confirm password')" autocomplete="new-password" required />
                 </div>
-                <div class="hidden" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+                <x-honeypot />
                 <x-submit-button>{{ __('Register') }}</x-submit-button>
                 <p class="text-center text-sm text-ink-soft">{{ __('Already registered?') }} <a href="{{ route('login') }}" class="link-underline text-ink">{{ __('Sign in') }}</a></p>
             </form>
