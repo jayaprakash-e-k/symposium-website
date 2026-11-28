@@ -51,6 +51,27 @@ class SystemPageTest extends TestCase
         $this->get('/admin/system')->assertOk()->assertSee('System &amp; updates', false)->assertSee('Clear all caches');
     }
 
+    public function test_environment_reports_folders_the_web_server_cannot_write(): void
+    {
+        $this->assertSame([], System::unwritableFolders());
+        $this->actingAs(User::factory()->superAdmin()->create());
+
+        Livewire::test(System::class)->assertSee('Writable folders')->assertSee('OK');
+
+        $folder = storage_path('framework/sessions');
+        $mode = fileperms($folder) & 0777;
+        chmod($folder, 0555);
+
+        try {
+            clearstatcache();
+            $this->assertSame(['storage/framework/sessions'], System::unwritableFolders());
+            Livewire::test(System::class)->assertSee('Not writable by the web server: storage/framework/sessions');
+        } finally {
+            chmod($folder, $mode);
+            clearstatcache();
+        }
+    }
+
     public function test_newer_release_is_detected_with_safe_notes_and_update_steps(): void
     {
         $this->release('v1.2.0', "## New\n<script>alert(1)</script> [x](javascript:alert(1))");

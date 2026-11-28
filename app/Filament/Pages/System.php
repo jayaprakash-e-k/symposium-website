@@ -82,7 +82,42 @@ class System extends Page
             ['label' => 'Queue', 'value' => (string) config('queue.default')],
             ['label' => 'Mail transport', 'value' => (string) config('mail.default')],
             ['label' => 'Public storage link', 'value' => File::exists(public_path('storage')) ? 'Present' : 'Missing', 'warning' => ! File::exists(public_path('storage'))],
+            $this->writableFoldersRow(),
             ['label' => 'Scheduler', 'value' => 'Not tracked — make sure cron runs `php artisan schedule:run` every minute'],
+        ];
+    }
+
+    /**
+     * Folders PHP must be able to write to (checked as the web server's user, since this page runs in a web request).
+     *
+     * @return list<string>
+     */
+    public static function unwritableFolders(): array
+    {
+        $folders = [
+            'storage/framework/views' => storage_path('framework/views'),
+            'storage/framework/cache' => storage_path('framework/cache'),
+            'storage/framework/sessions' => storage_path('framework/sessions'),
+            'storage/logs' => storage_path('logs'),
+            'storage/app/public' => storage_path('app/public'),
+            'storage/app/private' => storage_path('app/private'),
+            'bootstrap/cache' => base_path('bootstrap/cache'),
+        ];
+
+        return array_keys(array_filter($folders, fn (string $path): bool => ! is_dir($path) || ! is_writable($path)));
+    }
+
+    /**
+     * @return array{label: string, value: string, warning: bool}
+     */
+    private function writableFoldersRow(): array
+    {
+        $unwritable = self::unwritableFolders();
+
+        return [
+            'label' => 'Writable folders',
+            'value' => $unwritable === [] ? 'OK' : 'Not writable by the web server: '.implode(', ', $unwritable).' (see DEPLOY.md → File permissions)',
+            'warning' => $unwritable !== [],
         ];
     }
 
