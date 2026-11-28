@@ -183,7 +183,7 @@ class Setup extends Page
                     ->schema([
                         Toggle::make('registration.registration_enabled')->label('Online registration enabled')->inline(false),
                         Select::make('registration.mode')->label('Registration mode')->options(RegistrationMode::class)->required()->native(false),
-                        TextInput::make('registration.registration_fee')->label('Symposium registration fee')->prefix('₹')
+                        TextInput::make('registration.registration_fee')->label('Symposium registration fee')->prefix(fn (): string => Money::symbol())
                             ->numeric()->minValue(0)->maxValue(100000)->required()->helperText('0 = free'),
                         Toggle::make('registration.require_fee_before_event_registration')->label('Require the fee before event registration')->inline(false),
                         Toggle::make('registration.onspot_self_registration')->label('Allow on-spot self-registration (QR at the venue)')->inline(false),

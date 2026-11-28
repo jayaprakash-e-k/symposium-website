@@ -5,6 +5,7 @@ namespace App\Actions;
 use App\Actions\Fortify\ProfileOptions;
 use App\Enums\ParticipantSource;
 use App\Models\User;
+use App\Settings\RegionalSettings;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -63,8 +64,8 @@ class ImportParticipants
             $data = array_combine($header, array_pad(array_slice($row, 0, count($header)), count($header), null));
             $data = array_map(fn ($v) => is_string($v) ? trim($v) : $v, $data);
             $data['email'] = mb_strtolower((string) ($data['email'] ?? ''));
-            $data['degree'] = strtoupper((string) ($data['degree'] ?? ''));
-            $data['year_of_study'] = strtoupper((string) ($data['year_of_study'] ?? ''));
+            $data['degree'] = $this->matchOption(app(ProfileOptions::class)->degrees(), (string) ($data['degree'] ?? ''));
+            $data['year_of_study'] = $this->matchOption(app(ProfileOptions::class)->years(), (string) ($data['year_of_study'] ?? ''));
 
             if (User::query()->where('email', $data['email'])->exists()) {
                 $result['skipped']++;
@@ -75,11 +76,11 @@ class ImportParticipants
             $validator = Validator::make($data, [
                 'name' => ['required', 'string', 'max:120'],
                 'email' => ['required', 'email:rfc', 'max:150'],
-                'phone' => ['nullable', 'regex:/^[6-9][0-9]{9}$/'],
+                'phone' => app(RegionalSettings::class)->phoneRules(required: false),
                 'college' => ['required', 'string', 'max:200'],
                 'department' => ['required', 'string', 'max:150'],
-                'degree' => ['required', Rule::in(ProfileOptions::DEGREES)],
-                'year_of_study' => ['required', Rule::in(ProfileOptions::YEARS)],
+                'degree' => ['required', Rule::in(app(ProfileOptions::class)->degrees())],
+                'year_of_study' => ['required', Rule::in(app(ProfileOptions::class)->years())],
                 'college_roll_no' => ['nullable', 'string', 'max:50'],
             ]);
 
@@ -110,5 +111,21 @@ class ImportParticipants
         fclose($handle);
 
         return $result;
+    }
+
+    /**
+     * Map a CSV value to the configured option with the same spelling, ignoring case.
+     *
+     * @param  list<string>  $options
+     */
+    private function matchOption(array $options, string $value): string
+    {
+        foreach ($options as $option) {
+            if (strcasecmp($option, $value) === 0) {
+                return $option;
+            }
+        }
+
+        return $value;
     }
 }

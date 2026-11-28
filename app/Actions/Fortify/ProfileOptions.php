@@ -2,14 +2,57 @@
 
 namespace App\Actions\Fortify;
 
+use App\Settings\RegistrationSettings;
+
 /**
- * Allowed values for participant academic details.
+ * Allowed values for participant academic details (configured in Settings → Registration).
  */
 final class ProfileOptions
 {
-    /** @var list<string> */
-    public const DEGREES = ['BE', 'BTECH', 'ME', 'MTECH', 'BSC', 'MSC', 'BCA', 'MCA', 'DIPLOMA', 'OTHER'];
+    public function __construct(private RegistrationSettings $registration) {}
 
-    /** @var list<string> */
-    public const YEARS = ['I', 'II', 'III', 'IV', 'V'];
+    /**
+     * @return list<string>
+     */
+    public function degrees(): array
+    {
+        return $this->clean($this->registration->degree_options);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function years(): array
+    {
+        return $this->clean($this->registration->year_options);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function degreeOptions(): array
+    {
+        $degrees = $this->degrees();
+
+        return array_combine($degrees, $degrees);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function yearOptions(): array
+    {
+        $years = $this->years();
+
+        return array_combine($years, $years);
+    }
+
+    /**
+     * @param  array<int, mixed>  $values
+     * @return list<string>
+     */
+    private function clean(array $values): array
+    {
+        return array_values(array_unique(array_filter(array_map(fn ($value): string => trim((string) $value), $values), fn (string $value): bool => $value !== '')));
+    }
 }

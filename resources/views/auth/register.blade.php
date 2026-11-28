@@ -14,7 +14,7 @@
                 <div class="mt-3 grid gap-4 sm:grid-cols-2">
                     <div class="sm:col-span-2"><x-input name="name" :label="__('Full name')" required maxlength="120" autocomplete="name" /></div>
                     <x-input name="email" type="email" :label="__('Email address')" required maxlength="150" autocomplete="email" />
-                    <x-input name="phone" type="tel" :label="__('Mobile number')" required inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10" autocomplete="tel-national" :help="__('10-digit mobile number')" />
+                    <x-phone-input required />
                 </div>
             </section>
             <section>
@@ -23,8 +23,8 @@
                     <div class="sm:col-span-2"><x-input name="college" :label="__('College name')" required maxlength="200" autocomplete="organization" /></div>
                     <x-input name="department" :label="__('Department')" required maxlength="150" />
                     <x-input name="college_roll_no" :label="__('Roll number (optional)')" maxlength="50" />
-                    <x-select name="degree" :label="__('Degree')" required :placeholder="__('Select degree')" :options="array_combine(ProfileOptions::DEGREES, ProfileOptions::DEGREES)" />
-                    <x-select name="year_of_study" :label="__('Year of study')" required :placeholder="__('Select year')" :options="array_combine(ProfileOptions::YEARS, ProfileOptions::YEARS)" />
+                    <x-select name="degree" :label="__('Degree')" required :placeholder="__('Select degree')" :options="app(ProfileOptions::class)->degreeOptions()" />
+                    <x-select name="year_of_study" :label="__('Year of study')" required :placeholder="__('Select year')" :options="app(ProfileOptions::class)->yearOptions()" />
                 </div>
             </section>
             <section>
@@ -38,7 +38,7 @@
             <div>
                 <label class="flex items-start gap-2 text-sm text-ink">
                     <input type="checkbox" name="terms" value="1" required class="mt-0.5 h-4 w-4 rounded border-rule" @checked(old('terms'))>
-                    <span>{{ __('I agree to follow the event rules and the college code of conduct.') }}</span>
+                    <span>{{ $registration->terms_text }}</span>
                 </label>
                 @error('terms')<p class="form-error">{{ $message }}</p>@enderror
             </div>

@@ -7,6 +7,7 @@ use App\Models\Event;
 use App\Models\EventResult;
 use App\Models\PaperSubmission;
 use App\Models\Participant;
+use App\Settings\SymposiumSettings;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Barryvdh\DomPDF\PDF as PdfDocument;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -91,6 +92,8 @@ class PdfService
             'participant' => $participant,
             'event' => $event,
             'result' => $result,
+            'signatories' => collect(app(SymposiumSettings::class)->certificate_signatories)
+                ->map(fn ($label): string => trim((string) $label))->filter()->take(4)->values()->all(),
         ], 'a4', 'landscape', 'Certificate '.$participant->code);
     }
 

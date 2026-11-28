@@ -3,6 +3,7 @@
 namespace App\Services\Mail;
 
 use App\Models\EmailTemplate;
+use App\Support\Money;
 use Illuminate\Support\Str;
 
 /**
@@ -214,7 +215,7 @@ class TemplateRegistry
                     'team.members' => ['label' => 'Team members (list)', 'sample' => 'Asha Kumar, Ravi S'],
                     'registration.number' => ['label' => 'Registration number', 'sample' => '#42'],
                     'registration.status' => ['label' => 'Registration status', 'sample' => 'Confirmed'],
-                    'amount_due' => ['label' => 'Balance due', 'sample' => '₹250'],
+                    'amount_due' => ['label' => 'Balance due', 'sample' => Money::format(25000)],
                     'intro' => ['label' => 'Intro line (leader / added by leader)', 'sample' => 'Your registration has been confirmed. Here are the details:'],
                     'action_url' => ['label' => 'Registration link', 'sample' => 'https://example.com/registrations/42', 'type' => TemplateDefinition::TYPE_URL],
                     'details_table' => ['label' => 'Registration details table', 'sample' => '', 'type' => TemplateDefinition::TYPE_HTML],
@@ -236,7 +237,7 @@ class TemplateRegistry
                     .'<p>{{ details_table }}</p>'
                     .$button('View my payments', 'action_url'),
                 variables: $common + [
-                    'payment.amount' => ['label' => 'Amount', 'sample' => '₹200'],
+                    'payment.amount' => ['label' => 'Amount', 'sample' => Money::format(20000)],
                     'payment.receipt_number' => ['label' => 'Receipt number', 'sample' => 'RCPT-000001'],
                     'payment.purpose' => ['label' => 'Purpose', 'sample' => 'Registration fee'],
                     'payment.method' => ['label' => 'Payment method', 'sample' => 'Online (Razorpay)'],

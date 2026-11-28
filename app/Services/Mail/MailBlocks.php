@@ -3,6 +3,7 @@
 namespace App\Services\Mail;
 
 use App\Mail\Support\Theme;
+use App\Support\Money;
 use Illuminate\Support\HtmlString;
 
 /**
@@ -70,13 +71,13 @@ class MailBlocks
     {
         return match ($variable) {
             'code_box' => $this->highlight('Your code', '042917', 'This code expires in 10 minutes.', 'brand', true),
-            'amount_box' => $this->highlight('Amount paid', '₹200', null, 'success'),
+            'amount_box' => $this->highlight('Amount paid', Money::format(20000), null, 'success'),
             'trophy_box' => $this->highlight('🏆', 'First place', 'Debugging'),
             'team_table' => $this->membersTable([
                 ['name' => 'Asha Kumar', 'code' => 'TNV0001', 'leader' => true],
                 ['name' => 'Ravi S', 'code' => 'TNV0002', 'leader' => false],
             ], 'Team members'),
-            'payment_panel' => $this->panel('warning', 'Payment due: ₹250', 'The event fee can be paid online from your dashboard or at the registration desk on the event day.'),
+            'payment_panel' => $this->panel('warning', 'Payment due: '.Money::format(25000), 'The event fee can be paid online from your dashboard or at the registration desk on the event day.'),
             'rules_block' => $this->textBlock('Rules', "1. Carry your participant pass.\n2. Judges' decision is final."),
             'message.body' => $this->quote('Is accommodation available for outstation students?'),
             default => $this->infoTable([$label => 'Sample value', 'Another detail' => 'Sample value']),

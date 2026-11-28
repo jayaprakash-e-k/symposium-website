@@ -5,6 +5,7 @@ namespace App\Filament\Pages\Settings;
 use App\Settings\SymposiumSettings;
 use BackedEnum;
 use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -39,11 +40,19 @@ class ManageSymposium extends AdminSettingsPage
                 TextInput::make('participant_code_prefix')->label('Participant ID prefix')->required()
                     ->regex('/^[A-Za-z]{2,6}$/')->maxLength(6)
                     ->helperText('2–6 letters, e.g. ESEC → ESEC0001. Applies to new participants only.'),
+                TextInput::make('participant_code_digits')->label('Participant ID digits')->required()
+                    ->numeric()->integer()->minValue(3)->maxValue(8)
+                    ->helperText('Zero-padded length of the number: 4 → ESEC0001.'),
                 ManageBranding::logoUpload('poster', 'Poster')->maxSize(4096),
                 Toggle::make('multi_department')->label('Multi-department symposium')->inline(false)
                     ->helperText('Several departments run their own events under this website. Enables Symposium → Departments, department pages and Department Admins.'),
                 Textarea::make('description')->rows(4)->maxLength(5000)->columnSpanFull(),
                 Textarea::make('vision')->rows(3)->maxLength(2000)->columnSpanFull(),
+            ]),
+            Section::make('Certificates')->columnSpanFull()->schema([
+                TagsInput::make('certificate_signatories')->label('Signature lines')->reorderable()
+                    ->nestedRecursiveRules(['string', 'max:60'])
+                    ->helperText('Printed left to right under the signature lines (up to 4), e.g. Event Coordinator, Head of the Department, Principal.'),
             ]),
             Section::make('When & where')->columns(2)->columnSpanFull()->schema([
                 DateTimePicker::make('starts_at')->seconds(false),
@@ -54,5 +63,14 @@ class ManageSymposium extends AdminSettingsPage
                     ->helperText('Google Maps → Share → Embed a map → copy the src URL.'),
             ]),
         ]);
+    }
+
+    protected function mutateFormDataBeforeSave(array $data): array
+    {
+        $data['participant_code_digits'] = (int) $data['participant_code_digits'];
+        $data['certificate_signatories'] = collect($data['certificate_signatories'] ?? [])
+            ->map(fn ($label): string => trim((string) $label))->filter()->take(4)->values()->all();
+
+        return parent::mutateFormDataBeforeSave($data);
     }
 }

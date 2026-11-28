@@ -34,7 +34,7 @@
 
         <table style="margin-bottom: 18px;">
             <tr>
-                <td>{{ __('Ref:') }} {{ strtoupper($symposium->participant_code_prefix) }}/PP/{{ str_pad((string) $paper->getKey(), 4, '0', STR_PAD_LEFT) }}</td>
+                <td>{{ __('Ref:') }} {{ strtoupper($symposium->participant_code_prefix) }}/PP/{{ str_pad((string) $paper->getKey(), max(4, $symposium->participant_code_digits), '0', STR_PAD_LEFT) }}</td>
                 <td style="text-align: right;">{{ __('Date:') }} {{ ($paper->reviewed_at ?? now())->format('d M Y') }}</td>
             </tr>
         </table>

@@ -15,7 +15,7 @@ interface PaymentGateway
      * @param  array<string, string>  $notes
      * @return array{id: string, amount: int, currency: string}
      */
-    public function createOrder(int $amountInPaise, string $receipt, array $notes = []): array;
+    public function createOrder(int $amountInPaise, string $receipt, array $notes = [], string $currency = 'INR'): array;
 
     public function verifyPaymentSignature(string $orderId, string $paymentId, string $signature): bool;
 

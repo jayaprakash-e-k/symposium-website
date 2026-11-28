@@ -12,7 +12,7 @@
     .text { font-size: 14px; color: #374151; line-height: 1.7; }
     .badge { display: inline-block; margin-top: 6px; padding: 6px 18px; background: {{ $theme->accent() }}; color: #111827; font-weight: bold; font-size: 14px; border-radius: 20px; }
     .signs { position: absolute; bottom: 64px; left: 110px; right: 110px; }
-    .signs td { width: 33%; text-align: center; font-size: 11px; color: #374151; }
+    .signs td { text-align: center; font-size: 11px; color: #374151; }
     .line { border-top: 1px solid #6b7280; margin: 0 24px 4px; }
 @endsection
 
@@ -55,9 +55,9 @@
 
     <table class="signs">
         <tr>
-            <td><div class="line"></div>{{ __('Event Coordinator') }}</td>
-            <td><div class="line"></div>{{ __('Head of the Department') }}</td>
-            <td><div class="line"></div>{{ __('Principal') }}</td>
+            @foreach ($signatories as $signatory)
+                <td style="width: {{ round(100 / max(1, count($signatories)), 2) }}%"><div class="line"></div>{{ $signatory }}</td>
+            @endforeach
         </tr>
     </table>
 @endsection

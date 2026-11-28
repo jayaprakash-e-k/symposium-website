@@ -27,6 +27,12 @@ class SymposiumSettings extends Settings
 
     public string $participant_code_prefix;
 
+    /** Zero-padded length of the number in participant IDs (ESEC0001 = 4). */
+    public int $participant_code_digits;
+
+    /** @var list<string> Signature labels printed on certificates, left to right. */
+    public array $certificate_signatories;
+
     public ?CarbonImmutable $starts_at;
 
     public ?CarbonImmutable $ends_at;
@@ -36,6 +42,11 @@ class SymposiumSettings extends Settings
     public static function group(): string
     {
         return 'symposium';
+    }
+
+    public function participantCode(int $number): string
+    {
+        return strtoupper($this->participant_code_prefix).str_pad((string) $number, max(1, min(8, $this->participant_code_digits)), '0', STR_PAD_LEFT);
     }
 
     public function fullName(): string

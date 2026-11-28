@@ -30,12 +30,12 @@
                 <div class="grid gap-4 sm:grid-cols-2">
                     <div class="sm:col-span-2"><x-input name="name" :label="__('Full name')" required maxlength="120" autocomplete="name" /></div>
                     <x-input name="email" type="email" :label="__('Email')" required maxlength="150" autocomplete="email" inputmode="email" />
-                    <x-input name="phone" type="tel" :label="__('Mobile number')" required inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10" autocomplete="tel-national" />
+                    <x-phone-input required :help="false" />
                     <div class="sm:col-span-2"><x-input name="college" :label="__('College')" required maxlength="200" /></div>
                     <x-input name="department" :label="__('Department')" required maxlength="150" />
                     <x-input name="college_roll_no" :label="__('Roll number (optional)')" maxlength="50" />
-                    <x-select name="degree" :label="__('Degree')" required :placeholder="__('Select')" :options="array_combine(ProfileOptions::DEGREES, ProfileOptions::DEGREES)" />
-                    <x-select name="year_of_study" :label="__('Year')" required :placeholder="__('Select')" :options="array_combine(ProfileOptions::YEARS, ProfileOptions::YEARS)" />
+                    <x-select name="degree" :label="__('Degree')" required :placeholder="__('Select')" :options="app(ProfileOptions::class)->degreeOptions()" />
+                    <x-select name="year_of_study" :label="__('Year')" required :placeholder="__('Select')" :options="app(ProfileOptions::class)->yearOptions()" />
                     <x-password-input :label="__('Password')" autocomplete="new-password" required />
                     <x-password-input name="password_confirmation" :label="__('Confirm password')" autocomplete="new-password" required />
                 </div>

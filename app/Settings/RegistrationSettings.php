@@ -25,6 +25,15 @@ class RegistrationSettings extends Settings
     /** Allow walk-ins to self-register through the venue / event QR codes. */
     public bool $onspot_self_registration;
 
+    /** @var list<string> */
+    public array $degree_options;
+
+    /** @var list<string> */
+    public array $year_options;
+
+    /** Statement participants must accept when registering. */
+    public string $terms_text;
+
     public static function group(): string
     {
         return 'registration';

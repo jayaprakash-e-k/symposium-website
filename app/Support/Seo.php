@@ -94,7 +94,7 @@ class Seo
                 '@type' => 'Offer',
                 'url' => route('register'),
                 'price' => number_format($this->registration->registration_fee / 100, 2, '.', ''),
-                'priceCurrency' => 'INR',
+                'priceCurrency' => Money::currency(),
                 'availability' => 'https://schema.org/InStock',
             ],
             'subEvent' => collect($subEvents)->map(fn (Event $event) => $this->event($event, withContext: false))->values()->all() ?: null,
@@ -123,7 +123,7 @@ class Seo
                 '@type' => 'Offer',
                 'url' => route('events.show', $event),
                 'price' => number_format($event->fee / 100, 2, '.', ''),
-                'priceCurrency' => 'INR',
+                'priceCurrency' => Money::currency(),
             ],
         ]);
     }

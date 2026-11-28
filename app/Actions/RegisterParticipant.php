@@ -43,7 +43,7 @@ class RegisterParticipant
 
             // Derived from the auto-increment key: unique and race-free.
             $participant->forceFill([
-                'code' => strtoupper($this->symposium->participant_code_prefix).str_pad((string) $participant->getKey(), 4, '0', STR_PAD_LEFT),
+                'code' => $this->symposium->participantCode($participant->getKey()),
             ])->save();
 
             return $participant->setRelation('user', $user);

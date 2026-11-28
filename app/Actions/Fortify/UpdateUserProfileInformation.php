@@ -4,6 +4,7 @@ namespace App\Actions\Fortify;
 
 use App\Models\User;
 use App\Services\EmailVerification;
+use App\Settings\RegionalSettings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -28,13 +29,13 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
         $data = Validator::make($input, [
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'string', 'email:rfc', 'max:150', Rule::unique('users')->ignore($user->id)],
-            'phone' => ['required', 'string', 'regex:/^[6-9][0-9]{9}$/'],
+            'phone' => app(RegionalSettings::class)->phoneRules(),
             'college' => [Rule::requiredIf($isParticipant), 'string', 'max:200'],
             'department' => [Rule::requiredIf($isParticipant), 'string', 'max:150'],
-            'degree' => [Rule::requiredIf($isParticipant), Rule::in(ProfileOptions::DEGREES)],
-            'year_of_study' => [Rule::requiredIf($isParticipant), Rule::in(ProfileOptions::YEARS)],
+            'degree' => [Rule::requiredIf($isParticipant), Rule::in(app(ProfileOptions::class)->degrees())],
+            'year_of_study' => [Rule::requiredIf($isParticipant), Rule::in(app(ProfileOptions::class)->years())],
             'college_roll_no' => ['nullable', 'string', 'max:50'],
-        ])->validateWithBag('updateProfileInformation');
+        ], ['phone.regex' => app(RegionalSettings::class)->phoneFormat()->message()])->validateWithBag('updateProfileInformation');
 
         $email = mb_strtolower($data['email']);
         $emailChanged = $email !== $user->email;

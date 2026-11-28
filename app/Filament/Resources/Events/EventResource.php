@@ -130,7 +130,7 @@ class EventResource extends Resource
                 ->description('Changing fees or publishing needs extra permissions.')
                 ->icon(Heroicon::OutlinedEye)
                 ->columns(3)->columnSpanFull()->schema([
-                    TextInput::make('fee')->label('Fee')->prefix('₹')->numeric()->minValue(0)->maxValue(100000)->default(0)
+                    TextInput::make('fee')->label('Fee')->prefix(fn (): string => Money::symbol())->numeric()->minValue(0)->maxValue(100000)->default(0)
                         ->formatStateUsing(fn ($state): float => ((int) $state) / 100)
                         ->dehydrateStateUsing(fn ($state): int => Money::toPaise($state))
                         ->helperText('0 = free')

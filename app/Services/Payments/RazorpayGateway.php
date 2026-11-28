@@ -27,7 +27,7 @@ class RazorpayGateway implements PaymentGateway
         return $this->keyId();
     }
 
-    public function createOrder(int $amountInPaise, string $receipt, array $notes = []): array
+    public function createOrder(int $amountInPaise, string $receipt, array $notes = [], string $currency = 'INR'): array
     {
         if (! $this->isAvailable()) {
             throw new RuntimeException('Online payments are not available.');
@@ -35,7 +35,7 @@ class RazorpayGateway implements PaymentGateway
 
         $order = $this->client()->order->create([
             'amount' => $amountInPaise,
-            'currency' => 'INR',
+            'currency' => $currency,
             'receipt' => mb_substr($receipt, 0, 40),
             'notes' => $notes,
         ]);

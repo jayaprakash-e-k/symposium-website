@@ -17,10 +17,10 @@ class FakeRazorpayGateway extends RazorpayGateway
         parent::__construct($settings);
     }
 
-    public function createOrder(int $amountInPaise, string $receipt, array $notes = []): array
+    public function createOrder(int $amountInPaise, string $receipt, array $notes = [], string $currency = 'INR'): array
     {
         $this->ordersCreated++;
 
-        return ['id' => 'order_test_'.$this->ordersCreated.'_'.substr(md5($receipt), 0, 8), 'amount' => $amountInPaise, 'currency' => 'INR'];
+        return ['id' => 'order_test_'.$this->ordersCreated.'_'.substr(md5($receipt), 0, 8), 'amount' => $amountInPaise, 'currency' => $currency];
     }
 }

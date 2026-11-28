@@ -15,6 +15,7 @@ use App\Models\Participant;
 use App\Models\Payment;
 use App\Models\User;
 use App\Services\PaymentService;
+use App\Settings\RegionalSettings;
 use App\Support\Money;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -94,7 +95,7 @@ class ParticipantResource extends Resource
                 TextInput::make('name')->required()->maxLength(120),
                 TextInput::make('email')->email()->required()->maxLength(150)
                     ->unique(table: 'users', column: 'email', ignoreRecord: true),
-                TextInput::make('phone')->tel()->regex('/^[6-9][0-9]{9}$/'),
+                TextInput::make('phone')->tel()->maxLength(20)->regex(fn (): string => app(RegionalSettings::class)->phoneFormat()->pattern()),
             ]),
             Section::make('Academic details')->columns(2)->columnSpanFull()->schema(static::academicFields()),
         ]);
@@ -108,10 +109,10 @@ class ParticipantResource extends Resource
         return [
             TextInput::make('college')->required()->maxLength(200),
             TextInput::make('department')->required()->maxLength(150),
-            Select::make('degree')->options(array_combine(ProfileOptions::DEGREES, ProfileOptions::DEGREES))->required()
-                ->rule(Rule::in(ProfileOptions::DEGREES)),
-            Select::make('year_of_study')->options(array_combine(ProfileOptions::YEARS, ProfileOptions::YEARS))->required()
-                ->rule(Rule::in(ProfileOptions::YEARS)),
+            Select::make('degree')->options(app(ProfileOptions::class)->degreeOptions())->required()
+                ->rule(Rule::in(app(ProfileOptions::class)->degrees())),
+            Select::make('year_of_study')->options(app(ProfileOptions::class)->yearOptions())->required()
+                ->rule(Rule::in(app(ProfileOptions::class)->years())),
             TextInput::make('college_roll_no')->maxLength(50),
         ];
     }
@@ -220,7 +221,7 @@ class ParticipantResource extends Resource
                     PaymentMethod::Onspot->value => PaymentMethod::Onspot->getLabel(),
                     PaymentMethod::Waived->value => PaymentMethod::Waived->getLabel(),
                 ])->default(PaymentMethod::Onspot->value)->required(),
-                TextInput::make('amount')->prefix('₹')->numeric()->minValue(0)
+                TextInput::make('amount')->prefix(fn (): string => Money::symbol())->numeric()->minValue(0)
                     ->default(app(PaymentService::class)->outstanding($record) / 100)->required(),
                 TextInput::make('reference')->label('Receipt / reference no.')->maxLength(100),
             ])

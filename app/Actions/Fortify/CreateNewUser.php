@@ -6,6 +6,7 @@ use App\Actions\RegisterParticipant;
 use App\Enums\RegistrationMode;
 use App\Models\User;
 use App\Services\EmailVerification;
+use App\Settings\RegionalSettings;
 use App\Settings\RegistrationSettings;
 use App\Settings\ScheduleSettings;
 use Illuminate\Support\Facades\RateLimiter;
@@ -45,16 +46,16 @@ class CreateNewUser implements CreatesNewUsers
         $data = Validator::make($input, [
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'string', 'email:rfc', 'max:150', Rule::unique(User::class)],
-            'phone' => ['required', 'string', 'regex:/^[6-9][0-9]{9}$/'],
+            'phone' => app(RegionalSettings::class)->phoneRules(),
             'college' => ['required', 'string', 'max:200'],
             'department' => ['required', 'string', 'max:150'],
-            'degree' => ['required', Rule::in(ProfileOptions::DEGREES)],
-            'year_of_study' => ['required', Rule::in(ProfileOptions::YEARS)],
+            'degree' => ['required', Rule::in(app(ProfileOptions::class)->degrees())],
+            'year_of_study' => ['required', Rule::in(app(ProfileOptions::class)->years())],
             'college_roll_no' => ['nullable', 'string', 'max:50'],
             'password' => $this->passwordRules(),
             'terms' => ['accepted'],
         ], [
-            'phone.regex' => __('Enter a valid 10-digit mobile number.'),
+            'phone.regex' => app(RegionalSettings::class)->phoneFormat()->message(),
         ])->validate();
 
         $data['email'] = mb_strtolower($data['email']);

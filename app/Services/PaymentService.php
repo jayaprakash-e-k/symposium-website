@@ -14,6 +14,7 @@ use App\Models\Payment;
 use App\Models\User;
 use App\Services\Payments\PaymentGateway;
 use App\Settings\RegistrationSettings;
+use App\Support\Money;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -140,7 +141,7 @@ class PaymentService
             'participant_id' => $participant->getKey(),
             'purpose' => $purpose,
             'amount' => $method === PaymentMethod::Waived ? 0 : $amount,
-            'currency' => 'INR',
+            'currency' => Money::currency(),
             'method' => $method,
             'reference' => $reference,
         ]);
@@ -206,7 +207,7 @@ class PaymentService
             'participant_id' => $participant->getKey(),
             'purpose' => $purpose,
             'amount' => $amount,
-            'currency' => 'INR',
+            'currency' => Money::currency(),
             'method' => PaymentMethod::Razorpay,
         ]);
         $payment->payable()->associate($payable);
@@ -216,7 +217,7 @@ class PaymentService
             'payment_id' => (string) $payment->getKey(),
             'participant' => (string) $participant->code,
             'purpose' => $purpose->value,
-        ]);
+        ], $payment->currency);
 
         $payment->forceFill(['gateway_order_id' => $order['id']])->save();
 
