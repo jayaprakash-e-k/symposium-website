@@ -4,6 +4,10 @@ namespace App\Models;
 
 use App\Notifications\ResetPasswordNotification;
 use Database\Factories\UserFactory;
+use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthentication;
+use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthenticationRecovery;
+use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthentication;
+use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthenticationRecovery;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Models\Contracts\HasName;
 use Filament\Panel;
@@ -14,12 +18,19 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
+use SensitiveParameter;
 use Spatie\Permission\Traits\HasRoles;
 
-class User extends Authenticatable implements FilamentUser, HasName
+class User extends Authenticatable implements FilamentUser, HasAppAuthentication, HasAppAuthenticationRecovery, HasName
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, HasRoles, Notifiable;
+
+    // Staff two-factor authentication: the secret and the hashed recovery codes are encrypted at rest.
+    use InteractsWithAppAuthentication, InteractsWithAppAuthenticationRecovery {
+        InteractsWithAppAuthentication::saveAppAuthenticationSecret as private storeAppAuthenticationSecret;
+    }
 
     /**
      * @var list<string>
@@ -37,6 +48,8 @@ class User extends Authenticatable implements FilamentUser, HasName
      */
     protected $attributes = [
         'is_active' => true,
+        'app_authentication_secret' => null,
+        'app_authentication_recovery_codes' => null,
     ];
 
     /**
@@ -81,6 +94,32 @@ class User extends Authenticatable implements FilamentUser, HasName
     public function oneTimeCodes(): HasMany
     {
         return $this->hasMany(OneTimeCode::class);
+    }
+
+    /**
+     * Enabling, changing or removing two-factor authentication rotates the "remember me" token, so
+     * a remember cookie issued before the change can no longer skip the sign-in challenge.
+     */
+    public function saveAppAuthenticationSecret(#[SensitiveParameter] ?string $secret): void
+    {
+        $this->setRememberToken(Str::random(60));
+
+        $this->storeAppAuthenticationSecret($secret);
+    }
+
+    public function hasTwoFactorEnabled(): bool
+    {
+        return filled($this->getAppAuthenticationSecret());
+    }
+
+    /**
+     * Staff in one of the roles listed in config('symposium.require_two_factor_roles') must use 2FA.
+     */
+    public function mustUseTwoFactor(): bool
+    {
+        $roles = (array) config('symposium.require_two_factor_roles', []);
+
+        return $roles !== [] && $this->isStaff() && $this->hasAnyRole($roles);
     }
 
     public function isSuperAdmin(): bool
@@ -149,7 +188,7 @@ class User extends Authenticatable implements FilamentUser, HasName
         return $this->name;
     }
 
-    public function sendPasswordResetNotification(#[\SensitiveParameter] $token): void
+    public function sendPasswordResetNotification(#[SensitiveParameter] $token): void
     {
         $this->notify(new ResetPasswordNotification($token));
     }

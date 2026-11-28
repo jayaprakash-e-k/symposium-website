@@ -25,6 +25,17 @@ php artisan optimize
 
 Log in at `/admin`, open **Settings**, and fill in Branding, Symposium, Schedule, Contacts and Registration.
 
+### Two-factor authentication
+
+Staff in the roles listed in `REQUIRE_TWO_FACTOR_ROLES` (default `super-admin,admin`) must set up an
+authenticator app on their next visit to the admin panel; other staff can turn it on from their
+profile (`/admin/profile`). Keep the recovery codes safe. If a user loses both their phone and their
+recovery codes, a super-admin can reset it from the server:
+
+```bash
+php artisan tinker --execute 'App\Models\User::where("email", "user@college.edu")->update(["app_authentication_secret" => null, "app_authentication_recovery_codes" => null]);'
+```
+
 ### Database user
 
 Create a dedicated MySQL user with privileges on the app database only (never `root`):

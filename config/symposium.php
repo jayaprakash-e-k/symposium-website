@@ -23,6 +23,13 @@ return [
     'update_repository' => env('UPDATE_REPOSITORY'),
 
     /*
+     * Roles whose members must use two-factor authentication (authenticator app) for the
+     * admin panel. They are sent to the set-up screen on their next panel visit.
+     * Comma-separated in .env; an empty value turns enforcement off.
+     */
+    'require_two_factor_roles' => array_values(array_filter(array_map('trim', explode(',', (string) env('REQUIRE_TWO_FACTOR_ROLES', 'super-admin,admin'))))),
+
+    /*
      * Installed version (from the VERSION file at the project root).
      */
     'version' => trim((string) @file_get_contents(base_path('VERSION'))) ?: 'dev',

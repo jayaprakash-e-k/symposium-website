@@ -4,13 +4,16 @@ namespace App\Providers\Filament;
 
 use App\Filament\Http\Authenticate;
 use App\Filament\Http\LogoutResponse;
+use App\Filament\Pages\Auth\EditProfile;
 use App\Filament\Pages\Auth\RedirectToLogin;
 use App\Filament\Pages\Dashboard;
 use App\Http\Middleware\EnsureSetupComplete;
+use App\Http\Middleware\EnsureTwoFactorForRequiredRoles;
 use App\Settings\BrandingSettings;
 use App\Settings\SymposiumSettings;
 use App\Support\Branding;
 use Filament\Auth\Http\Responses\Contracts\LogoutResponse as LogoutResponseContract;
+use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
@@ -26,6 +29,7 @@ use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
+use Livewire\Livewire;
 use Throwable;
 
 class AdminPanelProvider extends PanelProvider
@@ -44,6 +48,12 @@ class AdminPanelProvider extends PanelProvider
         $this->app->bind(LogoutResponseContract::class, LogoutResponse::class);
     }
 
+    public function boot(): void
+    {
+        // Re-check the 2FA requirement on Livewire requests made from panel pages, not just page loads.
+        Livewire::addPersistentMiddleware([EnsureTwoFactorForRequiredRoles::class]);
+    }
+
     public function panel(Panel $panel): Panel
     {
         return $panel
@@ -52,6 +62,15 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             // Single sign-in for every role lives at /login (Fortify); /admin/login just forwards there.
             ->login(RedirectToLogin::class)
+            ->profile(EditProfile::class, isSimple: false)
+            // Two-factor authentication (authenticator app + recovery codes). The sign-in challenge runs
+            // in the shared /login flow (TwoFactorChallengeController); this registers the management UI
+            // on the profile page and the "set up required" screen. "Required" applies the middleware
+            // below to every page, which enforces it only for roles in symposium.require_two_factor_roles.
+            ->multiFactorAuthentication([
+                AppAuthentication::make()->recoverable(),
+            ], isRequired: true)
+            ->multiFactorAuthenticationRequiredMiddlewareName(EnsureTwoFactorForRequiredRoles::class)
             ->brandName(fn (): string => $this->brandName())
             ->brandLogo(fn (): ?string => $this->assetUrl(fn (BrandingSettings $b): ?string => $b->symposium_logo ?? $b->college_logo))
             ->brandLogoHeight('2rem')
