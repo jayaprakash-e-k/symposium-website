@@ -136,7 +136,7 @@ Participant IDs (e.g. ESEC0001) and existing passwords are preserved. The import
 ```bash
 php artisan down
 git pull && composer install --no-dev --optimize-autoloader && npm ci && npm run build
-php artisan migrate --force && php artisan optimize
+php artisan migrate --force && php artisan permissions:sync && php artisan optimize
 php artisan up
 ```
 
