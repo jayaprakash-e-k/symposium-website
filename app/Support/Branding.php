@@ -18,10 +18,17 @@ class Branding
             return null;
         }
 
-        // Root-relative, so images load whichever host the site is reached on (APP_URL may differ).
         $url = Storage::disk('public')->url($path);
+        $appUrl = rtrim((string) config('app.url'), '/');
 
-        return parse_url($url, PHP_URL_PATH) ?: $url;
+        // Files on an external disk/CDN keep their own URL.
+        if ($appUrl === '' || ! str_starts_with($url, $appUrl)) {
+            return $url;
+        }
+
+        // Rebuild from the current request so images load on whichever host and sub-path
+        // the site is reached through (APP_URL may differ, e.g. /symposium-website behind nginx).
+        return asset(ltrim(substr($url, strlen($appUrl)), '/'));
     }
 
     /**
