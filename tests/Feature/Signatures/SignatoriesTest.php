@@ -77,15 +77,15 @@ class SignatoriesTest extends TestCase
         $inactive = Signatory::factory()->inactive()->create();
 
         Livewire::test(ManageSignatories::class)
-            ->callAction('usage', ['certificate_signatory_ids' => [$a->id, $inactive->id], 'letter_signatory_ids' => [], 'receipt_signatory_id' => null])
+            ->callAction('usage', ['certificate_signatory_ids' => [['id' => $a->id], ['id' => $inactive->id]], 'letter_signatory_ids' => [], 'receipt_signatory_id' => null])
             ->assertHasActionErrors(['certificate_signatory_ids']);
 
         Livewire::test(ManageSignatories::class)
-            ->callAction('usage', ['certificate_signatory_ids' => [$a->id, $b->id, $c->id, $d->id, $e->id], 'letter_signatory_ids' => [$a->id, $b->id, $c->id], 'receipt_signatory_id' => null])
+            ->callAction('usage', ['certificate_signatory_ids' => [['id' => $a->id], ['id' => $b->id], ['id' => $c->id], ['id' => $d->id], ['id' => $e->id]], 'letter_signatory_ids' => [['id' => $a->id], ['id' => $b->id], ['id' => $c->id]], 'receipt_signatory_id' => null])
             ->assertHasActionErrors(['certificate_signatory_ids', 'letter_signatory_ids']);
 
         Livewire::test(ManageSignatories::class)
-            ->callAction('usage', ['certificate_signatory_ids' => [$b->id, $a->id], 'letter_signatory_ids' => [$c->id], 'receipt_signatory_id' => $d->id])
+            ->callAction('usage', ['certificate_signatory_ids' => [['id' => $b->id], ['id' => $a->id]], 'letter_signatory_ids' => [['id' => $c->id]], 'receipt_signatory_id' => $d->id])
             ->assertHasNoActionErrors();
 
         $settings = app(SignatureSettings::class)->refresh();
@@ -98,7 +98,7 @@ class SignatoriesTest extends TestCase
     public function test_removed_and_inactive_signatories_still_render_on_documents_issued_earlier(): void
     {
         $signatory = Signatory::factory()->create(['name' => 'Dr. Old Principal']);
-        $this->settings(SignatureSettings::class, ['certificate_signatory_ids' => [$signatory->id]]);
+        $this->settings(SignatureSettings::class, ['certificate_signatory_ids' => [['id' => $signatory->id]]]);
 
         $signatory->update(['is_active' => false]);
         $this->assertSame([], app(SignatureImages::class)->configuredIds('certificate'), 'inactive signatories are not used for new documents');

@@ -17,6 +17,7 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\RestoreAction;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -136,7 +137,11 @@ class SignatoryResource extends Resource
     public static function usageAction(): Action
     {
         $onlyActive = fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
-            $ids = array_filter((array) $value, fn ($id): bool => filled($id));
+            // A plain id (receipt select) or reorderable list items ({id: …}).
+            $ids = array_values(array_filter(
+                array_map(fn ($item): mixed => is_array($item) ? ($item['id'] ?? null) : $item, (array) $value),
+                fn ($id): bool => filled($id),
+            ));
             $active = Signatory::query()->active()->whereKey($ids)->count();
 
             if ($active !== count($ids)) {
@@ -160,14 +165,10 @@ class SignatoryResource extends Resource
                 ];
             })
             ->schema([
-                Select::make('certificate_signatory_ids')->label('Classic certificate')
-                    ->multiple()->maxItems(SignatureSettings::MAX_CERTIFICATE)
-                    ->options(fn (): array => Signatory::options())->rule($onlyActive)
-                    ->helperText('Up to 4, printed left to right in the order chosen. Without any, the certificate prints the signature labels from Settings → Symposium.'),
-                Select::make('letter_signatory_ids')->label('Paper selection letter')
-                    ->multiple()->maxItems(SignatureSettings::MAX_LETTER)
-                    ->options(fn (): array => Signatory::options())->rule($onlyActive)
-                    ->helperText('Up to 2.'),
+                self::orderedSignatories('certificate_signatory_ids', 'Classic certificate', SignatureSettings::MAX_CERTIFICATE, $onlyActive)
+                    ->helperText('Up to 4, printed left to right in this order (drag to reorder). Without any, the certificate prints the signature labels from Settings → Symposium.'),
+                self::orderedSignatories('letter_signatory_ids', 'Paper selection letter', SignatureSettings::MAX_LETTER, $onlyActive)
+                    ->helperText('Up to 2, in this order.'),
                 Select::make('receipt_signatory_id')->label('Payment receipts')
                     ->options(fn (): array => Signatory::options())->rule($onlyActive)
                     ->placeholder('No signature'),
@@ -181,6 +182,21 @@ class SignatoryResource extends Resource
 
                 Notification::make()->success()->title('Signatures updated')->send();
             });
+    }
+
+    /**
+     * A reorderable list of signatory pickers (the order is the printing order).
+     */
+    private static function orderedSignatories(string $name, string $label, int $max, Closure $onlyActive): Repeater
+    {
+        return Repeater::make($name)->label($label)
+            ->simple(
+                Select::make('id')->label('Signatory')->required()->distinct()
+                    ->options(fn (): array => Signatory::options()),
+            )
+            ->rule($onlyActive)
+            ->reorderable()->maxItems($max)->defaultItems(0)
+            ->addActionLabel('Add signatory');
     }
 
     public static function getPages(): array
