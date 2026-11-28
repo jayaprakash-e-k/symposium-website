@@ -1,0 +1,52 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\PaperStatus;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class PaperSubmission extends Model
+{
+    /**
+     * @var list<string>
+     */
+    protected $fillable = [
+        'event_registration_id',
+        'event_id',
+        'title',
+        'abstract',
+        'file_path',
+        'original_name',
+        'mime_type',
+        'file_size',
+        'status',
+    ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'status' => PaperStatus::class,
+            'reviewed_at' => 'datetime',
+            'file_size' => 'integer',
+        ];
+    }
+
+    public function registration(): BelongsTo
+    {
+        return $this->belongsTo(EventRegistration::class, 'event_registration_id');
+    }
+
+    public function event(): BelongsTo
+    {
+        return $this->belongsTo(Event::class);
+    }
+
+    public function reviewer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
+    }
+}
