@@ -47,6 +47,7 @@ return [
         'website' => ['label' => 'Website', 'icon' => 'heroicon-o-globe-alt', 'description' => 'Gallery, speakers, sponsors and contact messages.'],
         'reports' => ['label' => 'Reports', 'icon' => 'heroicon-o-chart-bar-square', 'description' => 'Analytics and exportable reports.'],
         'communication' => ['label' => 'Communication', 'icon' => 'heroicon-o-envelope', 'description' => 'Email templates and announcements.'],
+        'certificates' => ['label' => 'Certificates', 'icon' => 'heroicon-o-trophy', 'description' => 'Certificate templates, issuing and verification.'],
         'checkin' => ['label' => 'QR & check-in', 'icon' => 'heroicon-o-qr-code', 'description' => 'QR codes, on-spot self-registration and venue check-in.'],
         'coordinators' => ['label' => 'Coordinators', 'icon' => 'heroicon-o-user-group', 'description' => 'Coordinator accounts and event assignments.'],
         'access' => ['label' => 'Users & access', 'icon' => 'heroicon-o-shield-check', 'description' => 'Staff accounts, roles and permissions.'],
@@ -129,6 +130,11 @@ return [
         'qr.manage' => ['group' => 'checkin', 'label' => 'QR codes', 'description' => 'Download the venue and per-event QR codes for on-spot registration.'],
         'checkin.scan' => ['group' => 'checkin', 'label' => 'Check in participants', 'description' => 'Scan participant passes to check them in and mark event attendance.'],
 
+        // Certificates
+        'certificates.view' => ['group' => 'certificates', 'label' => 'View certificates', 'description' => 'See issued certificates and download them (for events in scope).'],
+        'certificates.templates' => ['group' => 'certificates', 'label' => 'Manage certificate templates', 'description' => 'Create and design certificate templates (background, fields, variables).'],
+        'certificates.issue' => ['group' => 'certificates', 'label' => 'Issue certificates', 'description' => 'Generate, re-issue, revoke and e-mail certificates (for events in scope).'],
+
         // Coordinators
         'coordinators.view' => ['group' => 'coordinators', 'label' => 'View coordinators', 'description' => 'See coordinator accounts and their events.'],
         'coordinators.create' => ['group' => 'coordinators', 'label' => 'Invite coordinators', 'description' => 'Create coordinator accounts and send invitations.'],
@@ -140,6 +146,8 @@ return [
         'users.manage' => ['group' => 'access', 'label' => 'Manage staff users', 'description' => 'Create, edit, deactivate staff and assign roles.'],
         'roles.view' => ['group' => 'access', 'label' => 'View roles', 'description' => 'See roles and their permissions.'],
         'roles.manage' => ['group' => 'access', 'label' => 'Manage roles', 'description' => 'Create, edit and delete custom roles.'],
+        'users.reset_two_factor' => ['group' => 'access', 'label' => 'Reset two-factor', 'description' => 'Remove a staff member\'s two-factor methods when they lose access to them.'],
+        'audit.view' => ['group' => 'access', 'label' => 'View audit log', 'description' => 'See who changed what, sign-ins and security events.'],
 
         // Settings
         'settings.branding' => ['group' => 'settings', 'label' => 'Branding', 'description' => 'College details, logos and colours.'],
@@ -147,6 +155,7 @@ return [
         'settings.schedule' => ['group' => 'settings', 'label' => 'Important dates', 'description' => 'Registration window, deadlines and milestones.'],
         'settings.contacts' => ['group' => 'settings', 'label' => 'Contacts', 'description' => 'Coordinator contacts and social links.'],
         'settings.registration' => ['group' => 'settings', 'label' => 'Registration', 'description' => 'Registration rules, fees and guidelines.'],
+        'settings.security' => ['group' => 'settings', 'label' => 'Security', 'description' => 'Two-factor requirements, audit log retention.'],
         'settings.regional' => ['group' => 'settings', 'label' => 'Regional', 'description' => 'Currency, number format and phone number format.'],
         'settings.payments' => ['group' => 'settings', 'label' => 'Payments', 'description' => 'Online payments and Razorpay keys.'],
         'settings.mail' => ['group' => 'settings', 'label' => 'Mail', 'description' => 'Sender name, address and signature.'],
@@ -179,7 +188,8 @@ return [
                 'email_templates.*', 'broadcasts.send', 'qr.manage', 'checkin.scan',
                 'reports.*',
                 'coordinators.*',
-                'users.view', 'roles.view',
+                'users.view', 'roles.view', 'audit.view',
+                'certificates.*',
                 'settings.*',
             ],
         ],
@@ -194,6 +204,7 @@ return [
                 'papers.*', 'payments.view', 'payments.record', 'feedback.view',
                 'coordinators.view', 'messages.view', 'departments.view',
                 'broadcasts.send', 'qr.manage', 'checkin.scan',
+                'certificates.view', 'certificates.issue',
                 'reports.*',
             ],
         ],
@@ -208,6 +219,7 @@ return [
                 'participants.view', 'participants.create',
                 'papers.view', 'papers.download', 'papers.review', 'papers.export',
                 'payments.record', 'feedback.view', 'checkin.scan',
+                'certificates.view', 'certificates.issue',
                 'reports.view', 'reports.export',
             ],
         ],
@@ -223,6 +235,7 @@ return [
                 'papers.*', 'payments.view', 'payments.record', 'feedback.view',
                 'coordinators.view', 'coordinators.create', 'coordinators.update',
                 'broadcasts.send', 'qr.manage', 'checkin.scan',
+                'certificates.view', 'certificates.issue',
                 'reports.*',
             ],
         ],

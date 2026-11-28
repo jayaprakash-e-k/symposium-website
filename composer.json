@@ -20,7 +20,10 @@
         "laravel/fortify": "^1.44",
         "laravel/framework": "^13.17",
         "laravel/tinker": "^3.0",
+        "maatwebsite/excel": "^4.0",
         "razorpay/razorpay": "^2.9",
+        "spatie/laravel-activitylog": "^4.12",
+        "spatie/laravel-honeypot": "^4.7",
         "spatie/laravel-permission": "^8.5",
         "spatie/laravel-settings": "^3.10"
     },
