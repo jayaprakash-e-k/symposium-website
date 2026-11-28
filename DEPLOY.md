@@ -114,7 +114,16 @@ make these folders world-writable (`777`).
   request otherwise writes to MySQL, which is noticeably slower on small servers.
 - Settings are cached (`SETTINGS_CACHE_ENABLED=true`, the default) and refreshed automatically when
   saved in the admin panel; **System & updates → Clear settings cache** forces a reload.
-- Make sure OPcache is enabled for PHP-FPM / Apache (it is by default on most hosts).
+- Make sure OPcache is enabled for PHP-FPM / Apache and large enough: the app has about 18,000 PHP
+  files, more than the common default of 10,000, so raise it (more if other sites share PHP-FPM):
+
+  ```ini
+  ; /etc/php/8.3/fpm/conf.d/10-opcache.ini
+  opcache.memory_consumption=256
+  opcache.interned_strings_buffer=32
+  opcache.max_accelerated_files=50000
+  ```
+  then `sudo service php8.3-fpm restart`.
 - Run `npm run build` and don't leave the Vite dev server (`npm run dev`) running on a live site;
   delete `public/hot` if it exists.
 

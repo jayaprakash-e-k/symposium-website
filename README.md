@@ -37,6 +37,19 @@ Sign in at `/login` with the admin from `.env`; the setup wizard asks for your c
 Want sample data instead? `php artisan migrate:fresh && php artisan db:seed --class=DemoSeeder`
 (every demo account uses the password `Test@1234`, e.g. `admin@example.com`).
 
+### Faster local pages
+
+Without caches every request rediscovers the admin panel's pages and the settings classes (~1 s per
+page on a small machine). Cache just those two while developing (~0.1 s per page):
+
+```bash
+php artisan filament:optimize && php artisan settings:discover
+```
+
+Re-run them after adding an admin page/resource or a settings class (or clear them with
+`php artisan filament:optimize-clear`). On a live site use `php artisan optimize`, which caches
+everything (see [DEPLOY.md](DEPLOY.md#performance)).
+
 ## Documentation
 
 - [User guide](docs/README.md) — how to use every page, with screenshots (for organisers and participants)
