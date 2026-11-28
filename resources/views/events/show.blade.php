@@ -52,9 +52,9 @@
                     <p class="font-semibold">{{ __('You are registered for this event.') }}</p>
                     <a href="{{ route('registrations.show', $registration) }}" class="btn-primary mt-4 w-full">{{ __('View registration') }}</a>
                 @elseif (! $event->acceptsRegistrations())
-                    <p class="text-slate-600 dark:text-slate-400">{{ __('Registrations for this event are closed.') }}</p>
+                    <p class="text-ink-soft">{{ __('Registrations for this event are closed.') }}</p>
                 @elseif (! $participant)
-                    <p class="text-slate-600 dark:text-slate-400">{{ __('Log in or create an account to register.') }}</p>
+                    <p class="text-ink-soft">{{ __('Log in or create an account to register.') }}</p>
                     <a href="{{ route('login') }}" class="btn-primary mt-4 w-full">{{ __('Log in to register') }}</a>
                 @else
                     <form method="POST" action="{{ route('events.register', $event) }}" class="space-y-4">

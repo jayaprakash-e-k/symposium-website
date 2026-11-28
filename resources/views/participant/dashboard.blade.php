@@ -34,12 +34,12 @@
                     <a href="{{ route('registrations.show', $reg) }}" class="mt-4 flex items-center justify-between gap-4 rounded-xl border border-slate-200 p-4 hover:border-brand dark:border-slate-800">
                         <div>
                             <p class="font-medium">{{ $reg->event->name }}</p>
-                            <p class="text-xs text-slate-500">{{ $reg->event->starts_at?->format('j M, g:i A') }} · {{ $reg->event->venue }}</p>
+                            <p class="text-xs text-ink-soft">{{ $reg->event->starts_at?->format('j M, g:i A') }} · {{ $reg->event->venue }}</p>
                         </div>
                         <x-status-badge :status="$reg->status" />
                     </a>
                 @empty
-                    <p class="mt-4 text-sm text-slate-500">{{ __('You have not registered for any events yet.') }}</p>
+                    <p class="mt-4 text-sm text-ink-soft">{{ __('You have not registered for any events yet.') }}</p>
                 @endforelse
             </div>
         </div>
@@ -48,7 +48,7 @@
             @php $certificateCount = \App\Models\IssuedCertificate::query()->where('participant_id', $participant->getKey())->valid()->count(); @endphp
             <div class="card text-sm">
                 <h2 class="text-lg font-semibold">{{ __('Certificates') }}</h2>
-                <p class="mt-1 text-slate-500">{{ trans_choice('{0} None issued yet.|{1} :count certificate ready to download.|[2,*] :count certificates ready to download.', $certificateCount) }}</p>
+                <p class="mt-1 text-ink-soft">{{ trans_choice('{0} None issued yet.|{1} :count certificate ready to download.|[2,*] :count certificates ready to download.', $certificateCount) }}</p>
                 <a href="{{ route('participant.certificates') }}" class="btn-line mt-4">{{ __('My certificates') }}</a>
             </div>
             <div class="card text-sm">
@@ -60,7 +60,7 @@
                         __('Symposium') => $symposium->starts_at,
                     ] as $label => $date)
                         @if ($date)
-                            <div class="flex justify-between gap-4"><dt class="text-slate-500">{{ $label }}</dt><dd class="text-right font-medium">{{ $date->format('j M Y, g:i A') }}</dd></div>
+                            <div class="flex justify-between gap-4"><dt class="text-ink-soft">{{ $label }}</dt><dd class="text-right font-medium">{{ $date->format('j M Y, g:i A') }}</dd></div>
                         @endif
                     @endforeach
                 </dl>
@@ -68,7 +68,7 @@
             @if ($registration->guidelines)
                 <div class="card text-sm">
                     <h2 class="text-lg font-semibold">{{ __('Guidelines') }}</h2>
-                    <div class="prose prose-sm mt-2 max-w-none text-slate-600 dark:text-slate-300">{!! \Illuminate\Support\Str::markdown($registration->guidelines, ['html_input' => 'escape', 'allow_unsafe_links' => false]) !!}</div>
+                    <div class="prose prose-sm mt-2 max-w-none text-ink-soft dark:text-slate-300">{!! \Illuminate\Support\Str::markdown($registration->guidelines, ['html_input' => 'escape', 'allow_unsafe_links' => false]) !!}</div>
                     @if ($doc = \App\Support\Branding::url($registration->guidelines_document))
                         <a href="{{ $doc }}" class="btn-secondary mt-4" target="_blank" rel="noopener">{{ __('Download guidelines') }}</a>
                     @endif

@@ -37,7 +37,7 @@
                 </div>
 
                 @if ($milestones->isNotEmpty())
-                    <aside class="md:col-span-3 md:col-start-1 md:row-start-1">
+                    <div class="md:col-span-3 md:col-start-1 md:row-start-1">
                         <p class="eyebrow">{{ __('Key dates') }}</p>
                         <ul class="mt-4 divide-y divide-rule border-y border-rule">
                             @foreach ($milestones as [$label, $date])
@@ -47,7 +47,7 @@
                                 </li>
                             @endforeach
                         </ul>
-                    </aside>
+                    </div>
                 @endif
             </div>
         </div>

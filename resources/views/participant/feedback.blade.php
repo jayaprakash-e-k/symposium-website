@@ -22,7 +22,7 @@
                     <button type="submit" class="btn-primary">{{ __('Submit feedback') }}</button>
                 </form>
             @empty
-                <p class="card text-sm text-slate-600">{{ __('No events are awaiting your feedback.') }}</p>
+                <p class="card text-sm text-ink-soft">{{ __('No events are awaiting your feedback.') }}</p>
             @endforelse
         @endif
 

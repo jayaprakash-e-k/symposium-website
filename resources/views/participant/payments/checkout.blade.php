@@ -2,12 +2,12 @@
     <div class="px-4 py-12 sm:px-6">
     <div class="card mx-auto max-w-md">
         <h1 class="text-2xl font-bold tracking-tight">{{ __('Complete your payment') }}</h1>
-        <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">{{ $description }}</p>
+        <p class="mt-1 text-sm text-ink-soft">{{ $description }}</p>
         <div class="mt-6">
         <p class="text-3xl font-bold">{{ $payment->formattedAmount() }}</p>
         <button type="button" id="pay-button" class="btn-primary mt-6 w-full">{{ __('Pay securely with Razorpay') }}</button>
-        <p class="mt-3 text-xs text-slate-500">{{ __('You will be redirected back here after payment. Do not close the window while the payment is processing.') }}</p>
-        <a href="{{ route('payments.index') }}" class="mt-4 inline-block text-sm text-slate-500 hover:underline">{{ __('Cancel') }}</a>
+        <p class="mt-3 text-xs text-ink-soft">{{ __('You will be redirected back here after payment. Do not close the window while the payment is processing.') }}</p>
+        <a href="{{ route('payments.index') }}" class="mt-4 inline-block text-sm text-ink-soft hover:underline">{{ __('Cancel') }}</a>
 
         <form id="payment-callback" method="POST" action="{{ route('payments.callback') }}" class="hidden">
             @csrf

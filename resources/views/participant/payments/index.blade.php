@@ -24,7 +24,7 @@
                     @endforeach
                 </ul>
                 @unless ($onlinePayments)
-                    <p class="mt-3 text-sm text-slate-500">{{ __('Online payment is not available. Please pay at the registration desk.') }}</p>
+                    <p class="mt-3 text-sm text-ink-soft">{{ __('Online payment is not available. Please pay at the registration desk.') }}</p>
                 @endunless
             </section>
         @endif
@@ -32,10 +32,10 @@
         <section class="card">
             <h2 class="text-lg font-semibold">{{ __('Payment history') }}</h2>
             @if ($payments->isEmpty())
-                <p class="mt-3 text-sm text-slate-500">{{ __('No payments yet.') }}</p>
+                <p class="mt-3 text-sm text-ink-soft">{{ __('No payments yet.') }}</p>
             @else
                 <table class="mt-4 min-w-full text-sm">
-                    <thead class="text-left text-xs text-slate-500 uppercase"><tr><th class="py-2">{{ __('Date') }}</th><th>{{ __('For') }}</th><th>{{ __('Amount') }}</th><th>{{ __('Method') }}</th><th>{{ __('Status') }}</th><th><span class="sr-only">{{ __('Receipt') }}</span></th></tr></thead>
+                    <thead class="text-left text-xs text-ink-soft uppercase"><tr><th class="py-2">{{ __('Date') }}</th><th>{{ __('For') }}</th><th>{{ __('Amount') }}</th><th>{{ __('Method') }}</th><th>{{ __('Status') }}</th><th><span class="sr-only">{{ __('Receipt') }}</span></th></tr></thead>
                     <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
                         @foreach ($payments as $payment)
                             <tr>

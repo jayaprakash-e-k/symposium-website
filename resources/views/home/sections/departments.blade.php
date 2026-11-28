@@ -7,7 +7,7 @@
                 <li data-reveal style="--reveal-index: {{ $i % 3 }}">
                     <a href="{{ route('departments.show', $department) }}" class="group flex h-full flex-col bg-paper p-8 transition hover:bg-paper-2">
                         <div class="flex items-center justify-between">
-                            <span class="font-mono text-sm font-medium" style="color: {{ $color }}">{{ $department->short_name }}</span>
+                            <span class="inline-flex items-center gap-2 font-mono text-sm font-medium text-ink"><span class="h-2.5 w-2.5 rounded-full" style="background-color: {{ $color }}" aria-hidden="true"></span>{{ $department->short_name }}</span>
                             <span class="eyebrow">{{ trans_choice(':count event|:count events', $department->events_count) }}</span>
                         </div>
                         <h3 class="mt-10 font-display text-2xl leading-tight font-bold">{{ $department->name }}</h3>

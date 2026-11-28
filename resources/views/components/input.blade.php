@@ -8,7 +8,7 @@
         <input id="{{ $id }}" name="{{ $name }}" type="{{ $type }}" @if ($type !== 'password' && $type !== 'file') value="{{ old($name, $value) }}" @endif {{ $attributes->merge(['class' => 'form-control']) }} @if ($error) aria-invalid="true" aria-describedby="{{ $id }}-error" @endif>
     @endif
     @if ($help)
-        <p class="mt-1 text-xs text-slate-500">{{ $help }}</p>
+        <p class="mt-1 text-xs text-ink-soft">{{ $help }}</p>
     @endif
     @if ($error)
         <p id="{{ $id }}-error" class="form-error">{{ $error }}</p>

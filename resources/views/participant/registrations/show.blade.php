@@ -13,7 +13,7 @@
                         <li class="flex items-center justify-between gap-4 py-3">
                             <div>
                                 <p class="font-medium">{{ $member->participant->user->name }} @if ($member->participant_id === $registration->leader_id)<span class="badge ms-1 bg-brand/10 text-brand">{{ __('Leader') }}</span>@endif</p>
-                                <p class="text-xs text-slate-500">{{ $member->participant->code }} · {{ $member->participant->college }}</p>
+                                <p class="text-xs text-ink-soft">{{ $member->participant->code }} · {{ $member->participant->college }}</p>
                             </div>
                             @if ($isLeader && ! $locked && $member->participant_id !== $registration->leader_id && $registration->members->count() > $registration->event->min_team_size)
                                 <form method="POST" action="{{ route('registrations.members.destroy', [$registration, $member]) }}" data-confirm="{{ __('Remove this teammate?') }}">
@@ -41,7 +41,7 @@
                         <p class="mt-2 text-sm">{{ $registration->paperSubmission->title }}</p>
                         <div class="mt-2"><x-status-badge :status="$registration->paperSubmission->status" /></div>
                     @else
-                        <p class="mt-2 text-sm text-slate-500">{{ __('No paper submitted yet.') }}</p>
+                        <p class="mt-2 text-sm text-ink-soft">{{ __('No paper submitted yet.') }}</p>
                     @endif
                     <div class="mt-4 flex flex-wrap gap-2">
                         <a href="{{ route('papers.edit', $registration) }}" class="btn-secondary">{{ $registration->paperSubmission ? __('View / update paper') : __('Submit paper') }}</a>
@@ -68,7 +68,7 @@
                             <button type="submit" class="btn-primary w-full">{{ __('Pay online') }}</button>
                         </form>
                     @else
-                        <p class="mt-2 text-slate-500">{{ $isLeader ? __('Please pay at the registration desk.') : __('Your team leader pays for the team.') }}</p>
+                        <p class="mt-2 text-ink-soft">{{ $isLeader ? __('Please pay at the registration desk.') : __('Your team leader pays for the team.') }}</p>
                     @endif
                 @endif
             </section>

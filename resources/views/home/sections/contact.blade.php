@@ -2,7 +2,7 @@
     <div class="relative overflow-hidden rounded-[2.5rem] bg-brand px-6 py-16 text-white sm:px-14 sm:py-20" data-reveal>
         <div aria-hidden="true" class="pointer-events-none absolute -top-24 -right-24 h-80 w-80 rounded-full bg-white/10 blur-2xl"></div>
         <div aria-hidden="true" class="pointer-events-none absolute -bottom-32 left-1/3 h-80 w-80 rounded-full bg-accent/30 blur-3xl"></div>
-        <p class="eyebrow !text-white/60"><span class="text-accent">{{ $number }}</span> &nbsp;/&nbsp; {{ __('Join us') }}</p>
+        <p class="eyebrow !text-white/85"><span class="font-semibold text-white">{{ $number }}</span> &nbsp;/&nbsp; {{ __('Join us') }}</p>
         <h2 class="relative mt-6 max-w-4xl font-display text-5xl leading-[0.92] font-bold sm:text-7xl">{{ $registrationOpen ? __('Your seat is waiting.') : __('See you at the venue.') }}</h2>
         <div class="relative mt-10 flex flex-wrap gap-3">
             @if ($registrationOpen)
@@ -16,8 +16,8 @@
                 @foreach ($people as $person)
                     <li>
                         <p class="font-semibold">{{ $person['name'] ?? '' }}</p>
-                        @if (! empty($person['role']))<p class="text-sm text-white/60">{{ $person['role'] }}</p>@endif
-                        @if (! empty($person['phone']))<a href="tel:{{ preg_replace('/[^0-9+]/', '', $person['phone']) }}" class="link-underline font-mono text-sm text-white/80">{{ $person['phone'] }}</a>@endif
+                        @if (! empty($person['role']))<p class="text-sm text-white/85">{{ $person['role'] }}</p>@endif
+                        @if (! empty($person['phone']))<a href="tel:{{ preg_replace('/[^0-9+]/', '', $person['phone']) }}" class="link-underline font-mono text-sm text-white/90">{{ $person['phone'] }}</a>@endif
                     </li>
                 @endforeach
             </ul>

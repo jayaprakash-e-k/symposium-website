@@ -9,7 +9,7 @@
         @else
             <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
                 <table class="min-w-full divide-y divide-slate-200 text-sm dark:divide-slate-800">
-                    <thead class="bg-slate-50 text-left text-xs font-semibold tracking-wide text-slate-500 uppercase dark:bg-slate-800/50">
+                    <thead class="bg-slate-50 text-left text-xs font-semibold tracking-wide text-ink-soft uppercase dark:bg-slate-800/50">
                         <tr><th class="px-4 py-3">{{ __('Event') }}</th><th class="px-4 py-3">{{ __('When') }}</th><th class="px-4 py-3">{{ __('Team') }}</th><th class="px-4 py-3">{{ __('Status') }}</th><th class="px-4 py-3"><span class="sr-only">{{ __('Actions') }}</span></th></tr>
                     </thead>
                     <tbody class="divide-y divide-slate-200 dark:divide-slate-800">

@@ -5,7 +5,7 @@
             <div class="card mb-6 flex flex-wrap items-center justify-between gap-4">
                 <div>
                     <p class="font-medium">{{ $paper->title }}</p>
-                    <p class="text-xs text-slate-500">{{ __('Last updated :date', ['date' => $paper->updated_at->format('j M Y, g:i A')]) }}</p>
+                    <p class="text-xs text-ink-soft">{{ __('Last updated :date', ['date' => $paper->updated_at->format('j M Y, g:i A')]) }}</p>
                 </div>
                 <div class="flex items-center gap-3">
                     <x-status-badge :status="$paper->status" />
@@ -25,7 +25,7 @@
                 <button type="submit" class="btn-primary">{{ $paper ? __('Update submission') : __('Submit paper') }}</button>
             </form>
         @elseif (! $paper)
-            <p class="card text-sm text-slate-600">{{ __('Paper submission is closed, or only your team leader can submit.') }}</p>
+            <p class="card text-sm text-ink-soft">{{ __('Paper submission is closed, or only your team leader can submit.') }}</p>
         @endif
     </div>
 </x-layouts.app>

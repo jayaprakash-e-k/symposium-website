@@ -57,7 +57,7 @@
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-paper">{{ __('Skip to content') }}</a>
 
     @if ($content->announcementIsActive())
-        <div class="bg-zinc-950 text-zinc-100">
+        <aside class="bg-zinc-950 text-zinc-100" aria-label="{{ __('Announcement') }}">
             <p class="mx-auto flex max-w-7xl items-center justify-center gap-3 px-4 py-2 text-center text-xs sm:px-8">
                 <span class="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-accent" aria-hidden="true"></span>
                 @if ($content->announcement_url && str_starts_with($content->announcement_url, 'https://'))
@@ -66,7 +66,7 @@
                     <span>{{ $content->announcement_text }}</span>
                 @endif
             </p>
-        </div>
+        </aside>
     @endif
 
     @include('partials.header')

@@ -16,7 +16,7 @@
             @endif
         @endforeach
         @if ($photos->isEmpty() && $winners->isEmpty())
-            <p class="text-center text-slate-500">{{ __('Photos will be added after the event.') }}</p>
+            <p class="text-center text-ink-soft">{{ __('Photos will be added after the event.') }}</p>
         @endif
     </div>
 </x-layouts.app>

@@ -255,3 +255,14 @@
         animation: none !important;
     }
 }
+
+/*
+ * Brand-coloured text on the dark background: lighten the configured brand colour so it keeps
+ * WCAG AA contrast whatever colour a college picks (backgrounds keep the exact brand colour).
+ */
+@media (prefers-color-scheme: dark) {
+    .text-brand,
+    .hover\:text-brand:hover {
+        color: color-mix(in oklab, var(--brand-primary, #4f46e5) 55%, white);
+    }
+}

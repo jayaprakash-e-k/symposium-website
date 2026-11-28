@@ -18,7 +18,7 @@
                         <span class="col-span-10 md:col-span-5">
                             <span class="flex items-center gap-3 font-display text-2xl leading-tight font-bold transition group-hover:translate-x-2 sm:text-4xl">
                                 {{ $event->name }}
-                                @if ($event->is_featured)<span class="rounded-full bg-accent px-2 py-0.5 font-mono text-[10px] tracking-wider text-ink uppercase">{{ __('Featured') }}</span>@endif
+                                @if ($event->is_featured)<span class="rounded-full bg-accent px-2 py-0.5 font-mono text-[10px] tracking-wider text-zinc-950 uppercase">{{ __('Featured') }}</span>@endif
                             </span>
                             <span class="mt-2 block max-h-0 overflow-hidden text-sm text-ink-soft opacity-0 transition-all duration-500 group-hover:max-h-24 group-hover:opacity-100 group-focus-visible:max-h-24 group-focus-visible:opacity-100">{{ \Illuminate\Support\Str::limit($event->description, 160) }}</span>
                         </span>

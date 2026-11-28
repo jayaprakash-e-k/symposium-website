@@ -10,8 +10,9 @@
         </nav>
 
         @if ($events->isEmpty())
-            <p class="mt-10 text-center text-slate-500">{{ __('Events will be announced soon.') }}</p>
+            <p class="mt-10 text-center text-ink-soft">{{ __('Events will be announced soon.') }}</p>
         @else
+            <h2 class="sr-only">{{ __('All events') }}</h2>
             <div class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 @foreach ($events as $event)
                     @include('events.partials.card', ['event' => $event])
