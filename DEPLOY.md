@@ -107,6 +107,17 @@ sudo setfacl -dR -m u:www-data:rwX -m u:$USER:rwX storage bootstrap/cache
 On shared hosting (cPanel), PHP usually runs as your own account, so nothing is needed. Never
 make these folders world-writable (`777`).
 
+### Performance
+
+- Run `php artisan optimize` after every deploy (caches config, routes, views and events).
+- Keep `CACHE_STORE` and `SESSION_DRIVER` on `file` (or `redis`) rather than `database`: every
+  request otherwise writes to MySQL, which is noticeably slower on small servers.
+- Settings are cached (`SETTINGS_CACHE_ENABLED=true`, the default) and refreshed automatically when
+  saved in the admin panel; **System & updates → Clear settings cache** forces a reload.
+- Make sure OPcache is enabled for PHP-FPM / Apache (it is by default on most hosts).
+- Run `npm run build` and don't leave the Vite dev server (`npm run dev`) running on a live site;
+  delete `public/hot` if it exists.
+
 ## Mail and queues
 
 | Hosting | `.env` | What else |
