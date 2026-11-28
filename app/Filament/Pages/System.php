@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Services\MaintenanceCommands;
 use App\Services\UpdateChecker;
+use App\Support\CurrentUser;
 use Composer\InstalledVersions;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
@@ -183,7 +184,7 @@ class System extends Page
                 $key = (string) ($arguments['key'] ?? '');
 
                 try {
-                    $result = app(MaintenanceCommands::class)->run($key, auth()->user());
+                    $result = app(MaintenanceCommands::class)->run($key, CurrentUser::get());
                 } catch (Throwable $e) {
                     Notification::make()->title('Command not run')->body($e->getMessage())->danger()->send();
 

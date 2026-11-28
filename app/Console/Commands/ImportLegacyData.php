@@ -118,10 +118,8 @@ class ImportLegacyData extends Command
 
         $contact = app(ContactSettings::class);
         $contact->email = $this->email($row->EMAIL) ?: $contact->email;
-        $contact->faculty_coordinators = collect([[$row->FACULTY_1, $row->FACULTY_1_NUM], [$row->FACULTY_2, $row->FACULTY_2_NUM]])
-            ->filter(fn ($p) => filled($p[0]))->map(fn ($p) => ['name' => $this->clean($p[0]), 'phone' => $this->clean($p[1]), 'role' => null])->values()->all();
-        $contact->student_coordinators = collect([[$row->STD_1, $row->STD_1_NUM], [$row->STD_2, $row->STD_2_NUM]])
-            ->filter(fn ($p) => filled($p[0]))->map(fn ($p) => ['name' => $this->clean($p[0]), 'phone' => $this->clean($p[1]), 'role' => null])->values()->all();
+        $contact->faculty_coordinators = $this->coordinators([[$row->FACULTY_1, $row->FACULTY_1_NUM], [$row->FACULTY_2, $row->FACULTY_2_NUM]]);
+        $contact->student_coordinators = $this->coordinators([[$row->STD_1, $row->STD_1_NUM], [$row->STD_2, $row->STD_2_NUM]]);
         $contact->social_links = collect(['WhatsApp' => $row->WHATSAPP, 'Instagram' => $row->INSTA])
             ->filter(fn ($url) => is_string($url) && str_starts_with($url, 'https://'))
             ->map(fn ($url, $platform) => ['platform' => $platform, 'url' => $url])->values()->all();
@@ -413,6 +411,29 @@ class ImportLegacyData extends Command
         }
 
         return $user->refresh();
+    }
+
+    /**
+     * Legacy [name, phone] pairs as contact rows, skipping empty names.
+     *
+     * @param  list<array{0: mixed, 1: mixed}>  $pairs
+     * @return list<array{name: string, phone: string|null, role: null}>
+     */
+    private function coordinators(array $pairs): array
+    {
+        $rows = [];
+
+        foreach ($pairs as [$name, $phone]) {
+            $name = $this->clean($name);
+
+            if ($name === null || $name === '') {
+                continue;
+            }
+
+            $rows[] = ['name' => $name, 'phone' => $this->clean($phone), 'role' => null];
+        }
+
+        return $rows;
     }
 
     private function clean(mixed $value): ?string

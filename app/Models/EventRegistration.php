@@ -12,6 +12,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 
+/**
+ * @property-read Event $event Required relation (non-null foreign key).
+ * @property-read Participant $leader Required relation (non-null foreign key).
+ */
 class EventRegistration extends Model
 {
     /** @use HasFactory<EventRegistrationFactory> */

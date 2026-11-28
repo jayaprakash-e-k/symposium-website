@@ -66,7 +66,7 @@ class TemplateMailer
                 str_ends_with($name, '_table') && $name !== 'team_table' && $ownRows !== [] => $this->blocks->infoTable($ownRows),
                 default => $this->blocks->sample($name, $meta['label']),
             })
-            ->merge($this->commonValues(null, null))
+            ->merge(array_map(fn (?string $value): string => $value ?? '', $this->commonValues(null, null)))
             ->merge(['recipient.name' => 'Asha Kumar', 'recipient.email' => 'asha@example.com'])
             ->all();
     }

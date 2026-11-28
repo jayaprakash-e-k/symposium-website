@@ -21,6 +21,7 @@ use App\Models\Payment;
 use App\Models\RegistrationMember;
 use App\Services\PaymentService;
 use App\Services\PdfService;
+use App\Support\CurrentUser;
 use App\Support\Money;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -272,7 +273,7 @@ class EventRegistrationResource extends Resource
                 Gate::authorize('create', Payment::class);
 
                 try {
-                    $payments->recordManual($record, auth()->user(), PaymentMethod::from($data['method']), Money::toPaise($data['amount']), $data['reference'] ?? null);
+                    $payments->recordManual($record, CurrentUser::get(), PaymentMethod::from($data['method']), Money::toPaise($data['amount']), $data['reference'] ?? null);
                 } catch (DomainRuleException $e) {
                     Notification::make()->danger()->title($e->getMessage())->send();
 

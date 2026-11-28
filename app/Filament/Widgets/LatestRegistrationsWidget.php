@@ -11,6 +11,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
 class LatestRegistrationsWidget extends TableWidget
 {
@@ -35,7 +36,7 @@ class LatestRegistrationsWidget extends TableWidget
             ->query(fn (): Builder => EventRegistration::query()
                 ->with(['event', 'leader.user'])
                 ->withCount('members')
-                ->when($ids !== null, fn (Builder $q) => $q->whereIn('event_id', $ids->all()))
+                ->when($ids, fn (Builder $q, Collection $ids) => $q->whereIn('event_id', $ids->all()))
                 ->latest())
             ->paginated([8])
             ->columns([

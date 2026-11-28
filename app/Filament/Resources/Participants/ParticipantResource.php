@@ -16,6 +16,7 @@ use App\Models\Payment;
 use App\Models\User;
 use App\Services\PaymentService;
 use App\Settings\RegionalSettings;
+use App\Support\CurrentUser;
 use App\Support\Money;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -41,6 +42,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use UnitEnum;
@@ -86,7 +88,7 @@ class ParticipantResource extends Resource
         return parent::getEloquentQuery()
             ->with('user')
             ->when($user === null, fn (Builder $q) => $q->whereRaw('1 = 0'))
-            ->when($ids !== null, fn (Builder $q) => $q->whereHas('memberships', fn (Builder $m) => $m->whereIn('event_id', $ids->all())));
+            ->when($ids, fn (Builder $q, SupportCollection $ids) => $q->whereHas('memberships', fn (Builder $m) => $m->whereIn('event_id', $ids->all())));
     }
 
     public static function form(Schema $schema): Schema
@@ -136,12 +138,14 @@ class ParticipantResource extends Resource
                 TextEntry::make('fee_paid_at')->label('Registration fee')->dateTime('d M Y, h:i A')->placeholder('Not paid'),
             ]),
             Section::make('Events')->schema([
-                RepeatableEntry::make('memberships')->hiddenLabel()->columns(4)->schema([
-                    TextEntry::make('event.name')->label('Event'),
-                    TextEntry::make('registration.team_name')->label('Team')->placeholder('—'),
-                    TextEntry::make('registration.status')->label('Status')->badge(),
-                    TextEntry::make('attendance')->badge()->placeholder('Not marked'),
-                ])->placeholder('Not registered for any event.'),
+                RepeatableEntry::make('memberships')->hiddenLabel()->columns(4)
+                    ->state(fn (Participant $record): Collection => $record->memberships()->with(['event', 'registration'])->get())
+                    ->schema([
+                        TextEntry::make('event.name')->label('Event'),
+                        TextEntry::make('registration.team_name')->label('Team')->placeholder('—'),
+                        TextEntry::make('registration.status')->label('Status')->badge(),
+                        TextEntry::make('attendance')->badge()->placeholder('Not marked'),
+                    ])->placeholder('Not registered for any event.'),
             ]),
             Section::make('Payments')->schema([
                 RepeatableEntry::make('payments')->hiddenLabel()->columns(5)
@@ -236,7 +240,7 @@ class ParticipantResource extends Resource
                 Gate::authorize('create', Payment::class);
 
                 try {
-                    $payments->recordManual($record, auth()->user(), PaymentMethod::from($data['method']), Money::toPaise($data['amount']), $data['reference'] ?? null);
+                    $payments->recordManual($record, CurrentUser::get(), PaymentMethod::from($data['method']), Money::toPaise($data['amount']), $data['reference'] ?? null);
                 } catch (DomainRuleException $e) {
                     Notification::make()->danger()->title($e->getMessage())->send();
 

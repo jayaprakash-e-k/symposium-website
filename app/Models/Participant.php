@@ -11,6 +11,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 
+/**
+ * @property-read User $user Required relation (non-null foreign key).
+ */
 class Participant extends Model
 {
     /** @use HasFactory<ParticipantFactory> */

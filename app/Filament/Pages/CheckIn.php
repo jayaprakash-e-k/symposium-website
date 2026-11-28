@@ -10,6 +10,7 @@ use App\Models\Participant;
 use App\Models\RegistrationMember;
 use App\Services\EventRegistrationService;
 use App\Services\PaymentService;
+use App\Support\CurrentUser;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
@@ -116,7 +117,7 @@ class CheckIn extends Page
             return collect();
         }
 
-        $ids = auth()->user()->managedEventIds();
+        $ids = CurrentUser::get()->managedEventIds();
 
         return $participant->memberships()
             ->with(['event', 'registration'])
@@ -134,11 +135,11 @@ class CheckIn extends Page
     {
         $participant = $this->participant;
 
-        if ($participant === null || ! auth()->user()->can('registrations.create')) {
+        if ($participant === null || ! CurrentUser::get()->can('registrations.create')) {
             return collect();
         }
 
-        $ids = auth()->user()->managedEventIds();
+        $ids = CurrentUser::get()->managedEventIds();
 
         return Event::query()
             ->published()
@@ -205,7 +206,7 @@ class CheckIn extends Page
 
         abort_unless($this->participant?->getKey() === $member->participant_id, 404);
         Gate::authorize('update', $member->registration);
-        abort_unless(auth()->user()->can('registrations.update'), 403);
+        abort_unless(CurrentUser::get()->can('registrations.update'), 403);
 
         $member->update(['attendance' => $attendance]);
         unset($this->memberships);
@@ -216,11 +217,11 @@ class CheckIn extends Page
     public function registerForEvent(EventRegistrationService $registrations): void
     {
         $this->authorizeScan();
-        abort_unless(auth()->user()->can('registrations.create'), 403);
+        abort_unless(CurrentUser::get()->can('registrations.create'), 403);
 
         $participant = $this->participant ?? abort(404);
         $event = Event::query()->findOrFail((int) $this->eventToRegister);
-        abort_unless(auth()->user()->canManageEvent($event), 403);
+        abort_unless(CurrentUser::get()->canManageEvent($event), 403);
 
         try {
             $registrations->register($participant, $event, byStaff: true);
@@ -239,12 +240,12 @@ class CheckIn extends Page
     public function recordFee(PaymentService $payments): void
     {
         $this->authorizeScan();
-        abort_unless(auth()->user()->can('payments.record'), 403);
+        abort_unless(CurrentUser::get()->can('payments.record'), 403);
 
         $participant = $this->participant ?? abort(404);
 
         try {
-            $payment = $payments->recordManual($participant, auth()->user(), PaymentMethod::Onspot, reference: 'Collected at check-in');
+            $payment = $payments->recordManual($participant, CurrentUser::get(), PaymentMethod::Onspot, reference: 'Collected at check-in');
         } catch (DomainRuleException $e) {
             Notification::make()->title($e->getMessage())->warning()->send();
 

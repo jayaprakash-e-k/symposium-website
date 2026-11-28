@@ -7,6 +7,7 @@ use App\Services\PdfService;
 use App\Services\QrCodeService;
 use App\Settings\BrandingSettings;
 use App\Settings\RegistrationSettings;
+use App\Support\CurrentUser;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Collection;
@@ -66,7 +67,7 @@ class QrCodes extends Page
     #[Computed]
     public function events(): Collection
     {
-        $ids = auth()->user()->managedEventIds();
+        $ids = CurrentUser::get()->managedEventIds();
 
         return Event::query()->when($ids !== null, fn ($q) => $q->whereIn('id', $ids))->ordered()->get();
     }
@@ -85,7 +86,7 @@ class QrCodes extends Page
 
         if ($eventId !== null) {
             $event = Event::query()->findOrFail($eventId);
-            abort_unless(auth()->user()->canManageEvent($event), 403);
+            abort_unless(CurrentUser::get()->canManageEvent($event), 403);
         }
 
         $url = $event ? $this->eventUrl($event) : $this->venueUrl();

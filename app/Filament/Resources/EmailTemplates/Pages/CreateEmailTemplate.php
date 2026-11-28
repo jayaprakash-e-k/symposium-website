@@ -33,6 +33,10 @@ class CreateEmailTemplate extends CreateRecord
 
     protected function afterCreate(): void
     {
-        $this->getRecord()->forceFill(['updated_by' => auth()->id()])->save();
+        $record = $this->getRecord();
+
+        if ($record instanceof EmailTemplate) {
+            $record->forceFill(['updated_by' => auth()->id()])->save();
+        }
     }
 }

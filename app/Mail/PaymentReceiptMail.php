@@ -33,7 +33,7 @@ class PaymentReceiptMail extends BrandedMailable
     {
         $payment = $this->payment->loadMissing('participant.user', 'payable');
         $payable = $payment->payable;
-        $eventName = $payable instanceof EventRegistration ? $payable->event?->name : null;
+        $eventName = $payable instanceof EventRegistration ? $payable->event->name : null;
         $number = self::receiptNumber($payment);
         $amount = Money::format($payment->amount, $payment->currency);
         $purpose = $payment->purpose->getLabel().($eventName ? ' — '.$eventName : '');

@@ -10,6 +10,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
 class UpcomingEventsWidget extends TableWidget
 {
@@ -32,7 +33,7 @@ class UpcomingEventsWidget extends TableWidget
 
         return $table
             ->query(fn (): Builder => Event::query()
-                ->when($ids !== null, fn (Builder $q) => $q->whereKey($ids->all()))
+                ->when($ids, fn (Builder $q, Collection $ids) => $q->whereKey($ids->all()))
                 ->where('starts_at', '>=', now()->startOfDay())
                 ->withCount('registrations')
                 ->orderBy('starts_at'))

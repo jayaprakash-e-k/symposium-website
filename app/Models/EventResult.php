@@ -5,6 +5,10 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property-read Event $event Required relation (non-null foreign key).
+ * @property-read EventRegistration $registration Required relation (non-null foreign key).
+ */
 class EventResult extends Model
 {
     /**

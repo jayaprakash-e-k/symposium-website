@@ -52,6 +52,7 @@ use App\Settings\SetupSettings;
 use App\Settings\SignatureSettings;
 use App\Settings\SymposiumSettings;
 use App\Support\Branding;
+use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Collection;
@@ -61,6 +62,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -257,7 +259,7 @@ class DemoSeeder extends Seeder
             $created[$email] = $make($name, $email, Role::DepartmentAdmin);
         }
 
-        $coordinator = $created['coord.debug@example.com'] ?? throw new \RuntimeException('The demo coordinator was not created.');
+        $coordinator = $created['coord.debug@example.com'] ?? throw new RuntimeException('The demo coordinator was not created.');
 
         return ['admin' => $admin, 'coordinator' => $coordinator] + $created;
     }
@@ -284,8 +286,8 @@ class DemoSeeder extends Seeder
             'sort_order' => $i,
         ])]);
 
-        $departments['IT']->users()->attach($staff['hod.it@example.com']);
-        $departments['ECE']->users()->attach($staff['hod.ece@example.com']);
+        $this->required($departments->get('IT'), 'IT department')->users()->attach($staff['hod.it@example.com']);
+        $this->required($departments->get('ECE'), 'ECE department')->users()->attach($staff['hod.ece@example.com']);
 
         return $departments;
     }
@@ -321,7 +323,7 @@ class DemoSeeder extends Seeder
         $events = collect($rows)->mapWithKeys(fn (array $e, int $i) => [$e[0] => Event::query()->create([
             'name' => $e[0],
             'category' => $e[1],
-            'department_id' => $departments[$e[2]]->id,
+            'department_id' => $this->required($departments->get($e[2]), 'department '.$e[2])->id,
             'department' => $e[2],
             'is_team' => $e[3],
             'min_team_size' => $e[4],
@@ -348,7 +350,7 @@ class DemoSeeder extends Seeder
         ];
 
         foreach ($assign as $email => $names) {
-            $staff[$email]->coordinator->events()->sync($events->only($names)->pluck('id')->all());
+            $this->required($staff[$email]->coordinator, 'coordinator '.$email)->events()->sync($events->only($names)->pluck('id')->all());
         }
 
         return $events;
@@ -405,7 +407,7 @@ class DemoSeeder extends Seeder
         $verified = $participants->filter(fn (Participant $p) => $p->user->email_verified_at !== null)->values();
 
         foreach ($events as $event) {
-            $target = $event->starts_at->isPast() ? fake()->numberBetween(25, 40) : fake()->numberBetween(8, $event->is_team ? 14 : 30);
+            $target = $this->startOf($event)->isPast() ? fake()->numberBetween(25, 40) : fake()->numberBetween(8, $event->is_team ? 14 : 30);
             $pool = $verified->shuffle();
 
             for ($i = 0; $i < $target && $pool->isNotEmpty(); $i++) {
@@ -414,6 +416,10 @@ class DemoSeeder extends Seeder
 
                 while ($team->count() < $size && $pool->isNotEmpty()) {
                     $candidate = $pool->shift();
+
+                    if ($candidate === null) {
+                        break;
+                    }
 
                     if (! isset($taken[$event->id][$candidate->id]) && count(array_filter($taken, fn ($set) => isset($set[$candidate->id]))) < 4) {
                         $team->push($candidate);
@@ -467,7 +473,7 @@ class DemoSeeder extends Seeder
         }
 
         // One failed online attempt to show the status.
-        $this->payment($participants[3], $participants[3], PaymentPurpose::RegistrationFee, 20000, PaymentMethod::Razorpay, $this->now->subDays(2), null, PaymentStatus::Failed);
+        $this->payment($this->required($participants->get(3), 'participant 4'), $this->required($participants->get(3), 'participant 4'), PaymentPurpose::RegistrationFee, 20000, PaymentMethod::Razorpay, $this->now->subDays(2), null, PaymentStatus::Failed);
 
         foreach ($registrations as $registration) {
             $amount = $registration->event->feeFor($registration->members()->count());
@@ -510,7 +516,7 @@ class DemoSeeder extends Seeder
             'Secure OTP delivery over unreliable networks', 'Digital twins for small manufacturing units',
         ];
 
-        $paperRegistrations = $registrations->filter(fn (EventRegistration $r) => $r->event_id === $events['Paper Presentation']->id)->values();
+        $paperRegistrations = $registrations->filter(fn (EventRegistration $r) => $r->event_id === $this->required($events->get('Paper Presentation'), 'Paper Presentation')->id)->values();
 
         foreach ($paperRegistrations as $i => $registration) {
             if (! isset($topics[$i])) {
@@ -554,7 +560,7 @@ class DemoSeeder extends Seeder
      */
     private function pastEventActivity(Collection $events, Collection $registrations, User $coordinator): void
     {
-        foreach ($events->filter(fn (Event $e) => $e->starts_at->isPast()) as $event) {
+        foreach ($events->filter(fn (Event $e) => $this->startOf($e)->isPast()) as $event) {
             $eventRegistrations = $registrations->where('event_id', $event->id)->values();
 
             foreach ($eventRegistrations as $registration) {
@@ -563,11 +569,11 @@ class DemoSeeder extends Seeder
                     $member->forceFill(['attendance' => $present ? Attendance::Present : Attendance::Absent])->saveQuietly();
 
                     if ($present && $member->participant->checked_in_at === null) {
-                        $member->participant->forceFill(['checked_in_at' => $event->starts_at->subMinutes(fake()->numberBetween(5, 40)), 'checked_in_by' => $coordinator->id])->saveQuietly();
+                        $member->participant->forceFill(['checked_in_at' => $this->startOf($event)->subMinutes(fake()->numberBetween(5, 40)), 'checked_in_by' => $coordinator->id])->saveQuietly();
                     }
 
                     if ($present && fake()->boolean(70)) {
-                        $at = $event->starts_at->addHours(fake()->numberBetween(2, 48));
+                        $at = $this->startOf($event)->addHours(fake()->numberBetween(2, 48));
                         Feedback::query()->forceCreate([
                             'event_id' => $event->id,
                             'participant_id' => $member->participant_id,
@@ -585,7 +591,7 @@ class DemoSeeder extends Seeder
                     'event_id' => $event->id,
                     'position' => $position + 1,
                     'event_registration_id' => $registration->id,
-                    'notified_at' => $event->starts_at->addDay(),
+                    'notified_at' => $this->startOf($event)->addDay(),
                 ]);
             }
         }
@@ -676,8 +682,8 @@ class DemoSeeder extends Seeder
             $issuer->issueWinners($event, $admin);
 
             IssuedCertificate::query()->where('event_id', $event->id)->update([
-                'issued_at' => $event->starts_at->addDays(2)->setTime(17, 0),
-                'emailed_at' => $event->starts_at->addDays(2)->setTime(17, 5),
+                'issued_at' => $this->startOf($event)->addDays(2)->setTime(17, 0),
+                'emailed_at' => $this->startOf($event)->addDays(2)->setTime(17, 5),
             ]);
         }
 
@@ -759,7 +765,7 @@ class DemoSeeder extends Seeder
             : imagecolorallocatealpha($image, $clamp($red), $clamp($green), $clamp($blue), max(0, min(127, $alpha)));
 
         if ($colour === false) {
-            throw new \RuntimeException('Could not allocate a colour for a demo image.');
+            throw new RuntimeException('Could not allocate a colour for a demo image.');
         }
 
         return $colour;
@@ -895,8 +901,8 @@ class DemoSeeder extends Seeder
         foreach (User::query()->whereHas('coordinator')->with('coordinator')->get() as $user) {
             TeamMember::query()->create([
                 'user_id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'phone' => $user->phone,
-                'group' => $user->coordinator->position === CoordinatorPosition::Faculty ? TeamGroup::FacultyAdvisors : TeamGroup::StudentCoordinators,
-                'role' => $user->coordinator->position === CoordinatorPosition::Faculty ? 'Faculty coordinator' : 'Event coordinator',
+                'group' => $user->coordinator?->position === CoordinatorPosition::Faculty ? TeamGroup::FacultyAdvisors : TeamGroup::StudentCoordinators,
+                'role' => $user->coordinator?->position === CoordinatorPosition::Faculty ? 'Faculty coordinator' : 'Event coordinator',
                 'photo' => $this->avatar('notionists', $user->name, 'team/demo-'.$user->id.'.png'),
                 'sort_order' => $order++,
             ]);
@@ -965,6 +971,24 @@ class DemoSeeder extends Seeder
             'email_template_id' => $template->id, 'subject' => 'Final schedule and reporting time', 'body' => '<p>Hi {{ participant.name }},</p><p>Draft — to be sent two days before the symposium.</p>',
             'audience' => ['type' => 'all_participants'], 'status' => 'draft', 'created_by' => $admin->id,
         ]);
+    }
+
+    /**
+     * A value the demo data always has (seeded just above); fails loudly if it is missing.
+     *
+     * @template T
+     *
+     * @param  T|null  $value
+     * @return T
+     */
+    private function required(mixed $value, string $what): mixed
+    {
+        return $value ?? throw new RuntimeException("Demo data is missing {$what}.");
+    }
+
+    private function startOf(Event $event): Carbon
+    {
+        return $this->required($event->starts_at, 'a start time for '.$event->name);
     }
 
     /** @var list<string> */

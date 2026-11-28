@@ -16,6 +16,7 @@ class EventController extends Controller
         return view('events.index', [
             'events' => Event::query()
                 ->published()
+                ->with('departmentRecord')
                 ->when($category, fn ($query) => $query->where('category', $category))
                 ->ordered()
                 ->get(),

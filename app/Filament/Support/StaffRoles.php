@@ -89,7 +89,7 @@ class StaffRoles
                 $target->syncRoles($roles);
                 $this->forgetCache($target);
 
-                if ($target->is($actor) && ! $target->fresh()->can('panel.access')) {
+                if ($target->is($actor) && ! $target->fresh()?->can('panel.access')) {
                     throw new DomainRuleException('You cannot remove your own access to the admin panel.');
                 }
             });

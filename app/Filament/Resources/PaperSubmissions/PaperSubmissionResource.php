@@ -145,17 +145,18 @@ class PaperSubmissionResource extends Resource
                 Gate::authorize('download', $record);
 
                 $disk = Storage::disk('local');
+                $path = $record->file_path;
 
-                if (! $disk->exists($record->file_path)) {
+                if ($path === null || ! $disk->exists($path)) {
                     Notification::make()->danger()->title('File not found')->send();
 
                     return null;
                 }
 
-                $extension = pathinfo((string) $record->original_name, PATHINFO_EXTENSION) ?: pathinfo($record->file_path, PATHINFO_EXTENSION);
+                $extension = pathinfo((string) $record->original_name, PATHINFO_EXTENSION) ?: pathinfo($path, PATHINFO_EXTENSION);
                 $name = Str::slug($record->registration->leader->code.'-'.$record->title).($extension ? '.'.$extension : '');
 
-                return $disk->download($record->file_path, $name);
+                return $disk->download($path, $name);
             });
     }
 

@@ -29,6 +29,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\Gate;
 use UnitEnum;
 
@@ -67,7 +68,7 @@ class IssuedCertificateResource extends Resource
         return parent::getEloquentQuery()
             ->with(['event', 'participant', 'template'])
             ->when($user === null, fn (Builder $q) => $q->whereRaw('1 = 0'))
-            ->when($user !== null && $ids !== null, fn (Builder $q) => $q->whereIn('event_id', $ids->all()));
+            ->when($ids, fn (Builder $q, SupportCollection $ids) => $q->whereIn('event_id', $ids->all()));
     }
 
     /**
@@ -82,7 +83,7 @@ class IssuedCertificateResource extends Resource
         $ids = $user?->managedEventIds();
 
         return Event::query()
-            ->when($ids !== null, fn (Builder $q) => $q->whereIn('id', $ids?->all() ?? []))
+            ->when($ids, fn (Builder $q, SupportCollection $ids) => $q->whereIn('id', $ids->all()))
             ->orderBy('starts_at')
             ->pluck('name', 'id')
             ->all();
@@ -260,7 +261,7 @@ class IssuedCertificateResource extends Resource
                 if ($event !== null) {
                     Gate::authorize('issueForEvent', [IssuedCertificate::class, $event]);
                 } else {
-                    abort_unless(auth()->user()?->canManageAllEvents(), 403);
+                    abort_unless(auth()->user()?->canManageAllEvents() === true, 403);
                 }
 
                 $count = 0;

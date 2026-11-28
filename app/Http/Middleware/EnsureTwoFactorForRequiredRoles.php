@@ -31,7 +31,7 @@ class EnsureTwoFactorForRequiredRoles
             return $next($request);
         }
 
-        $url = Filament::getSetUpRequiredMultiFactorAuthenticationUrl();
+        $url = Filament::getSetUpRequiredMultiFactorAuthenticationUrl() ?? Filament::getUrl() ?? '/admin';
 
         return $request->expectsJson() ? abort(403, 'Two-factor authentication must be set up first.') : redirect()->guest($url);
     }

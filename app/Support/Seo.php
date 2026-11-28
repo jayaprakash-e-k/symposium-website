@@ -38,7 +38,7 @@ class Seo
             ?: $this->symposium->description
             ?: trim($this->symposium->fullName().' — '.$this->symposium->tagline.' at '.$this->branding->college_name.'.');
 
-        return Str::limit(trim(preg_replace('/\s+/', ' ', strip_tags($text))), 160, '…');
+        return Str::limit(trim(preg_replace('/\s+/', ' ', strip_tags($text)) ?? ''), 160, '…');
     }
 
     public function image(?string $override = null): ?string

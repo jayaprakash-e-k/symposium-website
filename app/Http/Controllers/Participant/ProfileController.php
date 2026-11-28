@@ -11,8 +11,8 @@ class ProfileController extends Controller
     public function edit(Request $request): View
     {
         return view('participant.profile', [
-            'user' => $request->user(),
-            'participant' => $request->user()->participant,
+            'user' => $this->currentUser($request),
+            'participant' => $this->currentParticipant($request),
         ]);
     }
 }

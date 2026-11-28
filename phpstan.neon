@@ -9,7 +9,7 @@ parameters:
         - routes
 
     # Raise the level once the codebase is clean at the next one.
-    level: 7
+    level: 8
 
     tmpDir: storage/framework/cache/phpstan
 

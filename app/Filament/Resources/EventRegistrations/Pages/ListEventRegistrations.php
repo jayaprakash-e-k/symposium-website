@@ -12,6 +12,7 @@ use App\Models\Event;
 use App\Models\EventRegistration;
 use App\Models\Participant;
 use App\Services\EventRegistrationService;
+use App\Support\CurrentUser;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
@@ -48,7 +49,7 @@ class ListEventRegistrations extends ListRecords
                 ->action(function (array $data, EventRegistrationService $service): void {
                     $event = Event::query()->whereKey($data['event_id'])->firstOrFail();
                     Gate::authorize('create', EventRegistration::class);
-                    abort_unless(auth()->user()->canManageEvent($event), 403);
+                    abort_unless(CurrentUser::get()->canManageEvent($event), 403);
 
                     $leader = Participant::query()->where('code', strtoupper(trim($data['leader_code'])))->first();
 

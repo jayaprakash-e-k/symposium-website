@@ -13,6 +13,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Number;
 
+/**
+ * @property-read Participant $participant Required relation (non-null foreign key).
+ */
 class Payment extends Model
 {
     /**

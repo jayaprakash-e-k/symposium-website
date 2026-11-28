@@ -47,7 +47,7 @@ class AppServiceProvider extends ServiceProvider
         Model::preventLazyLoading(! $this->app->isProduction());
         if (! $this->app->runningUnitTests()) {
             Model::handleLazyLoadingViolationUsing(function (Model $model, string $relation): void {
-                Log::warning('N+1 query: lazy loaded ['.$relation.'] on ['.$model::class.']');
+                Log::warning('N+1 query: lazy loaded ['.$relation.'] on ['.$model::class.']', ['url' => request()->path()]);
             });
         }
 

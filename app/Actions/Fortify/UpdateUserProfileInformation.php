@@ -40,7 +40,7 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
         $email = mb_strtolower($data['email']);
         $emailChanged = $email !== $user->email;
 
-        DB::transaction(function () use ($user, $data, $email, $emailChanged, $isParticipant): void {
+        DB::transaction(function () use ($user, $data, $email, $emailChanged): void {
             $user->forceFill([
                 'name' => $data['name'],
                 'email' => $email,
@@ -48,7 +48,7 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
                 'email_verified_at' => $emailChanged ? null : $user->email_verified_at,
             ])->save();
 
-            if ($isParticipant) {
+            if ($user->participant !== null) {
                 $user->participant->update([
                     'college' => $data['college'],
                     'department' => $data['department'],

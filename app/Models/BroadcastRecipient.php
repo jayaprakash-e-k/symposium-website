@@ -9,6 +9,8 @@ use Throwable;
 
 /**
  * One row per person an announcement was addressed to, with its delivery outcome.
+ *
+ * @property-read Broadcast $broadcast Required relation (non-null foreign key).
  */
 class BroadcastRecipient extends Model
 {

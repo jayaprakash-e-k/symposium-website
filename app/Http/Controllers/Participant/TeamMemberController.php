@@ -18,7 +18,7 @@ class TeamMemberController extends Controller
 
         $data = $request->validate(['code' => ['required', 'string', 'max:20', 'alpha_num']]);
 
-        $service->addMember($registration, $request->user()->participant, $data['code']);
+        $service->addMember($registration, $this->currentParticipant($request), $data['code']);
 
         return back()->with('status', __('Teammate added.'));
     }
@@ -27,7 +27,7 @@ class TeamMemberController extends Controller
     {
         Gate::authorize('update', $registration);
 
-        $service->removeMember($registration, $request->user()->participant, $member);
+        $service->removeMember($registration, $this->currentParticipant($request), $member);
 
         return back()->with('status', __('Teammate removed.'));
     }

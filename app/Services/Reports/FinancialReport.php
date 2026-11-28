@@ -42,6 +42,8 @@ class FinancialReport extends Report
         $paid = fn (): Builder => $this->payments($scope)->where('payments.status', PaymentStatus::Paid->value)->tap(fn (Builder $q) => $scope->onDates($q, 'payments.paid_at'));
 
         $totals = $paid()->selectRaw('COUNT(*) as count, COALESCE(SUM(amount), 0) as amount')->first();
+        $collected = (int) ($totals->amount ?? 0);
+        $collectedCount = (int) ($totals->count ?? 0);
         $byMethod = $paid()->selectRaw('method, COUNT(*) as count, COALESCE(SUM(amount), 0) as amount')->groupBy('method')->get();
         $byPurpose = $paid()->selectRaw('purpose, COUNT(*) as count, COALESCE(SUM(amount), 0) as amount')->groupBy('purpose')->get();
         $byDay = $paid()->selectRaw('DATE(paid_at) as day, COALESCE(SUM(amount), 0) as amount')->groupBy('day')->orderBy('day')->pluck('amount', 'day');
@@ -86,7 +88,7 @@ class FinancialReport extends Report
 
         return [
             'stats' => [
-                $this->stat(__('Collected'), Money::format((int) $totals->amount), __(':n payments', ['n' => number_format((int) $totals->count)])),
+                $this->stat(__('Collected'), Money::format($collected), __(':n payments', ['n' => number_format($collectedCount)])),
                 $this->stat(__('Online / on-spot'), Money::format($online).' / '.Money::format($onspot)),
                 $this->stat(__('Outstanding'), Money::format($unpaidCount * $fee + $pendingDue), __(':a registration · :b event fees', ['a' => number_format($unpaidCount), 'b' => number_format($pending->count())])),
                 $this->stat(__('Failed payments'), $failed),

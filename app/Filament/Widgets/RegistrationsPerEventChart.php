@@ -5,6 +5,8 @@ namespace App\Filament\Widgets;
 use App\Models\Event;
 use App\Models\User;
 use Filament\Widgets\ChartWidget;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
 class RegistrationsPerEventChart extends ChartWidget
 {
@@ -50,7 +52,7 @@ class RegistrationsPerEventChart extends ChartWidget
         $ids = $user->managedEventIds();
 
         $events = Event::query()
-            ->when($ids !== null, fn ($q) => $q->whereKey($ids->all()))
+            ->when($ids, fn (Builder $q, Collection $ids) => $q->whereKey($ids->all()))
             ->withCount(['members', 'registrations'])
             ->ordered()
             ->get();

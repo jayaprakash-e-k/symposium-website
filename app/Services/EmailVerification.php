@@ -29,12 +29,15 @@ class EmailVerification
         $result = $this->codes->verify($user, OneTimeCodeService::PURPOSE_EMAIL_VERIFICATION, $code);
 
         if ($result === 'valid') {
-            $firstVerification = $user->participant !== null && $user->participant->created_at->gt(now()->subDays(30)) && ! $user->hasVerifiedEmail();
+            $participant = $user->participant;
+            $firstVerification = $participant !== null
+                && $participant->created_at?->gt(now()->subDays(30)) === true
+                && ! $user->hasVerifiedEmail();
 
             $user->forceFill(['email_verified_at' => now()])->save();
 
-            if ($firstVerification && $user->participant->memberships()->doesntExist()) {
-                Mail::to($user)->send(new WelcomeMail($user->participant));
+            if ($firstVerification && $participant->memberships()->doesntExist()) {
+                Mail::to($user)->send(new WelcomeMail($participant));
             }
         }
 

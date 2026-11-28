@@ -241,7 +241,7 @@ class CertificatePresets
             'name' => '{{ recipient.name }}',
             'body' => $sentence,
             'sign_left' => $signatories->get(0, 'Event Coordinator'),
-            'sign_right' => $signatories->count() > 1 ? $signatories->last() : 'Principal',
+            'sign_right' => $signatories->count() > 1 ? ($signatories->last() ?? 'Principal') : 'Principal',
             'verify' => 'Verify: {{ certificate.code }}',
         ];
 

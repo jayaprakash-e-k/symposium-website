@@ -118,9 +118,9 @@ class TwoFactorChallengeController extends Controller
             'email_code' => ['nullable', 'string', 'max:16'],
         ]);
 
-        $code = preg_replace('/\s+/', '', (string) ($data['code'] ?? ''));
+        $code = preg_replace('/\s+/', '', (string) ($data['code'] ?? '')) ?? '';
         $recoveryCode = trim((string) ($data['recovery_code'] ?? ''));
-        $emailCode = preg_replace('/\s+/', '', (string) ($data['email_code'] ?? ''));
+        $emailCode = preg_replace('/\s+/', '', (string) ($data['email_code'] ?? '')) ?? '';
         $field = match (true) {
             $recoveryCode !== '' => 'recovery_code',
             $emailCode !== '' => 'email_code',
@@ -236,7 +236,7 @@ class TwoFactorChallengeController extends Controller
 
     private function provider(): AppAuthentication
     {
-        foreach (Filament::getPanel('admin')->getMultiFactorAuthenticationProviders() as $provider) {
+        foreach (Filament::getPanel('admin')?->getMultiFactorAuthenticationProviders() ?? [] as $provider) {
             if ($provider instanceof AppAuthentication) {
                 return $provider;
             }

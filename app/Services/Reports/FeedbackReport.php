@@ -42,6 +42,8 @@ class FeedbackReport extends Report
         })->sortByDesc(fn ($r) => (float) $r[2])->values();
 
         $overall = $feedback()->selectRaw('COUNT(*) as total, AVG(rating) as average')->first();
+        $total = (int) ($overall->total ?? 0);
+        $average = (float) ($overall->average ?? 0);
         $distribution = $feedback()->selectRaw('rating, COUNT(*) as total')->groupBy('rating')->pluck('total', 'rating');
 
         $comments = $scope->onDates($scope->onEvents(Feedback::query()->whereNotNull('comments')->where('comments', '!=', ''), 'feedback.event_id'), 'feedback.created_at')
@@ -54,9 +56,9 @@ class FeedbackReport extends Report
 
         return [
             'stats' => [
-                $this->stat(__('Responses'), (int) $overall->total),
-                $this->stat(__('Average rating'), $overall->total ? number_format((float) $overall->average, 2).' / 5' : '—'),
-                $this->stat(__('5-star share'), $this->percent((int) ($distribution[5] ?? 0), (int) $overall->total)),
+                $this->stat(__('Responses'), $total),
+                $this->stat(__('Average rating'), $total > 0 ? number_format($average, 2).' / 5' : '—'),
+                $this->stat(__('5-star share'), $this->percent((int) ($distribution[5] ?? 0), $total)),
                 $this->stat(__('Top rated'), $best[0] ?? '—', $best ? $this->text(':r from :n responses', ['r' => $best[2], 'n' => $best[1]]) : null),
             ],
             'charts' => [
@@ -65,7 +67,7 @@ class FeedbackReport extends Report
             'tables' => [
                 $this->table(__('By event'), [__('Event'), __('Responses'), __('Average'), '5 ★', '4 ★', '3 ★', '2 ★', '1 ★'], $rows),
                 $this->table(__('Latest comments'), [__('Date'), __('Event'), __('Participant'), __('Rating'), __('Comment')], $comments->map(fn (Feedback $f) => [
-                    $f->created_at?->format('d M Y'), $f->event->name, $f->participant?->user?->name.' ('.$f->participant?->code.')', $f->rating, $f->comments,
+                    $f->created_at?->format('d M Y'), $f->event->name, $f->participant->user->name.' ('.$f->participant->code.')', $f->rating, $f->comments,
                 ])),
             ],
         ];

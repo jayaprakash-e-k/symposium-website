@@ -24,6 +24,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\HtmlString;
 use UnitEnum;
@@ -94,7 +95,7 @@ class Results extends Page implements HasTable
 
         $ids = $user->managedEventIds();
 
-        return Event::query()->when($ids !== null, fn (Builder $q) => $q->whereIn('events.id', $ids->all()));
+        return Event::query()->when($ids, fn (Builder $q, Collection $ids) => $q->whereIn('events.id', $ids->all()));
     }
 
     protected function getHeaderActions(): array

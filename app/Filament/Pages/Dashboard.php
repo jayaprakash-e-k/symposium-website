@@ -9,6 +9,7 @@ use App\Models\Event;
 use App\Models\EventRegistration;
 use App\Models\Participant;
 use App\Settings\SymposiumSettings;
+use App\Support\CurrentUser;
 use Filament\Actions\Action;
 use Filament\Pages\Dashboard as BaseDashboard;
 use Filament\Support\Icons\Heroicon;
@@ -31,12 +32,12 @@ class Dashboard extends BaseDashboard
         $hour = (int) now()->format('G');
         $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good evening');
 
-        return $greeting.', '.str(auth()->user()->name)->before(' ');
+        return $greeting.', '.str(CurrentUser::get()->name)->before(' ');
     }
 
     public function getSubheading(): ?string
     {
-        $user = auth()->user();
+        $user = CurrentUser::get();
         $scope = $user->canManageAllEvents() ? 'all events' : 'your assigned events';
 
         try {

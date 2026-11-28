@@ -24,7 +24,7 @@ class DepartmentScope
         $user = auth()->user();
 
         return Department::query()
-            ->when($user !== null && ! $user->canManageAllEvents(), fn (Builder $q) => $q->whereIn('id', $user->departments()->select('departments.id')))
+            ->when($user !== null && ! $user->canManageAllEvents() ? $user : null, fn (Builder $q, User $user) => $q->whereIn('id', $user->departments()->select('departments.id')))
             ->orderBy('sort_order')
             ->orderBy('name')
             ->pluck('name', 'id')

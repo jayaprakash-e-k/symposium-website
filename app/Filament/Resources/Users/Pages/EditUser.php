@@ -6,6 +6,7 @@ use App\Exceptions\DomainRuleException;
 use App\Filament\Resources\Users\UserResource;
 use App\Filament\Support\StaffRoles;
 use App\Models\User;
+use App\Support\CurrentUser;
 use Filament\Actions\DeleteAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
@@ -68,7 +69,7 @@ class EditUser extends EditRecord
     protected function afterSave(): void
     {
         try {
-            app(StaffRoles::class)->assign($this->getRecord(), $this->pendingRoles, auth()->user());
+            app(StaffRoles::class)->assign($this->getRecord(), $this->pendingRoles, CurrentUser::get());
         } catch (DomainRuleException $e) {
             Notification::make()->danger()->title($e->getMessage())->send();
 

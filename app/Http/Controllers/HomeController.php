@@ -44,7 +44,7 @@ class HomeController extends Controller
                 ? GalleryImage::query()->where('category', GalleryCategory::Gallery)->orderBy('sort_order')->orderByDesc('id')->limit(7)->get()
                 : collect(),
             'stats' => in_array('stats', $sections, true) && $content->show_live_stats ? $this->liveStats($events->count()) : null,
-            'agenda' => $events->filter(fn (Event $e) => $e->starts_at !== null)->sortBy('starts_at')->groupBy(fn (Event $e) => $e->starts_at->toDateString()),
+            'agenda' => $events->filter(fn (Event $e) => $e->starts_at !== null)->sortBy('starts_at')->groupBy(fn (Event $e) => $e->starts_at?->toDateString() ?? ''),
             'schedule' => $schedule,
             'registrationOpen' => $registration->registration_enabled && $registration->mode()->value === 'online' && $schedule->registrationWindowIsOpen(),
             'registrationFee' => $registration->registration_fee,

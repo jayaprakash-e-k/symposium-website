@@ -23,7 +23,7 @@ class CertificateArchiveController extends Controller
 
     public function __invoke(Request $request, Event $event, PdfService $pdf): BinaryFileResponse
     {
-        abort_unless($request->user()->can('certificates.view') && $request->user()->canManageEvent($event), 403);
+        abort_unless($this->currentUser($request)->can('certificates.view') && $this->currentUser($request)->canManageEvent($event), 403);
 
         $type = $request->validate(['type' => ['nullable', Rule::enum(CertificateType::class)]])['type'] ?? null;
 

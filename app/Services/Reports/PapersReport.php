@@ -76,9 +76,9 @@ class PapersReport extends Report
                 $this->table(__('Reviewers'), [__('Reviewer'), __('Reviewed'), __('Selected'), __('Not selected')], $reviewers),
                 $this->table(__('Review turnaround'), [__('Measure'), __('Value')], $turnaround->isEmpty() ? [] : [
                     [__('Reviewed papers'), $turnaround->count()],
-                    [__('Fastest'), round($turnaround->min(), 1).' h'],
-                    [__('Average'), round($turnaround->avg(), 1).' h'],
-                    [__('Slowest'), round($turnaround->max(), 1).' h'],
+                    [__('Fastest'), round($turnaround->min() ?? 0, 1).' h'],
+                    [__('Average'), round($turnaround->avg() ?? 0, 1).' h'],
+                    [__('Slowest'), round($turnaround->max() ?? 0, 1).' h'],
                 ]),
             ],
         ];

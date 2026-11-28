@@ -6,6 +6,7 @@ use App\Exceptions\DomainRuleException;
 use App\Filament\Resources\Users\UserResource;
 use App\Filament\Support\StaffRoles;
 use App\Models\User;
+use App\Support\CurrentUser;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
 use Filament\Support\Exceptions\Halt;
@@ -39,7 +40,7 @@ class CreateUser extends CreateRecord
         $user->forceFill(['email_verified_at' => now()])->save();
 
         try {
-            app(StaffRoles::class)->assign($user, $roles, auth()->user());
+            app(StaffRoles::class)->assign($user, $roles, CurrentUser::get());
         } catch (DomainRuleException $e) {
             Notification::make()->danger()->title($e->getMessage())->send();
 

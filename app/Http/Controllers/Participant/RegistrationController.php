@@ -17,7 +17,7 @@ class RegistrationController extends Controller
 {
     public function index(Request $request): View
     {
-        $participant = $request->user()->participant;
+        $participant = $this->currentParticipant($request);
 
         return view('participant.registrations.index', [
             'memberships' => $participant->memberships()
@@ -33,7 +33,7 @@ class RegistrationController extends Controller
         abort_unless($event->is_published, 404);
 
         $registration = $service->register(
-            $request->user()->participant,
+            $this->currentParticipant($request),
             $event,
             $request->validated('team_name'),
             array_values(array_filter((array) $request->validated('members', []))),
@@ -50,7 +50,7 @@ class RegistrationController extends Controller
 
         return view('participant.registrations.show', [
             'registration' => $registration,
-            'participant' => $request->user()->participant,
+            'participant' => $this->currentParticipant($request),
             'amountDue' => $payments->outstanding($registration),
             'onlinePayments' => $payments->onlinePaymentsAvailable(),
         ]);
@@ -61,7 +61,7 @@ class RegistrationController extends Controller
         Gate::authorize('delete', $registration);
 
         $name = $registration->event->name;
-        $service->cancel($registration, $request->user()->participant);
+        $service->cancel($registration, $this->currentParticipant($request));
 
         return redirect()->route('registrations.index')->with('status', __('Your registration for :event was cancelled.', ['event' => $name]));
     }

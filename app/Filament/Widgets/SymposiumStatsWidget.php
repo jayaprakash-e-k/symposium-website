@@ -14,6 +14,7 @@ use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 
 class SymposiumStatsWidget extends StatsOverviewWidget
 {
@@ -35,11 +36,11 @@ class SymposiumStatsWidget extends StatsOverviewWidget
         $ids = $user->managedEventIds();
 
         $participants = Participant::query()
-            ->when($ids !== null, fn (Builder $q) => $q->whereHas('memberships', fn (Builder $m) => $m->whereIn('event_id', $ids->all())));
+            ->when($ids, fn (Builder $q, Collection $ids) => $q->whereHas('memberships', fn (Builder $m) => $m->whereIn('event_id', $ids->all())));
 
         $registrations = EventRegistration::query()
             ->where('status', '!=', RegistrationStatus::Cancelled)
-            ->when($ids !== null, fn (Builder $q) => $q->whereIn('event_id', $ids->all()));
+            ->when($ids, fn (Builder $q, Collection $ids) => $q->whereIn('event_id', $ids->all()));
 
         $participantTrend = $this->dailyCounts(clone $participants);
         $registrationTrend = $this->dailyCounts(clone $registrations);

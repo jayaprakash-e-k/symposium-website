@@ -6,6 +6,7 @@ use App\Exceptions\DomainRuleException;
 use App\Filament\Resources\Coordinators\CoordinatorResource;
 use App\Filament\Support\StaffRoles;
 use App\Models\Coordinator;
+use App\Support\CurrentUser;
 use Filament\Actions\DeleteAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
@@ -57,12 +58,12 @@ class EditCoordinator extends EditRecord
         /** @var Coordinator $record */
         $record = $this->getRecord();
 
-        if ($this->pendingRole === null || ! auth()->user()->can('coordinators.update')) {
+        if ($this->pendingRole === null || ! CurrentUser::get()->can('coordinators.update')) {
             return;
         }
 
         try {
-            app(StaffRoles::class)->assign($record->user, [$this->pendingRole], auth()->user());
+            app(StaffRoles::class)->assign($record->user, [$this->pendingRole], CurrentUser::get());
         } catch (DomainRuleException $e) {
             Notification::make()->danger()->title($e->getMessage())->send();
 

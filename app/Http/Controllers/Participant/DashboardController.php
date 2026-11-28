@@ -13,7 +13,7 @@ class DashboardController extends Controller
 {
     public function __invoke(Request $request, PaymentService $payments, RegistrationSettings $registration, ScheduleSettings $schedule): View
     {
-        $participant = $request->user()->participant;
+        $participant = $this->currentParticipant($request);
 
         $memberships = $participant->memberships()
             ->with(['registration.event', 'registration.leader.user', 'registration.paperSubmission'])

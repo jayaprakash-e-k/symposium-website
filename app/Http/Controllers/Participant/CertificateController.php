@@ -11,7 +11,7 @@ class CertificateController extends Controller
 {
     public function index(Request $request): View
     {
-        $participant = $request->user()->participant;
+        $participant = $this->currentParticipant($request);
 
         return view('participant.certificates.index', [
             'participant' => $participant,

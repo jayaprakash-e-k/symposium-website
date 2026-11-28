@@ -8,6 +8,7 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Support\Collection;
 use Throwable;
 
 /**
@@ -53,7 +54,7 @@ class ReportScope
         $managed = $this->user?->managedEventIds();
 
         return Event::query()
-            ->when($managed !== null, fn (Builder $q) => $q->whereIn('events.id', $managed->all()))
+            ->when($managed, fn (Builder $q, Collection $managed) => $q->whereIn('events.id', $managed->all()))
             ->when($this->departmentId, fn (Builder $q, int $id) => $q->where('events.department_id', $id))
             ->when($this->eventId, fn (Builder $q, int $id) => $q->whereKey($id))
             ->when($this->category, fn (Builder $q, EventCategory $c) => $q->where('events.category', $c->value));

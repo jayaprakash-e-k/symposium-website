@@ -120,7 +120,8 @@ class EventRegistrationService
             throw new DomainRuleException('This is an individual event.');
         }
 
-        $member = $this->resolveMembers($actor, [$code])->first();
+        $member = $this->resolveMembers($actor, [$code])->first()
+            ?? throw new DomainRuleException('No participant found with that ID.');
         $this->assertTeamSize($event, $registration->members()->count() + 1);
         $this->assertNoneRegistered($event, collect([$member]));
         $this->assertEventLimit(collect([$member]));

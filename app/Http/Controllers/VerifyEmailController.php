@@ -14,7 +14,7 @@ class VerifyEmailController extends Controller
 {
     public function show(Request $request): View|RedirectResponse
     {
-        if ($request->user()->hasVerifiedEmail()) {
+        if ($this->currentUser($request)->hasVerifiedEmail()) {
             return redirect()->route('dashboard');
         }
 
@@ -25,11 +25,11 @@ class VerifyEmailController extends Controller
     {
         $request->validate(['code' => ['required', 'digits:6']]);
 
-        if ($request->user()->hasVerifiedEmail()) {
+        if ($this->currentUser($request)->hasVerifiedEmail()) {
             return redirect()->route('dashboard');
         }
 
-        $message = match ($verification->verify($request->user(), (string) $request->input('code'))) {
+        $message = match ($verification->verify($this->currentUser($request), (string) $request->input('code'))) {
             'valid' => null,
             'invalid' => __('That code is incorrect. Please try again.'),
             'expired' => __('That code has expired. Request a new one.'),
@@ -51,9 +51,9 @@ class VerifyEmailController extends Controller
         $eventId = $request->session()->pull('onspot.event_id');
         $event = $eventId ? Event::query()->published()->whereKey($eventId)->first() : null;
 
-        if ($event !== null && $request->user()->participant !== null) {
+        if ($event !== null && $this->currentUser($request)->participant !== null) {
             try {
-                $registration = app(EventRegistrationService::class)->register($request->user()->participant, $event, onspot: true);
+                $registration = app(EventRegistrationService::class)->register($this->currentUser($request)->participant, $event, onspot: true);
 
                 return redirect()->route('registrations.show', $registration)
                     ->with('status', __('You are registered for :event. Show your participant ID at the desk.', ['event' => $event->name]));
@@ -67,8 +67,8 @@ class VerifyEmailController extends Controller
 
     public function resend(Request $request, EmailVerification $verification): RedirectResponse
     {
-        if (! $request->user()->hasVerifiedEmail()) {
-            $verification->send($request->user());
+        if (! $this->currentUser($request)->hasVerifiedEmail()) {
+            $verification->send($this->currentUser($request));
         }
 
         return back()->with('status', __('A new verification code has been sent to your email.'));

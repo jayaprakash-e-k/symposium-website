@@ -45,6 +45,7 @@ use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use UnitEnum;
@@ -69,7 +70,7 @@ class EventResource extends Resource
 
         return parent::getEloquentQuery()
             ->when($user === null, fn (Builder $q) => $q->whereRaw('1 = 0'))
-            ->when($ids !== null, fn (Builder $q) => $q->whereKey($ids->all()));
+            ->when($ids, fn (Builder $q, Collection $ids) => $q->whereKey($ids->all()));
     }
 
     public static function getGloballySearchableAttributes(): array

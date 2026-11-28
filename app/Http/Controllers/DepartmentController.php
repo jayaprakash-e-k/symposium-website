@@ -14,7 +14,7 @@ class DepartmentController extends Controller
 
         return view('departments.show', [
             'department' => $department,
-            'events' => $department->events()->published()->ordered()->get(),
+            'events' => $department->events()->published()->ordered()->get()->each->setRelation('departmentRecord', $department),
         ]);
     }
 }

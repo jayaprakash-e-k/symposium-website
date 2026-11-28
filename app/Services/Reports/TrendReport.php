@@ -43,7 +43,8 @@ class TrendReport extends Report
             return $running += $n;
         });
 
-        $peakIndex = $signupSeries->search($signupSeries->max());
+        $peak = $signupSeries->max();
+        $peakIndex = $peak === null ? false : $signupSeries->search($peak);
         $peakDay = $peakIndex === false ? null : $days->get($peakIndex);
         $totalSignups = $signupSeries->sum();
 

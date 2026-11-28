@@ -29,7 +29,7 @@ class PaperSubmissionController extends Controller
         return view('participant.papers.edit', [
             'registration' => $registration->load('event', 'paperSubmission'),
             'paper' => $registration->paperSubmission,
-            'canEdit' => $registration->isLedBy($request->user()->participant)
+            'canEdit' => $registration->isLedBy($this->currentParticipant($request))
                 && $schedule->paperSubmissionIsOpen()
                 && ($registration->paperSubmission === null || $registration->paperSubmission->status === PaperStatus::Pending),
             'deadline' => $schedule->paper_submission_deadline,
@@ -40,7 +40,7 @@ class PaperSubmissionController extends Controller
     {
         abort_unless($registration->event->accepts_papers, 404);
 
-        if (! $registration->isLedBy($request->user()->participant)) {
+        if (! $registration->isLedBy($this->currentParticipant($request))) {
             abort(403);
         }
 

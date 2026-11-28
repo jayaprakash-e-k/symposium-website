@@ -17,7 +17,7 @@ class FeedbackController extends Controller
 {
     public function index(Request $request, ScheduleSettings $schedule): View
     {
-        $participant = $request->user()->participant;
+        $participant = $this->currentParticipant($request);
         $given = $participant->feedback()->pluck('event_id');
 
         $eligible = $participant->memberships()
@@ -43,7 +43,7 @@ class FeedbackController extends Controller
             'comments' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        $participant = $request->user()->participant;
+        $participant = $this->currentParticipant($request);
 
         $attended = $participant->memberships()
             ->where('event_id', $event->getKey())

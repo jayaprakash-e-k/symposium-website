@@ -60,7 +60,7 @@ class MembersRelationManager extends RelationManager
                     ->disabled(fn (): bool => ! $canManage())
                     ->beforeStateUpdated(function () use ($registration): void {
                         Gate::authorize('update', $registration);
-                        abort_unless(auth()->user()?->can('registrations.update'), 403);
+                        abort_unless(auth()->user()?->can('registrations.update') === true, 403);
                     }),
             ]);
     }

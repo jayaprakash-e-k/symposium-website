@@ -15,7 +15,9 @@ class CheckInLinkController extends Controller
 {
     public function __invoke(Request $request, Participant $participant): RedirectResponse
     {
-        abort_unless($request->user()->can('checkin.scan') && $request->user()->canAccessPanel(filament()->getPanel('admin')), 403);
+        $user = $this->currentUser($request);
+        $panel = filament()->getPanel('admin');
+        abort_unless($panel !== null && $user->can('checkin.scan') && $user->canAccessPanel($panel), 403);
 
         return redirect()->to(CheckIn::getUrl(['code' => $participant->code]));
     }

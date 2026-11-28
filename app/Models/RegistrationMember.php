@@ -6,6 +6,11 @@ use App\Enums\Attendance;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property-read EventRegistration $registration Required relation (non-null foreign key).
+ * @property-read Event $event Required relation (non-null foreign key).
+ * @property-read Participant $participant Required relation (non-null foreign key).
+ */
 class RegistrationMember extends Model
 {
     /**
