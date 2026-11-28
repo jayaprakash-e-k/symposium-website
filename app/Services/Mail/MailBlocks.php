@@ -85,6 +85,7 @@ class MailBlocks
     }
 
     /**
+     * @param  view-string  $view
      * @param  array<string, mixed>  $data
      */
     private function view(string $view, array $data): HtmlString

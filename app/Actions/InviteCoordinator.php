@@ -20,6 +20,29 @@ use Spatie\Permission\Models\Role as RoleModel;
 class InviteCoordinator
 {
     /**
+     * The typed input for handle() from already-validated form data.
+     *
+     * @param  array<string, mixed>  $validated
+     * @return array{name: string, email: string, phone: string|null, identifier: string|null, department: string|null, position: CoordinatorPosition|string, role: string|null, events: list<int>}
+     */
+    public static function input(array $validated): array
+    {
+        $optional = fn (string $key): ?string => filled($validated[$key] ?? null) ? (string) $validated[$key] : null;
+        $position = $validated['position'] ?? '';
+
+        return [
+            'name' => (string) ($validated['name'] ?? ''),
+            'email' => (string) ($validated['email'] ?? ''),
+            'phone' => $optional('phone'),
+            'identifier' => $optional('identifier'),
+            'department' => $optional('department'),
+            'position' => $position instanceof CoordinatorPosition ? $position : (string) $position,
+            'role' => $optional('role'),
+            'events' => array_values(array_map('intval', (array) ($validated['events'] ?? []))),
+        ];
+    }
+
+    /**
      * @param  array{name: string, email: string, phone?: string|null, identifier?: string|null, department?: string|null, position: CoordinatorPosition|string, role?: string|null, events?: array<int, int>}  $data
      */
     public function handle(array $data): Coordinator

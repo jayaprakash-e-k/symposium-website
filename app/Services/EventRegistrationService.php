@@ -202,7 +202,7 @@ class EventRegistrationService
             ->whereHas('user', fn ($q) => $q->where('is_active', true)->whereNotNull('email_verified_at'))
             ->get();
 
-        $missing = $codes->diff($members->pluck('code')->map(fn ($c) => strtoupper($c)));
+        $missing = collect(array_diff($codes->all(), $members->pluck('code')->map(fn ($c): string => strtoupper((string) $c))->all()));
 
         if ($missing->isNotEmpty()) {
             throw new DomainRuleException('No verified participant found with ID: '.$missing->implode(', '));

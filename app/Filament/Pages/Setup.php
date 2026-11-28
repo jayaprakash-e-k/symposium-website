@@ -288,7 +288,7 @@ class Setup extends Page
 
             $setup = app(SetupSettings::class);
             $setup->completed_at = CarbonImmutable::now();
-            $setup->completed_by = auth()->id();
+            $setup->completed_by = auth()->user()?->id;
             $setup->save();
         });
 
@@ -395,7 +395,7 @@ class Setup extends Page
                 'sort_order' => $index,
             ];
 
-            $department = filled($row['id'] ?? null) ? Department::query()->find($row['id']) : null;
+            $department = filled($row['id'] ?? null) ? Department::query()->whereKey($row['id'])->first() : null;
 
             if ($department !== null) {
                 $department->update($attributes);

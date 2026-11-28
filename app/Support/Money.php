@@ -14,7 +14,11 @@ class Money
 {
     public static function format(int $minorUnits, ?string $currency = null): string
     {
-        return Number::currency($minorUnits / 100, $currency ?? self::currency(), self::locale(), $minorUnits % 100 === 0 ? 0 : 2);
+        $currency ??= self::currency();
+        $precision = $minorUnits % 100 === 0 ? 0 : 2;
+
+        return Number::currency($minorUnits / 100, $currency, self::locale(), $precision)
+            ?: $currency.' '.number_format($minorUnits / 100, $precision);
     }
 
     public static function toPaise(float|int|string|null $amount): int

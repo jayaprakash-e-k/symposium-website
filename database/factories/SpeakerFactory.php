@@ -20,7 +20,7 @@ class SpeakerFactory extends Factory
             'designation' => fake()->randomElement(['Principal Engineer', 'Director of Research', 'Professor', 'Founder & CEO']),
             'organisation' => fake()->company(),
             'bio' => fake()->paragraph(),
-            'talk_title' => ucfirst(fake()->words(5, true)),
+            'talk_title' => rtrim(fake()->sentence(5, false), '.'),
             'is_published' => true,
         ];
     }

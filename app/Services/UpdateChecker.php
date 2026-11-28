@@ -54,7 +54,7 @@ class UpdateChecker
     }
 
     /**
-     * @return array<string, mixed>
+     * @return array{status: 'not_configured'|'unreachable'|'up_to_date'|'update_available', current: string, repository: ?string, latest?: string, name?: ?string, published_at?: ?string, notes_html?: string, url?: ?string, checked_at: string, error?: string}
      */
     private function fetch(string $repository, string $current): array
     {
@@ -86,8 +86,8 @@ class UpdateChecker
             ...$base,
             'status' => version_compare($latest, self::normalise($current), '>') ? 'update_available' : 'up_to_date',
             'latest' => $tag,
-            'name' => $response->json('name'),
-            'published_at' => $response->json('published_at'),
+            'name' => is_string($response->json('name')) ? $response->json('name') : null,
+            'published_at' => is_string($response->json('published_at')) ? $response->json('published_at') : null,
             'notes_html' => Str::markdown(Str::limit((string) $response->json('body', ''), 20000), ['html_input' => 'escape', 'allow_unsafe_links' => false]),
             'url' => str_starts_with($url, 'https://github.com/') ? $url : null,
         ];

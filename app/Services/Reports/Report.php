@@ -44,7 +44,7 @@ abstract class Report
      */
     protected function table(string $title, array $columns, iterable $rows, ?string $empty = null): array
     {
-        return ['title' => $title, 'columns' => $columns, 'rows' => collect($rows)->map(fn ($r) => array_values((array) $r))->values()->all(), 'empty' => $empty ?? __('No data for the selected filters.')];
+        return ['title' => $title, 'columns' => $columns, 'rows' => array_values(collect($rows)->map(fn ($r) => array_values((array) $r))->all()), 'empty' => $empty ?? $this->text('No data for the selected filters.')];
     }
 
     /**
@@ -58,9 +58,21 @@ abstract class Report
             'title' => $title,
             'type' => $type,
             'labels' => array_values($labels),
-            'series' => collect($series)->map(fn (array $values, string $label) => ['label' => $label, 'values' => array_values($values)])->values()->all(),
+            'series' => array_values(collect($series)->map(fn (array $values, string $label) => ['label' => $label, 'values' => array_values($values)])->all()),
             'money' => $money,
         ];
+    }
+
+    /**
+     * A translated line as a string (the translator may return an array for group keys).
+     *
+     * @param  array<string, string|int|float>  $replace
+     */
+    protected function text(string $key, array $replace = []): string
+    {
+        $line = __($key, $replace);
+
+        return is_string($line) ? $line : $key;
     }
 
     protected function percent(int|float $part, int|float $whole): string

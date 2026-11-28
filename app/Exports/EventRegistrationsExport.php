@@ -35,7 +35,7 @@ class EventRegistrationsExport extends SpreadsheetExport implements FromQuery
      */
     protected function row(mixed $record): array
     {
-        return $record->members->map(fn ($member): array => [
+        return array_values($record->members->map(fn ($member): array => [
             $record->event->name,
             $record->getKey(),
             $record->team_name,
@@ -47,6 +47,6 @@ class EventRegistrationsExport extends SpreadsheetExport implements FromQuery
             $member->participant_id === $record->leader_id,
             $record->status,
             $member->attendance,
-        ])->values()->all();
+        ])->all());
     }
 }

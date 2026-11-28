@@ -173,7 +173,7 @@ class PermissionRegistry
             return [];
         }
 
-        return DB::table('role_default_permissions')->where('role', $role)->pluck('permission')->all();
+        return array_values(DB::table('role_default_permissions')->where('role', $role)->pluck('permission')->all());
     }
 
     /**

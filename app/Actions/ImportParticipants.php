@@ -119,7 +119,7 @@ class ImportParticipants
 
         try {
             $participant = $this->registerParticipant->handle(
-                [...$validator->validated(), 'password' => Str::password(32)],
+                RegisterParticipant::input([...$validator->validated(), 'password' => Str::password(32)]),
                 ParticipantSource::Import,
                 markVerified: true,
             );

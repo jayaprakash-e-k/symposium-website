@@ -53,7 +53,7 @@ class ManageTeamMembers extends ManageRecords
                         ->native(false),
                 ])
                 ->action(function (array $data): void {
-                    $count = static::import(array_map('intval', $data['users'] ?? []), filled($data['group'] ?? null) ? ($data['group'] instanceof TeamGroup ? $data['group'] : TeamGroup::from($data['group'])) : null);
+                    $count = static::import(array_values(array_map('intval', (array) ($data['users'] ?? []))), filled($data['group'] ?? null) ? ($data['group'] instanceof TeamGroup ? $data['group'] : TeamGroup::from($data['group'])) : null);
 
                     Notification::make()
                         ->title($count === 0 ? 'Nobody new to import' : "Imported {$count} ".str('person')->plural($count))

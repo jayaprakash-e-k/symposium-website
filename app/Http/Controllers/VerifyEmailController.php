@@ -49,7 +49,7 @@ class VerifyEmailController extends Controller
     private function afterVerification(Request $request): RedirectResponse
     {
         $eventId = $request->session()->pull('onspot.event_id');
-        $event = $eventId ? Event::query()->published()->find($eventId) : null;
+        $event = $eventId ? Event::query()->published()->whereKey($eventId)->first() : null;
 
         if ($event !== null && $request->user()->participant !== null) {
             try {

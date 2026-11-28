@@ -6,6 +6,7 @@ use Carbon\CarbonImmutable;
 use Carbon\CarbonPeriod;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 
 /**
  * Daily sign-ups and event registrations over a date range.
@@ -43,6 +44,7 @@ class TrendReport extends Report
         });
 
         $peakIndex = $signupSeries->search($signupSeries->max());
+        $peakDay = $peakIndex === false ? null : $days->get($peakIndex);
         $totalSignups = $signupSeries->sum();
 
         $top = $days->map(fn ($d, $i) => [$d, $signupSeries[$i], $registrationSeries[$i]])
@@ -58,7 +60,7 @@ class TrendReport extends Report
                 $this->stat(__('Sign-ups'), $totalSignups, $from->format('d M').' – '.$until->format('d M Y')),
                 $this->stat(__('Event registrations'), $registrationSeries->sum()),
                 $this->stat(__('Average per day'), number_format($totalSignups / max(1, $days->count()), 1)),
-                $this->stat(__('Busiest day'), $totalSignups > 0 ? CarbonImmutable::parse($days[$peakIndex])->format('d M') : '—', $totalSignups > 0 ? __(':n sign-ups', ['n' => $signupSeries->max()]) : null),
+                $this->stat(__('Busiest day'), $totalSignups > 0 && $peakDay !== null ? CarbonImmutable::parse($peakDay)->format('d M') : '—', $totalSignups > 0 ? $this->text(':n sign-ups', ['n' => (int) $signupSeries->max()]) : null),
             ],
             'charts' => [
                 $this->chart(__('Daily activity'), 'line', $labels, [__('Sign-ups') => $signupSeries->all(), __('Event registrations') => $registrationSeries->all()]),
@@ -78,7 +80,11 @@ class TrendReport extends Report
     {
         return $query
             ->whereBetween($column, [$from, $until])
-            ->selectRaw("DATE({$column}) as day, COUNT(*) as total")
+            ->selectRaw(match ($column) {
+                'participants.created_at' => 'DATE(participants.created_at) as day, COUNT(*) as total',
+                'event_registrations.created_at' => 'DATE(event_registrations.created_at) as day, COUNT(*) as total',
+                default => throw new InvalidArgumentException("Unknown date column [{$column}]."),
+            })
             ->groupBy('day')
             ->pluck('total', 'day')
             ->map(fn ($n) => (int) $n)

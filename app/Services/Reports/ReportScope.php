@@ -68,7 +68,7 @@ class ReportScope
     {
         if (! $this->resolved) {
             $restricted = $this->user?->managedEventIds() !== null || $this->departmentId || $this->eventId || $this->category;
-            $this->eventIdsCache = $restricted ? $this->events()->pluck('events.id')->map(fn ($id) => (int) $id)->all() : null;
+            $this->eventIdsCache = $restricted ? array_values($this->events()->pluck('events.id')->map(fn ($id): int => (int) $id)->all()) : null;
             $this->resolved = true;
         }
 
@@ -92,7 +92,11 @@ class ReportScope
     {
         $ids = $this->eventIds();
 
-        return $ids === null ? $query : $query->whereIn($column, $ids);
+        if ($ids !== null) {
+            $query->whereIn($column, $ids);
+        }
+
+        return $query;
     }
 
     /**
@@ -107,7 +111,11 @@ class ReportScope
     {
         $ids = $this->eventIds();
 
-        return $ids === null ? $query : $query->whereIn($column, fn (QueryBuilder $sub) => $sub->select('participant_id')->from('registration_members')->whereIn('event_id', $ids));
+        if ($ids !== null) {
+            $query->whereIn($column, fn (QueryBuilder $sub) => $sub->select('participant_id')->from('registration_members')->whereIn('event_id', $ids));
+        }
+
+        return $query;
     }
 
     /**
@@ -120,9 +128,15 @@ class ReportScope
      */
     public function onDates(Builder|QueryBuilder $query, string $column): Builder|QueryBuilder
     {
-        return $query
-            ->when($this->from, fn ($q, CarbonImmutable $from) => $q->where($column, '>=', $from))
-            ->when($this->until, fn ($q, CarbonImmutable $until) => $q->where($column, '<=', $until));
+        if ($this->from !== null) {
+            $query->where($column, '>=', $this->from);
+        }
+
+        if ($this->until !== null) {
+            $query->where($column, '<=', $this->until);
+        }
+
+        return $query;
     }
 
     public function describe(): string

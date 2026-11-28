@@ -48,7 +48,7 @@ class CreateCoordinator extends CreateRecord
      */
     protected function handleRecordCreation(array $data): Model
     {
-        return app(InviteCoordinator::class)->handle($data);
+        return app(InviteCoordinator::class)->handle(InviteCoordinator::input($data));
     }
 
     protected function getCreatedNotificationTitle(): ?string

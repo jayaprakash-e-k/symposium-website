@@ -53,7 +53,7 @@ class EditUser extends EditRecord
     {
         /** @var User $record */
         $record = $this->getRecord();
-        $this->pendingRoles = array_values((array) ($this->form->getRawState()['roles'] ?? []));
+        $this->pendingRoles = StaffRoles::fromFormState($this->form->getRawState());
 
         // Never let anyone lock themselves (or the last super admin) out.
         if (($record->is(auth()->user()) || app(StaffRoles::class)->isLastActiveSuperAdmin($record))) {

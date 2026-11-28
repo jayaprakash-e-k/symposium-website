@@ -50,12 +50,12 @@ final class CertificateFonts
     /**
      * Bundled font families used by the given boxes (they need an `@font-face` rule in the PDF).
      *
-     * @param  iterable<int, array{pdf_font: string}>  $boxes
+     * @param  iterable<int, array<string, mixed>>  $boxes  laid-out boxes; those with a `pdf_font` are considered
      * @return list<string>
      */
     public static function bundledFamilies(iterable $boxes): array
     {
-        return collect($boxes)->pluck('pdf_font')->unique()->filter(fn (string $family): bool => PdfFonts::has($family))->values()->all();
+        return array_values(collect($boxes)->pluck('pdf_font')->unique()->filter(fn (mixed $family): bool => is_string($family) && PdfFonts::has($family))->all());
     }
 
     /**

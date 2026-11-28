@@ -27,7 +27,7 @@ class CreateUser extends CreateRecord
      */
     protected function handleRecordCreation(array $data): Model
     {
-        $roles = (array) ($this->form->getRawState()['roles'] ?? []);
+        $roles = StaffRoles::fromFormState($this->form->getRawState());
 
         $user = User::query()->create([
             'name' => $data['name'],

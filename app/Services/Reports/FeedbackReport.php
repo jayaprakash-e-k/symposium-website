@@ -57,7 +57,7 @@ class FeedbackReport extends Report
                 $this->stat(__('Responses'), (int) $overall->total),
                 $this->stat(__('Average rating'), $overall->total ? number_format((float) $overall->average, 2).' / 5' : '—'),
                 $this->stat(__('5-star share'), $this->percent((int) ($distribution[5] ?? 0), (int) $overall->total)),
-                $this->stat(__('Top rated'), $best[0] ?? '—', $best ? __(':r from :n responses', ['r' => $best[2], 'n' => $best[1]]) : null),
+                $this->stat(__('Top rated'), $best[0] ?? '—', $best ? $this->text(':r from :n responses', ['r' => $best[2], 'n' => $best[1]]) : null),
             ],
             'charts' => [
                 $this->chart(__('Rating distribution'), 'bar', ['5 ★', '4 ★', '3 ★', '2 ★', '1 ★'], [__('Responses') => array_map(fn ($s) => (int) ($distribution[$s] ?? 0), [5, 4, 3, 2, 1])]),

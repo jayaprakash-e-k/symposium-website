@@ -125,15 +125,23 @@ class ActivityLogResource extends Resource
                     ->options(fn (): array => Activity::query()->whereNotNull('event')->distinct()->orderBy('event')->pluck('event')
                         ->mapWithKeys(fn (string $event): array => [$event => Str::headline($event)])->all()),
                 SelectFilter::make('subject_type')->label('Record type')
-                    ->options(fn (): array => collect(array_keys(AuditServiceProvider::auditedModels()))
-                        ->mapWithKeys(fn (string $class): array => [(new $class)->getMorphClass() => AuditSubjects::typeLabel($class)])
-                        ->sort()->all()),
+                    ->options(function (): array {
+                        $options = [];
+
+                        foreach (array_keys(AuditServiceProvider::auditedModels()) as $class) {
+                            $options[(new $class)->getMorphClass()] = AuditSubjects::typeLabel($class);
+                        }
+
+                        asort($options);
+
+                        return $options;
+                    }),
                 SelectFilter::make('causer_id')->label('By')
                     ->searchable()
                     ->getSearchResultsUsing(fn (string $search): array => User::query()
                         ->where(fn (Builder $q) => $q->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%"))
                         ->limit(20)->pluck('name', 'id')->all())
-                    ->getOptionLabelUsing(fn ($value): ?string => User::query()->find($value)?->name)
+                    ->getOptionLabelUsing(fn ($value): ?string => User::query()->whereKey($value)->first()?->name)
                     ->query(fn (Builder $query, array $data): Builder => $query->when($data['value'] ?? null, fn (Builder $q, $id) => $q
                         ->where('causer_type', (new User)->getMorphClass())->where('causer_id', $id))),
                 Filter::make('created_at')

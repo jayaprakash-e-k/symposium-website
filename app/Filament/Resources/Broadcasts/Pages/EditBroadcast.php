@@ -14,7 +14,7 @@ class EditBroadcast extends EditRecord
 
     protected function getHeaderActions(): array
     {
-        $current = fn (mixed $record, EditBroadcast $livewire): array => [...$livewire->form->getState(), 'record' => null];
+        $current = fn (mixed $record, mixed $livewire): array => EmailTemplateResource::contentFromState($this->form->getState());
 
         return [
             EmailTemplateResource::previewAction($current),

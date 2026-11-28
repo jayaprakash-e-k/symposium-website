@@ -85,7 +85,7 @@ class ResultsReport extends Report
                 $this->stat(__('Events with results'), $results->pluck('event_id')->unique()->count(), __('of :n events', ['n' => $scope->events()->count()])),
                 $this->stat(__('Podium places'), $results->count()),
                 $this->stat(__('Colleges on the board'), count($points)),
-                $this->stat(__('Leading college'), $leader && $leader[2] > 0 ? $leader[1] : '—', $leader && $leader[2] > 0 ? __(':n points', ['n' => $leader[2]]) : null),
+                $this->stat(__('Leading college'), $leader && $leader[2] > 0 ? $leader[1] : '—', $leader && $leader[2] > 0 ? $this->text(':n points', ['n' => $leader[2]]) : null),
             ],
             'charts' => [
                 $this->chart(__('Top colleges by points'), 'bar', $leaderboard->take(10)->pluck(1)->all(), [__('Points') => $leaderboard->take(10)->pluck(2)->all()]),

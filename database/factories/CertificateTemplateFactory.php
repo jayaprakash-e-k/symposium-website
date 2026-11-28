@@ -17,7 +17,7 @@ class CertificateTemplateFactory extends Factory
     public function definition(): array
     {
         return [
-            'name' => fake()->words(2, true).' certificate',
+            'name' => fake()->word().' '.fake()->word().' certificate',
             'type' => CertificateType::Participation,
             'orientation' => 'landscape',
             'background' => null,

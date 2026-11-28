@@ -55,7 +55,7 @@ class CreateNewUser implements CreatesNewUsers
 
         $data['email'] = mb_strtolower($data['email']);
 
-        $user = $this->registerParticipant->handle($data)->user;
+        $user = $this->registerParticipant->handle(RegisterParticipant::input($data))->user;
 
         $this->verification->send($user);
 

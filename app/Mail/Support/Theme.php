@@ -120,7 +120,7 @@ class Theme
      */
     private function rgb(string $hex): array
     {
-        return [hexdec(substr($hex, 1, 2)), hexdec(substr($hex, 3, 2)), hexdec(substr($hex, 5, 2))];
+        return [intval(substr($hex, 1, 2), 16), intval(substr($hex, 3, 2), 16), intval(substr($hex, 5, 2), 16)];
     }
 
     private function isLight(string $hex): bool

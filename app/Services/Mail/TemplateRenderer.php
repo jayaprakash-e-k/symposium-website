@@ -72,11 +72,10 @@ class TemplateRenderer
         $source = (string) preg_replace(self::BUTTON, '', $source);
         preg_match_all(self::TOKEN, $source, $tokens);
 
-        return collect([...$tokens[1], ...$buttons[2]])
+        return array_values(collect([...$tokens[1], ...$buttons[2]])
             ->unique()
             ->reject(fn (string $name): bool => in_array($name, $allowed, true))
-            ->values()
-            ->all();
+            ->all());
     }
 
     public function sanitize(string $html): string
@@ -102,7 +101,10 @@ class TemplateRenderer
                 return $this->button($button[1], $values[$button[2]] ?? null);
             }
 
-            preg_match(self::TOKEN, $m[1], $token);
+            if (preg_match(self::TOKEN, $m[1], $token) !== 1) {
+                return $m[0];
+            }
+
             $value = $values[$token[1]] ?? null;
 
             if ($value instanceof Htmlable) {

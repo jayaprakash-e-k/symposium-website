@@ -5,6 +5,7 @@ namespace App\Filament\Support;
 use App\Exceptions\DomainRuleException;
 use App\Models\User;
 use App\Support\PermissionRegistry;
+use Illuminate\Contracts\Support\Arrayable;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
@@ -39,6 +40,19 @@ class StaffRoles
     public function label(string $role): string
     {
         return config("permissions.roles.{$role}.label") ?? str($role)->headline()->toString();
+    }
+
+    /**
+     * Role names from a staff form's raw state.
+     *
+     * @param  array<string, mixed>|Arrayable<string, mixed>  $state
+     * @return list<string>
+     */
+    public static function fromFormState(array|Arrayable $state): array
+    {
+        $state = $state instanceof Arrayable ? $state->toArray() : $state;
+
+        return array_values(array_filter((array) ($state['roles'] ?? []), fn (mixed $role): bool => is_string($role) && $role !== ''));
     }
 
     /**

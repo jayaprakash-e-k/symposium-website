@@ -89,7 +89,7 @@ class SymposiumStatsWidget extends StatsOverviewWidget
         $from = CarbonImmutable::today()->subDays(13);
         $rows = $query->where($query->getModel()->qualifyColumn('created_at'), '>=', $from)
             ->toBase()
-            ->selectRaw('DATE('.$query->getModel()->qualifyColumn('created_at').') as day, COUNT(*) as aggregate')
+            ->selectRaw('DATE(created_at) as day, COUNT(*) as aggregate')
             ->groupBy('day')
             ->pluck('aggregate', 'day');
 
@@ -120,9 +120,9 @@ class SymposiumStatsWidget extends StatsOverviewWidget
      */
     private function series(CarbonImmutable $from, array $values): array
     {
-        return collect(range(0, 13))
+        return array_values(collect(range(0, 13))
             ->map(fn (int $offset): float => (float) ($values[$from->addDays($offset)->toDateString()] ?? 0))
-            ->all();
+            ->all());
     }
 
     /**

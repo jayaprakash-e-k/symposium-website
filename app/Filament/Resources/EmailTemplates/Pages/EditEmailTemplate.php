@@ -7,16 +7,16 @@ use App\Models\EmailTemplate;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
 
+/**
+ * @method EmailTemplate getRecord()
+ */
 class EditEmailTemplate extends EditRecord
 {
     protected static string $resource = EmailTemplateResource::class;
 
     protected function getHeaderActions(): array
     {
-        $current = fn (mixed $record, EditEmailTemplate $livewire): array => [
-            ...$livewire->form->getState(),
-            'record' => $livewire->getRecord(),
-        ];
+        $current = fn (mixed $record, mixed $livewire): array => EmailTemplateResource::contentFromState($this->form->getState(), $this->getRecord());
 
         return [
             EmailTemplateResource::previewAction($current),

@@ -249,12 +249,29 @@ class EmailTemplateResource extends Resource
                 app(TemplateRepository::class)->reset($record);
                 $record->forceFill(['updated_by' => auth()->id()])->save();
 
-                if (method_exists($livewire, 'refreshFormData')) {
+                if ($livewire instanceof EditEmailTemplate) {
                     $livewire->refreshFormData(['subject', 'body', 'is_active']);
                 }
 
                 Notification::make()->success()->title('Template reset to default')->send();
             });
+    }
+
+    /**
+     * Preview content from an edit form's state.
+     *
+     * @param  array<string, mixed>  $state
+     * @return array{subject: string, body: string|array<mixed>, record: ?EmailTemplate}
+     */
+    public static function contentFromState(array $state, ?EmailTemplate $record = null): array
+    {
+        $body = $state['body'] ?? '';
+
+        return [
+            'subject' => is_string($state['subject'] ?? null) ? $state['subject'] : '',
+            'body' => is_array($body) ? $body : (is_string($body) ? $body : ''),
+            'record' => $record,
+        ];
     }
 
     /**

@@ -17,7 +17,7 @@ class EventFactory extends Factory
      */
     public function definition(): array
     {
-        $name = ucwords(fake()->unique()->words(2, true));
+        $name = ucwords(fake()->unique()->word().' '.fake()->word());
 
         return [
             'name' => $name,

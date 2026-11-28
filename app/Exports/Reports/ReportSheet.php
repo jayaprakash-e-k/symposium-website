@@ -22,7 +22,7 @@ class ReportSheet extends SpreadsheetExport implements FromArray, WithTitle
      */
     public function array(): array
     {
-        return collect($this->rows)->map(fn ($row): array => array_values((array) $row))->values()->all();
+        return array_values(collect($this->rows)->map(fn ($row): array => array_values((array) $row))->all());
     }
 
     /**

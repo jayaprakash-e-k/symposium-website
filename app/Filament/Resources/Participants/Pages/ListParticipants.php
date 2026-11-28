@@ -80,7 +80,7 @@ class ListParticipants extends ListRecords
                 Gate::authorize('create', Participant::class);
 
                 $participant = $register->handle(
-                    [...$data, 'email' => mb_strtolower($data['email']), 'password' => Str::password(32)],
+                    RegisterParticipant::input([...$data, 'email' => mb_strtolower($data['email']), 'password' => Str::password(32)]),
                     ParticipantSource::Onspot,
                     markVerified: true,
                 );

@@ -46,7 +46,7 @@ class ListEventRegistrations extends ListRecords
                     TagsInput::make('member_codes')->label('Teammate IDs')->placeholder('Add ID and press Enter'),
                 ])
                 ->action(function (array $data, EventRegistrationService $service): void {
-                    $event = Event::query()->findOrFail($data['event_id']);
+                    $event = Event::query()->whereKey($data['event_id'])->firstOrFail();
                     Gate::authorize('create', EventRegistration::class);
                     abort_unless(auth()->user()->canManageEvent($event), 403);
 

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\EventRegistration;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rules\File;
 
@@ -17,7 +18,8 @@ class PaperSubmissionRequest extends FormRequest
      */
     public function rules(): array
     {
-        $hasFile = $this->route('registration')?->paperSubmission?->file_path !== null;
+        $registration = $this->route('registration');
+        $hasFile = $registration instanceof EventRegistration && $registration->paperSubmission?->file_path !== null;
 
         return [
             'title' => ['required', 'string', 'max:200'],

@@ -61,7 +61,7 @@ class QrCodeService
             return new Color(0, 0, 0);
         }
 
-        [$r, $g, $b] = array_map('hexdec', str_split(substr($hex, 1), 2));
+        [$r, $g, $b] = array_map(fn (string $pair): int => intval($pair, 16), str_split(substr($hex, 1), 2));
         $luminance = (0.2126 * $r + 0.7152 * $g + 0.0722 * $b) / 255;
 
         return $luminance > 0.45 ? new Color(0, 0, 0) : new Color($r, $g, $b);

@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentPurpose;
 use App\Enums\PaymentStatus;
+use App\Support\Money;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -139,6 +140,7 @@ class Payment extends Model
 
     public function formattedAmount(): string
     {
-        return Number::currency($this->amount / 100, $this->currency, 'en_IN');
+        return Number::currency($this->amount / 100, $this->currency, Money::locale())
+            ?: $this->currency.' '.number_format($this->amount / 100, 2);
     }
 }

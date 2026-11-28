@@ -96,10 +96,9 @@ class CertificateRenderer
             return $this->signatures->configuredIds('certificate');
         }
 
-        return collect($template->signatures ?? [])
+        return array_values(collect($template->signatures ?? [])
             ->map(fn ($slot): ?int => is_array($slot) && is_numeric($slot['signatory_id'] ?? null) ? (int) $slot['signatory_id'] : null)
-            ->values()
-            ->all();
+            ->all());
     }
 
     /**
@@ -117,9 +116,9 @@ class CertificateRenderer
             return array_slice($signatories, 0, SignatureSettings::MAX_CERTIFICATE);
         }
 
-        return collect($this->symposium->certificate_signatories)
+        return array_values(collect($this->symposium->certificate_signatories)
             ->map(fn ($label): string => trim((string) $label))->filter()->take(SignatureSettings::MAX_CERTIFICATE)
-            ->map(fn (string $label): array => ['label' => $label])->values()->all();
+            ->map(fn (string $label): array => ['label' => $label])->all());
     }
 
     /**
@@ -137,15 +136,14 @@ class CertificateRenderer
             : ($current[$slot['index']] ?? null));
         $people = collect($this->signatures->forIds($ids->filter()->unique()->values()))->keyBy('id');
 
-        return collect($slots)
+        return array_values(collect($slots)
             ->map(function (array $slot, int $i) use ($ids, $people): ?array {
                 $person = $people->get($ids[$i]);
 
                 return $person === null ? null : [...$slot, 'image' => $person['image'], 'name' => $person['name'], 'designation' => $person['designation']];
             })
             ->filter()
-            ->values()
-            ->all();
+            ->all());
     }
 
     /**

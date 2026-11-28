@@ -64,7 +64,7 @@ class ContentSettings extends Settings
      */
     public function enabledSections(): array
     {
-        return collect($this->sections)->filter(fn (array $s): bool => $s['enabled'])->pluck('key')->values()->all();
+        return array_values(collect($this->sections)->filter(fn (array $s): bool => $s['enabled'])->pluck('key')->all());
     }
 
     public function announcementIsActive(): bool

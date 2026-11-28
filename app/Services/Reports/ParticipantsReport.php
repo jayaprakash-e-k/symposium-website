@@ -5,6 +5,7 @@ namespace App\Services\Reports;
 use App\Enums\ParticipantSource;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 
 /**
  * Who registered: colleges, departments, degrees, years, sources, verification and fee status.
@@ -32,7 +33,14 @@ class ParticipantsReport extends Report
         $paid = $base()->whereNotNull('participants.fee_paid_at')->count();
 
         $breakdown = fn (string $column): array => $base()
-            ->selectRaw("participants.{$column} as label, COUNT(*) as total")
+            ->selectRaw(match ($column) {
+                'college' => 'participants.college as label, COUNT(*) as total',
+                'department' => 'participants.department as label, COUNT(*) as total',
+                'degree' => 'participants.degree as label, COUNT(*) as total',
+                'year_of_study' => 'participants.year_of_study as label, COUNT(*) as total',
+                'source' => 'participants.source as label, COUNT(*) as total',
+                default => throw new InvalidArgumentException("Unknown participant column [{$column}]."),
+            })
             ->groupBy("participants.{$column}")
             ->orderByDesc('total')
             ->orderBy('label')

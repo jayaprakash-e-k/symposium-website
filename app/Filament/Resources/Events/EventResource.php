@@ -228,7 +228,7 @@ class EventResource extends Resource
 
                 foreach ($types as $type) {
                     $id = $data[$type->value] ?? null;
-                    $template = filled($id) ? CertificateTemplate::query()->active()->where('type', $type->value)->findOrFail($id) : null;
+                    $template = filled($id) ? CertificateTemplate::query()->active()->where('type', $type->value)->whereKey($id)->firstOrFail() : null;
                     CertificateTemplate::assignToEvent($record, $type, $template);
                 }
 

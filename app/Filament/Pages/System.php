@@ -160,7 +160,7 @@ class System extends Page
                 unset($this->update);
 
                 $notification = match ($result['status']) {
-                    'update_available' => Notification::make()->title('Version '.$result['latest'].' is available')->success(),
+                    'update_available' => Notification::make()->title('Version '.($result['latest'] ?? '').' is available')->success(),
                     'up_to_date' => Notification::make()->title('You are on the latest version')->success(),
                     'not_configured' => Notification::make()->title('Release checks are not configured')->warning(),
                     default => Notification::make()->title('Could not check for updates')->body($result['error'] ?? null)->danger(),

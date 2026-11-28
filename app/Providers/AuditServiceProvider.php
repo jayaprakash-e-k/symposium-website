@@ -40,7 +40,7 @@ class AuditServiceProvider extends ServiceProvider
     /**
      * Model => [events, ignored attributes].
      *
-     * @return array<class-string, array{0: list<string>, 1: list<string>}>
+     * @return array<class-string<Model>, array{0: list<string>, 1: list<string>}>
      */
     public static function auditedModels(): array
     {

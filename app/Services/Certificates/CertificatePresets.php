@@ -430,7 +430,7 @@ class CertificatePresets
      * @param  array{0: int, 1: int, 2: int}  $paper
      * @param  array{0: int, 1: int, 2: int}  $from
      * @param  array{0: int, 1: int, 2: int}  $to
-     * @return array{0: int, 1: int, 2: int}|null
+     * @return array{0: int<0, 255>, 1: int<0, 255>, 2: int<0, 255>}|null
      */
     private function swap(array $colour, array $paper, array $from, array $to): ?array
     {
@@ -451,11 +451,9 @@ class CertificatePresets
 
         $amount = min(1, $amount);
 
-        return [
-            (int) round($paper[0] + $amount * ($to[0] - $paper[0])),
-            (int) round($paper[1] + $amount * ($to[1] - $paper[1])),
-            (int) round($paper[2] + $amount * ($to[2] - $paper[2])),
-        ];
+        $blend = fn (int $channel): int => max(0, min(255, (int) round($paper[$channel] + $amount * ($to[$channel] - $paper[$channel]))));
+
+        return [$blend(0), $blend(1), $blend(2)];
     }
 
     /**
@@ -480,6 +478,6 @@ class CertificatePresets
      */
     private function rgb(string $hex): array
     {
-        return [hexdec(substr($hex, 1, 2)), hexdec(substr($hex, 3, 2)), hexdec(substr($hex, 5, 2))];
+        return [intval(substr($hex, 1, 2), 16), intval(substr($hex, 3, 2), 16), intval(substr($hex, 5, 2), 16)];
     }
 }

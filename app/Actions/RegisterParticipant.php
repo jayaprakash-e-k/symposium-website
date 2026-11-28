@@ -14,6 +14,29 @@ class RegisterParticipant
     public function __construct(private SymposiumSettings $symposium) {}
 
     /**
+     * The typed input for handle() from already-validated form or import data.
+     *
+     * @param  array<string, mixed>  $validated
+     * @return array{name: string, email: string, phone: string|null, password: string, college: string, department: string, degree: string, year_of_study: string, college_roll_no: string|null}
+     */
+    public static function input(array $validated): array
+    {
+        $optional = fn (string $key): ?string => filled($validated[$key] ?? null) ? (string) $validated[$key] : null;
+
+        return [
+            'name' => (string) ($validated['name'] ?? ''),
+            'email' => (string) ($validated['email'] ?? ''),
+            'phone' => $optional('phone'),
+            'password' => (string) ($validated['password'] ?? ''),
+            'college' => (string) ($validated['college'] ?? ''),
+            'department' => (string) ($validated['department'] ?? ''),
+            'degree' => (string) ($validated['degree'] ?? ''),
+            'year_of_study' => (string) ($validated['year_of_study'] ?? ''),
+            'college_roll_no' => $optional('college_roll_no'),
+        ];
+    }
+
+    /**
      * @param  array{name: string, email: string, phone?: string|null, password: string, college: string, department: string, degree: string, year_of_study: string, college_roll_no?: string|null}  $data
      */
     public function handle(array $data, ParticipantSource $source = ParticipantSource::Online, bool $markVerified = false): Participant

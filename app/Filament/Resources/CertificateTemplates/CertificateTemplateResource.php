@@ -111,7 +111,7 @@ class CertificateTemplateResource extends Resource
                                 ->reorderable()
                                 ->collapsible()
                                 ->live()
-                                ->itemLabel(fn (array $state): string => Signatory::withTrashed()->find($state['signatory_id'] ?? null)?->label() ?? 'Signature')
+                                ->itemLabel(fn (array $state): string => Signatory::withTrashed()->whereKey($state['signatory_id'] ?? null)->first()?->label() ?? 'Signature')
                                 ->addActionLabel('Add signature'),
                         ]),
                     Section::make('Verification QR code')
@@ -195,7 +195,7 @@ class CertificateTemplateResource extends Resource
         return [
             Grid::make(6)->schema([
                 Select::make('signatory_id')->label('Signatory')->required()->columnSpanFull()
-                    ->options(fn (mixed $state): array => Signatory::options() + (is_numeric($state) && ! array_key_exists((int) $state, Signatory::options()) ? [(int) $state => Signatory::withTrashed()->find($state)?->label().' (inactive)'] : []))
+                    ->options(fn (mixed $state): array => Signatory::options() + (is_numeric($state) && ! array_key_exists((int) $state, Signatory::options()) ? [(int) $state => Signatory::withTrashed()->whereKey($state)->first()?->label().' (inactive)'] : []))
                     ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
                         if (! Signatory::withTrashed()->whereKey($value)->exists()) {
                             $fail('Choose a signatory from Settings → Signatures.');
@@ -302,15 +302,14 @@ class CertificateTemplateResource extends Resource
     {
         $people = Signatory::withTrashed()->whereKey(collect($slots)->pluck('signatory_id')->filter()->all())->get()->keyBy('id');
 
-        return collect(app(CertificateLayout::class)->signatures($slots, $orientation))
+        return array_values(collect(app(CertificateLayout::class)->signatures($slots, $orientation))
             ->map(function (array $slot) use ($slots, $people): ?array {
                 $person = $people->get($slots[$slot['index']]['signatory_id'] ?? null);
 
                 return $person ? [...$slot, 'imageUrl' => route('signatures.image', $person), 'name' => $person->name, 'designation' => $person->designation] : null;
             })
             ->filter()
-            ->values()
-            ->all();
+            ->all());
     }
 
     /**
@@ -459,7 +458,7 @@ class CertificateTemplateResource extends Resource
             ->icon(Heroicon::OutlinedDocumentDuplicate)
             ->visible(fn (): bool => Gate::allows('create', CertificateTemplate::class))
             ->action(function (CertificateTemplate $record, mixed $livewire): void {
-                $copy = CertificateTemplate::query()->findOrFail($record->getKey())->replicate(['is_default']);
+                $copy = CertificateTemplate::query()->whereKey($record->getKey())->firstOrFail()->replicate(['is_default']);
                 $copy->name = Str::limit($record->name, 110, '').' (copy)';
                 $copy->is_default = false;
 
@@ -542,7 +541,7 @@ class CertificateTemplateResource extends Resource
         $branding = app(BrandingSettings::class);
         $version = substr(md5($branding->primary_color.$branding->accent_color), 0, 8);
 
-        return collect($presets->all())
+        return array_values(collect($presets->all())
             ->map(fn (array $preset, string $key): array => [
                 'key' => $key,
                 'name' => $preset['name'],
@@ -554,8 +553,7 @@ class CertificateTemplateResource extends Resource
                 'boxes' => $layout->boxes($presets->fields($key, $type, $brandColours), $samples),
                 'qrBox' => $layout->qr($presets->qr($key)),
             ])
-            ->values()
-            ->all();
+            ->all());
     }
 
     public static function getPages(): array

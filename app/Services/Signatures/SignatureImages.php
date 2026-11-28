@@ -50,7 +50,7 @@ class SignatureImages
 
         $signatories = Signatory::withTrashed()->whereKey($ids->all())->get()->keyBy('id');
 
-        return $ids
+        return array_values($ids
             ->map(fn (int $id): ?Signatory => $signatories->get($id))
             ->filter()
             ->map(fn (Signatory $signatory): array => [
@@ -59,8 +59,7 @@ class SignatureImages
                 'designation' => $signatory->designation,
                 'image' => $this->dataUri($signatory),
             ])
-            ->values()
-            ->all();
+            ->all());
     }
 
     /**

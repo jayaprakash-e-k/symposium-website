@@ -223,7 +223,7 @@ class TwoFactorChallengeController extends Controller
             return null;
         }
 
-        $user = User::query()->find($pending['id'] ?? null);
+        $user = User::query()->whereKey($pending['id'] ?? null)->first();
 
         if ($user === null || ! $user->is_active || ! $user->hasTwoFactorEnabled()) {
             $request->session()->forget(self::SESSION_KEY);

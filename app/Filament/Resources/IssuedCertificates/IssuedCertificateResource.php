@@ -187,7 +187,7 @@ class IssuedCertificateResource extends Resource
                 Toggle::make('email')->label('E-mail newly issued certificates to their recipients')->default(false),
             ])))
             ->action(function (array $data, CertificateIssuer $issuer, mixed $record = null) use ($resolve): void {
-                $event = $resolve($record) ?? Event::query()->findOrFail($data['event_id'] ?? null);
+                $event = $resolve($record) ?? Event::query()->whereKey($data['event_id'] ?? null)->firstOrFail();
                 Gate::authorize('issueForEvent', [IssuedCertificate::class, $event]);
 
                 $issued = 0;
@@ -255,7 +255,7 @@ class IssuedCertificateResource extends Resource
             ])
             ->action(function (array $data, CertificateIssuer $issuer): void {
                 $type = CertificateType::from($data['type']);
-                $event = filled($data['event_id'] ?? null) ? Event::query()->findOrFail($data['event_id']) : null;
+                $event = filled($data['event_id'] ?? null) ? Event::query()->whereKey($data['event_id'])->firstOrFail() : null;
 
                 if ($event !== null) {
                     Gate::authorize('issueForEvent', [IssuedCertificate::class, $event]);
@@ -265,7 +265,7 @@ class IssuedCertificateResource extends Resource
 
                 $count = 0;
                 $template = filled($data['template_id'] ?? null)
-                    ? CertificateTemplate::query()->active()->where('type', $type->value)->findOrFail($data['template_id'])
+                    ? CertificateTemplate::query()->active()->where('type', $type->value)->whereKey($data['template_id'])->firstOrFail()
                     : null;
 
                 foreach (Participant::query()->with('user')->whereKey($data['participants'])->get() as $participant) {
@@ -307,7 +307,7 @@ class IssuedCertificateResource extends Resource
             ->modalSubmitActionLabel('Download')
             ->modalDescription('All valid certificates of the event as one ZIP of PDFs (up to 500).')
             ->action(function (array $data, mixed $livewire, mixed $record = null) use ($resolve): void {
-                $event = $resolve($record) ?? Event::query()->findOrFail($data['event_id'] ?? null);
+                $event = $resolve($record) ?? Event::query()->whereKey($data['event_id'] ?? null)->firstOrFail();
                 $type = $data['type'] ?? null;
 
                 $livewire->redirect(route('certificates.archive', array_filter([

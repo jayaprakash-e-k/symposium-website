@@ -11,14 +11,14 @@ class SignatureDrawing
     {
         mt_srand(crc32($seed));
 
-        $image = imagecreatetruecolor($width, $height);
+        $image = imagecreatetruecolor(max(1, $width), max(1, $height));
         imagesavealpha($image, true);
         imagealphablending($image, false);
-        imagefill($image, 0, 0, imagecolorallocatealpha($image, 0, 0, 0, 127));
+        imagefill($image, 0, 0, self::colour($image, 0, 0, 0, 127));
         imagealphablending($image, true);
 
-        [$r, $g, $b] = sscanf(ltrim($hex, '#'), '%02x%02x%02x');
-        $ink = imagecolorallocatealpha($image, $r, $g, $b, 8);
+        $hex = ltrim($hex, '#');
+        $ink = self::colour($image, self::channel($hex, 0), self::channel($hex, 2), self::channel($hex, 4), 8);
 
         // A prolate cycloid gives joined loops like cursive handwriting, with varying letter heights.
         $points = [];
@@ -58,6 +58,33 @@ class SignatureDrawing
         imagedestroy($image);
 
         return (string) ob_get_clean();
+    }
+
+    /**
+     * One colour channel (0–255) from a six-digit hex colour.
+     *
+     * @return int<0, 255>
+     */
+    private static function channel(string $hex, int $offset): int
+    {
+        return max(0, min(255, intval(substr($hex, $offset, 2), 16)));
+    }
+
+    /**
+     * @param  int<0, 255>  $red
+     * @param  int<0, 255>  $green
+     * @param  int<0, 255>  $blue
+     * @param  int<0, 127>  $alpha
+     */
+    private static function colour(\GdImage $image, int $red, int $green, int $blue, int $alpha): int
+    {
+        $colour = imagecolorallocatealpha($image, $red, $green, $blue, $alpha);
+
+        if ($colour === false) {
+            throw new \RuntimeException('Could not allocate a colour for the signature image.');
+        }
+
+        return $colour;
     }
 
     /**

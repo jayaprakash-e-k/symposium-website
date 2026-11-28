@@ -257,7 +257,9 @@ class DemoSeeder extends Seeder
             $created[$email] = $make($name, $email, Role::DepartmentAdmin);
         }
 
-        return ['admin' => $admin, 'coordinator' => $created['coord.debug@example.com']] + $created;
+        $coordinator = $created['coord.debug@example.com'] ?? throw new \RuntimeException('The demo coordinator was not created.');
+
+        return ['admin' => $admin, 'coordinator' => $coordinator] + $created;
     }
 
     /**
@@ -732,10 +734,35 @@ class DemoSeeder extends Seeder
     {
         $ids = app(SignatureImages::class)->configuredIds('certificate');
 
-        return collect([38, 126])->take(count($ids))->values()->map(fn (int $x, int $i): array => [
+        return array_values(collect([38, 126])->take(count($ids))->values()->map(fn (int $x, int $i): array => [
             'signatory_id' => $ids[$i], 'x_mm' => $x, 'y_mm' => 147, 'width_mm' => 70, 'height_mm' => 14, 'size_pt' => 8,
             'font' => 'sans', 'color' => '#374151', 'align' => 'center', 'show_name' => true, 'show_designation' => true, 'show_line' => true,
-        ])->all();
+        ])->all());
+    }
+
+    /**
+     * @return array{0: int, 1: int, 2: int}
+     */
+    private function rgb(string $hex): array
+    {
+        return [intval(substr($hex, 1, 2), 16), intval(substr($hex, 3, 2), 16), intval(substr($hex, 5, 2), 16)];
+    }
+
+    /**
+     * Allocate a colour (channels clamped to 0–255, alpha to 0–127).
+     */
+    private function colour(\GdImage $image, int $red, int $green, int $blue, ?int $alpha = null): int
+    {
+        $clamp = fn (int $value): int => max(0, min(255, $value));
+        $colour = $alpha === null
+            ? imagecolorallocate($image, $clamp($red), $clamp($green), $clamp($blue))
+            : imagecolorallocatealpha($image, $clamp($red), $clamp($green), $clamp($blue), max(0, min(127, $alpha)));
+
+        if ($colour === false) {
+            throw new \RuntimeException('Could not allocate a colour for a demo image.');
+        }
+
+        return $colour;
     }
 
     /**
@@ -749,14 +776,13 @@ class DemoSeeder extends Seeder
         $px = fn (float $mm): int => (int) round($mm / 297 * $w);
         $image = imagecreatetruecolor($w, $h);
         imageantialias($image, true);
-        $rgb = fn (string $hex): array => sscanf($hex, '#%02x%02x%02x');
-        [$pr, $pg, $pb] = $rgb($primary);
-        [$ar, $ag, $ab] = $rgb($accent);
+        [$pr, $pg, $pb] = $this->rgb($primary);
+        [$ar, $ag, $ab] = $this->rgb($accent);
 
-        imagefill($image, 0, 0, imagecolorallocate($image, 252, 250, 245));
+        imagefill($image, 0, 0, $this->colour($image, 252, 250, 245));
 
         // Fine guilloche waves along the top and bottom bands.
-        $wave = imagecolorallocatealpha($image, $pr, $pg, $pb, 112);
+        $wave = $this->colour($image, $pr, $pg, $pb, 112);
         foreach ([[$px(14), $px(30)], [$h - $px(30), $h - $px(14)]] as [$top, $bottom]) {
             $mid = ($top + $bottom) / 2;
             $amp = ($bottom - $top) / 2;
@@ -777,19 +803,19 @@ class DemoSeeder extends Seeder
         }
 
         // Faint watermark rings in the centre.
-        $ring = imagecolorallocatealpha($image, $ar, $ag, $ab, 118);
+        $ring = $this->colour($image, $ar, $ag, $ab, 118);
         for ($r = 160; $r <= 560; $r += 22) {
             imageellipse($image, (int) ($w / 2), (int) ($h / 2 + 40), $r * 2, $r * 2, $ring);
         }
 
         // Double border.
         imagesetthickness($image, 10);
-        imagerectangle($image, $px(9), $px(9), $w - $px(9), $h - $px(9), imagecolorallocate($image, $pr, $pg, $pb));
+        imagerectangle($image, $px(9), $px(9), $w - $px(9), $h - $px(9), $this->colour($image, $pr, $pg, $pb));
         imagesetthickness($image, 3);
-        imagerectangle($image, $px(13), $px(13), $w - $px(13), $h - $px(13), imagecolorallocate($image, $ar, $ag, $ab));
+        imagerectangle($image, $px(13), $px(13), $w - $px(13), $h - $px(13), $this->colour($image, $ar, $ag, $ab));
 
         // Corner ornaments.
-        $corner = imagecolorallocate($image, $ar, $ag, $ab);
+        $corner = $this->colour($image, $ar, $ag, $ab);
         imagesetthickness($image, 2);
         foreach ([[$px(13), $px(13), 1, 1], [$w - $px(13), $px(13), -1, 1], [$px(13), $h - $px(13), 1, -1], [$w - $px(13), $h - $px(13), -1, -1]] as [$cx, $cy, $dx, $dy]) {
             for ($i = 1; $i <= 3; $i++) {
@@ -800,7 +826,7 @@ class DemoSeeder extends Seeder
 
         // Rule under the heading.
         imagesetthickness($image, 2);
-        imageline($image, $px(118), $px(46), $w - $px(118), $px(46), imagecolorallocate($image, $ar, $ag, $ab));
+        imageline($image, $px(118), $px(46), $w - $px(118), $px(46), $this->colour($image, $ar, $ag, $ab));
 
         ob_start();
         imagejpeg($image, null, 88);
@@ -1092,23 +1118,23 @@ class DemoSeeder extends Seeder
         $w = 1200;
         $h = 800;
         $image = imagecreatetruecolor($w, $h);
-        [$r1, $g1, $b1] = sscanf($palette[0], '#%02x%02x%02x');
-        [$r2, $g2, $b2] = sscanf($palette[1], '#%02x%02x%02x');
+        [$r1, $g1, $b1] = $this->rgb($palette[0]);
+        [$r2, $g2, $b2] = $this->rgb($palette[1]);
 
         for ($y = 0; $y < $h; $y++) {
             $t = $y / $h;
-            $color = imagecolorallocate($image, (int) ($r1 + ($r2 - $r1) * $t * 0.6), (int) ($g1 + ($g2 - $g1) * $t * 0.6), (int) ($b1 + ($b2 - $b1) * $t * 0.6));
+            $color = $this->colour($image, (int) ($r1 + ($r2 - $r1) * $t * 0.6), (int) ($g1 + ($g2 - $g1) * $t * 0.6), (int) ($b1 + ($b2 - $b1) * $t * 0.6));
             imageline($image, 0, $y, $w, $y, $color);
         }
 
         mt_srand($seed);
 
         for ($i = 0; $i < 6; $i++) {
-            $alpha = imagecolorallocatealpha($image, 255, 255, 255, mt_rand(95, 118));
+            $alpha = $this->colour($image, 255, 255, 255, mt_rand(95, 118));
             imagefilledellipse($image, mt_rand(0, $w), mt_rand(0, $h), mt_rand(160, 520), mt_rand(160, 520), $alpha);
         }
 
-        $white = imagecolorallocatealpha($image, 255, 255, 255, 40);
+        $white = $this->colour($image, 255, 255, 255, 40);
         imagestring($image, 5, 40, $h - 50, sprintf('TECHNOVA / %02d', $seed), $white);
 
         ob_start();
