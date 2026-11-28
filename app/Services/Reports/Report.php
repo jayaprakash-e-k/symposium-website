@@ -1,0 +1,70 @@
+<?php
+
+namespace App\Services\Reports;
+
+/**
+ * A report produces display-ready stats, charts and tables for a scope.
+ *
+ * Shape returned by build():
+ *  - stats:  list<array{label: string, value: string, hint?: string|null}>
+ *  - charts: list<array{title: string, type: 'bar'|'line', labels: list<string>, series: list<array{label: string, values: list<int|float>}>, money?: bool}>
+ *  - tables: list<array{title: string, columns: list<string>, rows: list<list<string|int|float|null>>, empty?: string}>
+ */
+abstract class Report
+{
+    abstract public function title(): string;
+
+    abstract public function description(): string;
+
+    /**
+     * @return array{stats: list<array<string, mixed>>, charts: list<array<string, mixed>>, tables: list<array<string, mixed>>}
+     */
+    abstract public function build(ReportScope $scope): array;
+
+    /**
+     * Wide tables render landscape in PDF.
+     */
+    public function landscape(): bool
+    {
+        return true;
+    }
+
+    /**
+     * @return array{label: string, value: string, hint: string|null}
+     */
+    protected function stat(string $label, string|int|float $value, ?string $hint = null): array
+    {
+        return ['label' => $label, 'value' => is_int($value) ? number_format($value) : (string) $value, 'hint' => $hint];
+    }
+
+    /**
+     * @param  list<string>  $columns
+     * @param  iterable<list<string|int|float|null>>  $rows
+     * @return array{title: string, columns: list<string>, rows: list<list<string|int|float|null>>, empty: string}
+     */
+    protected function table(string $title, array $columns, iterable $rows, ?string $empty = null): array
+    {
+        return ['title' => $title, 'columns' => $columns, 'rows' => collect($rows)->map(fn ($r) => array_values((array) $r))->values()->all(), 'empty' => $empty ?? __('No data for the selected filters.')];
+    }
+
+    /**
+     * @param  list<string>  $labels
+     * @param  array<string, list<int|float>>  $series  label => values
+     * @return array{title: string, type: string, labels: list<string>, series: list<array{label: string, values: list<int|float>}>, money: bool}
+     */
+    protected function chart(string $title, string $type, array $labels, array $series, bool $money = false): array
+    {
+        return [
+            'title' => $title,
+            'type' => $type,
+            'labels' => array_values($labels),
+            'series' => collect($series)->map(fn (array $values, string $label) => ['label' => $label, 'values' => array_values($values)])->values()->all(),
+            'money' => $money,
+        ];
+    }
+
+    protected function percent(int|float $part, int|float $whole): string
+    {
+        return $whole > 0 ? round($part / $whole * 100).'%' : '—';
+    }
+}

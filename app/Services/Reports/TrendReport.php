@@ -1,0 +1,87 @@
+<?php
+
+namespace App\Services\Reports;
+
+use Carbon\CarbonImmutable;
+use Carbon\CarbonPeriod;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Daily sign-ups and event registrations over a date range.
+ */
+class TrendReport extends Report
+{
+    /** Default window when no dates are chosen. */
+    public const DEFAULT_DAYS = 45;
+
+    public function title(): string
+    {
+        return __('Registration trend');
+    }
+
+    public function description(): string
+    {
+        return __('Daily participant sign-ups and event registrations, with running totals and the busiest days.');
+    }
+
+    public function build(ReportScope $scope): array
+    {
+        $until = ($scope->until ?? CarbonImmutable::now())->endOfDay();
+        $from = ($scope->from ?? $until->subDays(self::DEFAULT_DAYS - 1))->startOfDay();
+
+        $signups = $this->daily($scope->onParticipants(DB::table('participants')), 'participants.created_at', $from, $until);
+        $registrations = $this->daily($scope->onEvents(DB::table('event_registrations'), 'event_registrations.event_id'), 'event_registrations.created_at', $from, $until);
+
+        $days = collect(CarbonPeriod::create($from, '1 day', $until))->map(fn ($d) => $d->toDateString());
+        $signupSeries = $days->map(fn ($d) => (int) ($signups[$d] ?? 0));
+        $registrationSeries = $days->map(fn ($d) => (int) ($registrations[$d] ?? 0));
+
+        $running = 0;
+        $cumulative = $signupSeries->map(function (int $n) use (&$running) {
+            return $running += $n;
+        });
+
+        $peakIndex = $signupSeries->search($signupSeries->max());
+        $totalSignups = $signupSeries->sum();
+
+        $top = $days->map(fn ($d, $i) => [$d, $signupSeries[$i], $registrationSeries[$i]])
+            ->sortByDesc(fn ($r) => $r[1] * 1000 + $r[2])
+            ->take(5)
+            ->map(fn ($r) => [CarbonImmutable::parse($r[0])->format('D, d M Y'), $r[1], $r[2]])
+            ->values();
+
+        $labels = $days->map(fn ($d) => CarbonImmutable::parse($d)->format('d M'))->all();
+
+        return [
+            'stats' => [
+                $this->stat(__('Sign-ups'), $totalSignups, $from->format('d M').' – '.$until->format('d M Y')),
+                $this->stat(__('Event registrations'), $registrationSeries->sum()),
+                $this->stat(__('Average per day'), number_format($totalSignups / max(1, $days->count()), 1)),
+                $this->stat(__('Busiest day'), $totalSignups > 0 ? CarbonImmutable::parse($days[$peakIndex])->format('d M') : '—', $totalSignups > 0 ? __(':n sign-ups', ['n' => $signupSeries->max()]) : null),
+            ],
+            'charts' => [
+                $this->chart(__('Daily activity'), 'line', $labels, [__('Sign-ups') => $signupSeries->all(), __('Event registrations') => $registrationSeries->all()]),
+                $this->chart(__('Cumulative sign-ups'), 'line', $labels, [__('Total participants') => $cumulative->all()]),
+            ],
+            'tables' => [
+                $this->table(__('Busiest days'), [__('Day'), __('Sign-ups'), __('Event registrations')], $top),
+                $this->table(__('Daily breakdown'), [__('Day'), __('Sign-ups'), __('Event registrations'), __('Running total')], $days->map(fn ($d, $i) => [CarbonImmutable::parse($d)->format('d M Y'), $signupSeries[$i], $registrationSeries[$i], $cumulative[$i]])->reverse()->values()),
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, int> date => count
+     */
+    private function daily(Builder $query, string $column, CarbonImmutable $from, CarbonImmutable $until): array
+    {
+        return $query
+            ->whereBetween($column, [$from, $until])
+            ->selectRaw("DATE({$column}) as day, COUNT(*) as total")
+            ->groupBy('day')
+            ->pluck('total', 'day')
+            ->map(fn ($n) => (int) $n)
+            ->all();
+    }
+}
