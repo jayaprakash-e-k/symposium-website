@@ -83,6 +83,30 @@ app beside it.
 Serve the site over HTTPS only and set `APP_URL=https://…` (secure cookies and HSTS follow from it).
 Set `SESSION_SECURE_COOKIE=true` in production.
 
+### File permissions
+
+PHP (php-fpm or Apache) must be able to write to `storage/` and `bootstrap/cache/`: compiled
+views, cache, sessions, logs, uploads and generated PDFs/posters live there. If it can't, pages
+fail with a 500 error such as `tempnam(): file created in the system's temporary directory`.
+
+On a VPS where you deploy as your own user and PHP runs as `www-data`:
+
+```bash
+sudo chown -R $USER:www-data storage bootstrap/cache
+sudo find storage bootstrap/cache -type d -exec chmod 2775 {} \;   # setgid: new files keep the group
+sudo find storage bootstrap/cache -type f -exec chmod 664 {} \;
+```
+
+or, with ACLs (`sudo apt install acl`), which also covers files created later by either user:
+
+```bash
+sudo setfacl -R -m u:www-data:rwX -m u:$USER:rwX storage bootstrap/cache
+sudo setfacl -dR -m u:www-data:rwX -m u:$USER:rwX storage bootstrap/cache
+```
+
+On shared hosting (cPanel), PHP usually runs as your own account, so nothing is needed. Never
+make these folders world-writable (`777`).
+
 ## Mail and queues
 
 | Hosting | `.env` | What else |
