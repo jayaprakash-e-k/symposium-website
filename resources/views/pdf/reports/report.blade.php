@@ -1,46 +1,36 @@
 @extends('pdf.layout')
 
 @section('styles')
-    .head td { vertical-align: middle; }
-    .stats td { padding: 8px 10px; border: 1px solid #e5e7eb; width: 25%; vertical-align: top; }
-    .stat-label { font-size: 9px; color: #6b7280; text-transform: uppercase; letter-spacing: .04em; }
-    .stat-value { font-size: 15px; font-weight: bold; color: #111827; margin-top: 3px; }
-    .stat-hint { font-size: 8.5px; color: #6b7280; margin-top: 2px; }
-    h2.section { font-size: 12px; margin: 16px 0 6px; }
+    .stats td { padding: 9px 12px 10px; border-top: 2px solid #111113; border-left: 1px solid #d6d3ca; background: #f4f2ec; width: 25%; vertical-align: top; }
+    .stats td.first { border-left: 0; }
+    .stat-label { font-family: 'JetBrains Mono', 'DejaVu Sans Mono', monospace; font-size: 7.5px; color: #5b5a57; text-transform: uppercase; letter-spacing: 1.2px; }
+    .stat-value { font-family: 'Space Grotesk', 'DejaVu Sans', sans-serif; font-size: 19px; font-weight: bold; color: #111113; margin-top: 4px; letter-spacing: -0.4px; line-height: 1.05; }
+    .stat-hint { font-size: 8.5px; color: #5b5a57; margin-top: 3px; }
+    h2.section { font-size: 13px; margin: 18px 0 7px; }
     .num { text-align: right; }
     .chart { page-break-inside: avoid; }
     .bars { width: 100%; }
     .bars td { padding: 1.5px 0; vertical-align: middle; }
-    .bar-label { width: 28%; font-size: 9px; color: #374151; padding-right: 8px; }
-    .bar-track { width: 60%; }
+    .bar-label { width: 28%; font-size: 9px; color: #111113; padding-right: 8px; }
     .bar-fill { height: 7px; }
-    .bar-value { width: 12%; font-size: 9px; color: #6b7280; padding-left: 6px; white-space: nowrap; }
-    .legend { font-size: 9px; color: #6b7280; margin: 4px 0 0; }
+    .bar-track { width: 60%; background: #f4f2ec; }
+    .bar-value { width: 12%; font-family: 'JetBrains Mono', 'DejaVu Sans Mono', monospace; font-size: 8.5px; color: #5b5a57; padding-left: 6px; white-space: nowrap; }
+    .legend { font-size: 9px; color: #5b5a57; margin: 4px 0 0; }
     .swatch { font-size: 8px; }
 @endsection
 
 @section('body')
-    <table class="head" style="margin-bottom: 10px;">
-        <tr>
-            @if ($logo)
-                <td style="width: 70px;"><img src="{{ $logo }}" class="logo"></td>
-            @endif
-            <td>
-                <h1 style="font-size: 16px;">{{ $report->title() }}</h1>
-                <div class="muted">{{ $symposium->fullName() }} · {{ $branding->college_name }}</div>
-            </td>
-            <td style="text-align: right;" class="muted">
-                {{ __('Generated :date', ['date' => now()->format('d M Y, h:i A')]) }}<br>{{ $scopeLabel }}
-            </td>
-        </tr>
-    </table>
+    @include('pdf.partials.masthead', ['title' => $report->title(), 'meta' => [
+        __('Generated :date', ['date' => now()->format('d M Y, h:i A')]),
+        $scopeLabel,
+    ]])
 
-    <p class="muted" style="margin: 0 0 8px;">{{ $report->description() }}</p>
+    <p class="muted" style="margin: 10px 0 10px;">{{ $report->description() }}</p>
 
     <table class="stats">
         <tr>
             @foreach ($data['stats'] as $stat)
-                <td>
+                <td @class(['first' => $loop->first])>
                     <div class="stat-label">{{ $stat['label'] }}</div>
                     <div class="stat-value">{{ $stat['value'] }}</div>
                     @if (! empty($stat['hint']))<div class="stat-hint">{{ $stat['hint'] }}</div>@endif

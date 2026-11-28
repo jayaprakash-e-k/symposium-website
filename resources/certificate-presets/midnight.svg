@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 297 210" width="297mm" height="210mm">
+<defs><g id="sa"><circle cx="0" cy="-13" r="2"/></g><g id="sb"><use href="#sa"/><use href="#sa" transform="rotate(15)"/><use href="#sa" transform="rotate(30)"/></g><g id="sc"><use href="#sb"/><use href="#sb" transform="rotate(45)"/></g><g id="seal"><use href="#sc"/><use href="#sc" transform="rotate(90)"/><use href="#sc" transform="rotate(180)"/><use href="#sc" transform="rotate(270)"/><circle r="13.4"/></g><polygon id="star" points="0,-6 1.41,-1.94 5.71,-1.85 2.28,0.74 3.53,4.85 0,2.4 -3.53,4.85 -2.28,0.74 -5.71,-1.85 -1.41,-1.94"/></defs>
+<clipPath id="band"><rect width="297" height="74"/></clipPath>
+<rect width="297" height="210" fill="#f4f2ec"/>
+<rect width="297" height="74" fill="#111113"/>
+<g clip-path="url(#band)" fill="none" stroke="#2b2924" stroke-width=".45"><circle cx="268" cy="6" r="26"/><circle cx="268" cy="6" r="40"/><circle cx="268" cy="6" r="54"/><circle cx="268" cy="6" r="68"/><circle cx="268" cy="6" r="82"/></g>
+<rect y="74" width="297" height="1.2" fill="#c8a24a"/>
+<rect x="20" y="15.4" width="3.6" height="3.6" fill="#c8a24a"/>
+<g transform="translate(250 75)"><g fill="#c8a24a"><use href="#seal"/></g><circle r="10.6" fill="#111113"/><circle r="8.6" fill="none" stroke="#c8a24a" stroke-width=".3"/><use href="#star" fill="#c8a24a" transform="scale(.9)"/></g>
+<rect x="20" y="170" width="58" height=".3" fill="#111113"/>
+<rect x="94" y="170" width="58" height=".3" fill="#111113"/>
+<rect x="20" y="196" width="257" height=".3" fill="#111113"/>
+</svg>

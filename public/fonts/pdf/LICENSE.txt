@@ -1,0 +1,12 @@
+Fonts in this folder are used for PDFs (certificates, passes, posters, reports) and the certificate designer.
+All are distributed under the SIL Open Font License 1.1 (https://openfontlicense.org):
+
+  Space Grotesk       (c) The Space Grotesk Project Authors      https://github.com/floriankarsten/space-grotesk
+  Instrument Sans     (c) The Instrument Sans Project Authors    https://github.com/Instrument/instrument-sans
+  JetBrains Mono      (c) The JetBrains Mono Project Authors     https://github.com/JetBrains/JetBrainsMono
+  Playfair Display    (c) The Playfair Display Project Authors   https://github.com/clauseggers/Playfair-Display
+  Cormorant Garamond  (c) The Cormorant Project Authors          https://github.com/CatharsisFonts/Cormorant
+  Cinzel              (c) The Cinzel Project Authors             https://github.com/NDISCOVER/Cinzel
+  Great Vibes         (c) The Great Vibes Project Authors        https://github.com/googlefonts/great-vibes
+
+Instrument Sans, Playfair Display, Cormorant Garamond and Great Vibes are the Latin subsets published by Fontsource.

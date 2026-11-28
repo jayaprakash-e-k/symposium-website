@@ -12,11 +12,14 @@ class ListCertificateTemplates extends ListRecords
 
     public function getSubheading(): ?string
     {
-        return 'Design certificates on your own background. Each event uses its chosen template, then the department default, then the site default, then the built-in Classic design.';
+        return 'Start from the template gallery or design certificates on your own background. Each event uses its chosen template, then the department default, then the site default, then the built-in Classic design.';
     }
 
     protected function getHeaderActions(): array
     {
-        return [CreateAction::make()->label('New template')];
+        return [
+            CertificateTemplateResource::galleryAction(),
+            CreateAction::make()->label('Blank template')->color('gray'),
+        ];
     }
 }

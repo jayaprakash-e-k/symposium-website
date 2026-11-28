@@ -35,6 +35,16 @@ fakerphp/faker, nunomaduro/collision — all MIT or BSD-3-Clause.
 - [Space Grotesk](https://github.com/floriankarsten/space-grotesk) — SIL Open Font License 1.1
 - [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) — SIL Open Font License 1.1
 
+## Fonts bundled for PDFs (`public/fonts/pdf`)
+
+The three fonts above plus the following, all under the SIL Open Font License 1.1
+(details in `public/fonts/pdf/LICENSE.txt`):
+
+- [Playfair Display](https://github.com/clauseggers/Playfair-Display)
+- [Cormorant Garamond](https://github.com/CatharsisFonts/Cormorant)
+- [Cinzel](https://github.com/NDISCOVER/Cinzel)
+- [Great Vibes](https://github.com/googlefonts/great-vibes)
+
 ## Demo images
 
 No images are committed. `php artisan db:seed --class=DemoSeeder` downloads demo images when it runs

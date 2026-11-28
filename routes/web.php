@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\CertificateArchiveController;
 use App\Http\Controllers\CertificateDownloadController;
+use App\Http\Controllers\CertificatePresetImageController;
 use App\Http\Controllers\CertificateTemplatePreviewController;
 use App\Http\Controllers\CertificateVerificationController;
 use App\Http\Controllers\CheckInLinkController;
@@ -61,6 +62,7 @@ Route::middleware(['auth', 'throttle:60,1'])->group(function (): void {
     Route::get('/certificates/{certificate:code}/download', CertificateDownloadController::class)->name('certificates.download');
     Route::get('/certificates/events/{event:id}/archive', CertificateArchiveController::class)->name('certificates.archive');
     Route::get('/certificates/templates/{template}/preview', CertificateTemplatePreviewController::class)->name('certificates.templates.preview');
+    Route::get('/certificates/designs/{preset}/thumbnail', CertificatePresetImageController::class)->name('certificates.presets.thumbnail');
 });
 
 // Razorpay server-to-server webhook (CSRF-exempt, signature verified)

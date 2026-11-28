@@ -1,27 +1,12 @@
 @extends('pdf.layout')
 
-@section('styles')
-    .head td { vertical-align: middle; }
-@endsection
-
 @section('body')
-    <table class="head" style="margin-bottom: 12px;">
-        <tr>
-            @if ($logo)
-                <td style="width: 70px;"><img src="{{ $logo }}" class="logo"></td>
-            @endif
-            <td>
-                <h1 style="font-size: 16px;">{{ $title }}</h1>
-                <div class="muted">{{ $symposium->fullName() }} · {{ $branding->college_name }}</div>
-            </td>
-            <td style="text-align: right;" class="muted">
-                {{ __('Generated :date', ['date' => now()->format('d M Y, h:i A')]) }}<br>
-                {{ trans_choice(':count participant|:count participants', $participants->count(), ['count' => $participants->count()]) }}
-            </td>
-        </tr>
-    </table>
+    @include('pdf.partials.masthead', ['title' => $title, 'meta' => [
+        __('Generated :date', ['date' => now()->format('d M Y, h:i A')]),
+        trans_choice(':count participant|:count participants', $participants->count(), ['count' => $participants->count()]),
+    ]])
 
-    <table class="grid">
+    <table class="grid" style="margin-top: 12px;">
         <thead>
             <tr>
                 <th style="width: 28px;">#</th>
@@ -38,9 +23,9 @@
         <tbody>
             @forelse ($participants as $index => $participant)
                 <tr>
-                    <td>{{ $index + 1 }}</td>
-                    <td><strong>{{ $participant->code }}</strong></td>
-                    <td>{{ $participant->user?->name }}</td>
+                    <td class="mono muted">{{ str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT) }}</td>
+                    <td class="mono"><strong>{{ $participant->code }}</strong></td>
+                    <td><strong>{{ $participant->user?->name }}</strong></td>
                     <td>{{ $participant->user?->phone }}</td>
                     <td>{{ $participant->user?->email }}</td>
                     <td>{{ $participant->college }}</td>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 297 210" width="297mm" height="210mm">
+<rect width="297" height="210" fill="#faf7f0"/>
+<rect x="11" y="11" width="275" height="188" fill="none" stroke="#1d4e89" stroke-width=".3"/>
+<g id="g"><rect x="231" y="0" width="66" height="66" fill="#faf7f0"/><rect x="275" y="0" width="22" height="22" fill="#1d4e89"/><polygon points="253,0 275,0 275,22" fill="#5f81a8"/><polygon points="253,0 253,22 275,22" fill="#c8a24a"/><polygon points="231,0 253,0 253,22" fill="#1d4e89"/><polygon points="275,22 297,22 297,44" fill="#a2b3c7"/><polygon points="275,22 275,44 297,44" fill="#1d4e89"/><polygon points="253,22 275,22 275,44" fill="#a2b3c7"/><polygon points="275,44 297,44 297,66" fill="#c8a24a"/><polygon points="209,0 231,0 231,22" fill="#a2b3c7"/><polygon points="275,66 297,66 297,88" fill="#5f81a8"/></g>
+<use href="#g" transform="rotate(180 148.5 105)"/>
+<rect x="124.5" y="76" width="48" height="1" fill="#c8a24a"/>
+<rect x="62" y="170" width="56" height=".3" fill="#1d4e89"/>
+<rect x="179" y="170" width="56" height=".3" fill="#1d4e89"/>
+</svg>

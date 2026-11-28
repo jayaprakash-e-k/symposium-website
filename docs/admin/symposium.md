@@ -213,7 +213,15 @@ custom. Which template a certificate uses:
 3. the default template for that type, otherwise
 4. the built-in "Classic" design.
 
-Choose **New template** to start from a blank one:
+### Starting from the gallery
+
+**Template gallery** offers ready-made designs. Pick a design and the certificate type, and
+optionally **Use our brand colours** and **Make it the default for this type**. The copy becomes
+your own template to change.
+
+![The template gallery](../images/admin/certificate-gallery.webp)
+
+Or choose **New template** to start from a blank one:
 
 ![A new template](../images/admin/certificate-template-new.webp)
 

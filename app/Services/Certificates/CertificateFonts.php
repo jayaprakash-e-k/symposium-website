@@ -2,9 +2,11 @@
 
 namespace App\Services\Certificates;
 
+use App\Support\PdfFonts;
+
 /**
- * Fonts available to certificate fields. Only fonts dompdf ships with are offered, so the PDF
- * always matches; the CSS stack is used for the in-browser designer preview.
+ * Fonts available to certificate fields: the typefaces bundled in public/fonts/pdf plus the ones
+ * dompdf ships with. The CSS stack is used for the in-browser designer preview.
  */
 final class CertificateFonts
 {
@@ -12,6 +14,13 @@ final class CertificateFonts
      * @var array<string, array{label: string, pdf: string, css: string}>
      */
     public const FONTS = [
+        'grotesk' => ['label' => 'Space Grotesk (website headings)', 'pdf' => 'Space Grotesk', 'css' => "'Space Grotesk', 'Helvetica Neue', Arial, sans-serif"],
+        'instrument' => ['label' => 'Instrument Sans (website text)', 'pdf' => 'Instrument Sans', 'css' => "'Instrument Sans', 'Helvetica Neue', Arial, sans-serif"],
+        'jetbrains' => ['label' => 'JetBrains Mono (website labels)', 'pdf' => 'JetBrains Mono', 'css' => "'JetBrains Mono', Menlo, Consolas, monospace"],
+        'playfair' => ['label' => 'Playfair Display (elegant serif)', 'pdf' => 'Playfair Display', 'css' => "'Playfair Display', Georgia, serif"],
+        'cormorant' => ['label' => 'Cormorant Garamond (classic serif)', 'pdf' => 'Cormorant Garamond', 'css' => "'Cormorant Garamond', Georgia, serif"],
+        'cinzel' => ['label' => 'Cinzel (engraved capitals)', 'pdf' => 'Cinzel', 'css' => "'Cinzel', Georgia, serif"],
+        'script' => ['label' => 'Great Vibes (script, for names)', 'pdf' => 'Great Vibes', 'css' => "'Great Vibes', 'Brush Script MT', cursive"],
         'serif' => ['label' => 'Serif (DejaVu Serif)', 'pdf' => 'DejaVu Serif', 'css' => "'DejaVu Serif', Georgia, 'Times New Roman', serif"],
         'sans' => ['label' => 'Sans (DejaVu Sans)', 'pdf' => 'DejaVu Sans', 'css' => "'DejaVu Sans', Verdana, Arial, sans-serif"],
         'mono' => ['label' => 'Monospace (DejaVu Sans Mono)', 'pdf' => 'DejaVu Sans Mono', 'css' => "'DejaVu Sans Mono', Menlo, Consolas, monospace"],
@@ -36,5 +45,26 @@ final class CertificateFonts
     public static function css(?string $key): string
     {
         return self::FONTS[$key]['css'] ?? self::FONTS['sans']['css'];
+    }
+
+    /**
+     * Bundled font families used by the given boxes (they need an `@font-face` rule in the PDF).
+     *
+     * @param  iterable<int, array{pdf_font: string}>  $boxes
+     * @return list<string>
+     */
+    public static function bundledFamilies(iterable $boxes): array
+    {
+        return collect($boxes)->pluck('pdf_font')->unique()->filter(fn (string $family): bool => PdfFonts::has($family))->values()->all();
+    }
+
+    /**
+     * Every bundled family, for the designer preview (the browser only downloads the ones in use).
+     *
+     * @return list<string>
+     */
+    public static function allBundledFamilies(): array
+    {
+        return array_values(array_filter(array_column(self::FONTS, 'pdf'), PdfFonts::has(...)));
     }
 }

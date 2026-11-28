@@ -5,6 +5,7 @@
     <meta charset="utf-8">
     <title>{{ $documentTitle }}</title>
     <style>
+        {!! $fontCss !!}
         @page { margin: 0; }
         * { margin: 0; padding: 0; }
         html, body { width: {{ $pageWidth }}mm; height: {{ $pageHeight }}mm; }
@@ -19,7 +20,7 @@
         <img src="{{ $background }}" class="bg" alt="">
     @endif
     @foreach ($boxes as $box)
-        <div class="box" style="left: {{ $box['x'] }}mm; top: {{ $box['y'] }}mm; width: {{ $box['width'] }}mm; font-family: '{{ $box['pdf_font'] }}'; font-size: {{ $box['size'] }}pt; font-weight: {{ $box['bold'] ? 'bold' : 'normal' }}; font-style: {{ $box['italic'] ? 'italic' : 'normal' }}; color: {{ $box['color'] }}; text-align: {{ $box['align'] }};">{{ $box['text'] }}</div>
+        <div class="box" style="left: {{ $box['x'] }}mm; top: {{ $box['y'] }}mm; width: {{ $box['width'] }}mm; font-family: '{{ $box['pdf_font'] }}', 'DejaVu Sans'; font-size: {{ $box['size'] }}pt; font-weight: {{ $box['bold'] ? 'bold' : 'normal' }}; font-style: {{ $box['italic'] ? 'italic' : 'normal' }}; color: {{ $box['color'] }}; text-align: {{ $box['align'] }};">{{ $box['text'] }}</div>
     @endforeach
     @if ($qrBox && $qr)
         <img src="{{ $qr }}" class="qr" alt="" style="left: {{ $qrBox['x'] }}mm; top: {{ $qrBox['y'] }}mm; width: {{ $qrBox['size'] }}mm; height: {{ $qrBox['size'] }}mm;">

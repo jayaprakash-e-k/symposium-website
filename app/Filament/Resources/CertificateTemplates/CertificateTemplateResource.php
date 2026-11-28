@@ -11,7 +11,9 @@ use App\Filament\Support\DepartmentScope;
 use App\Models\CertificateTemplate;
 use App\Services\Certificates\CertificateFonts;
 use App\Services\Certificates\CertificateLayout;
+use App\Services\Certificates\CertificatePresets;
 use App\Services\Certificates\CertificateVariables;
+use App\Settings\BrandingSettings;
 use App\Support\Branding;
 use BackedEnum;
 use Closure;
@@ -27,6 +29,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\ToggleButtons;
+use Filament\Forms\Components\ViewField;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
@@ -35,6 +38,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
+use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
@@ -155,7 +159,7 @@ class CertificateTemplateResource extends Resource
                 static::millimetres('y_mm', 'Y (mm)', 'height', 90),
                 static::millimetres('width_mm', 'Width (mm)', 'width', 257)->minValue(5),
                 TextInput::make('size_pt')->label('Size (pt)')->numeric()->minValue(4)->maxValue(120)->default(16)->required()->live(debounce: 500),
-                Select::make('font')->options(CertificateFonts::options())->default('serif')->required()->selectablePlaceholder(false)->live()->columnSpan(2),
+                Select::make('font')->options(CertificateFonts::options())->default('instrument')->required()->selectablePlaceholder(false)->live()->columnSpan(2),
                 ColorPicker::make('color')->hex()->default('#111827')->required()->rule('regex:/^#[0-9a-fA-F]{6}$/')->live(debounce: 500)->columnSpan(2),
                 ToggleButtons::make('align')->options(['left' => 'Left', 'center' => 'Centre', 'right' => 'Right'])
                     ->icons(['left' => Heroicon::Bars3BottomLeft, 'center' => Heroicon::Bars3, 'right' => Heroicon::Bars3BottomRight])
@@ -203,17 +207,17 @@ class CertificateTemplateResource extends Resource
      */
     public static function starterFields(): array
     {
-        $field = fn (string $content, float $y, float $size, string $font = 'sans', bool $bold = false, string $color = '#374151', bool $uppercase = false): array => [
+        $field = fn (string $content, float $y, float $size, string $font = 'instrument', bool $bold = false, string $color = '#5b5a57', bool $uppercase = false): array => [
             'content' => $content, 'x_mm' => 20, 'y_mm' => $y, 'width_mm' => 257, 'font' => $font, 'size_pt' => $size,
             'bold' => $bold, 'italic' => false, 'color' => $color, 'align' => 'center', 'uppercase' => $uppercase,
         ];
 
         return [
-            $field('{{ college.name }}', 22, 14, 'sans', true, '#111827'),
-            $field('{{ symposium.full_name }}', 30, 11),
-            $field('Certificate of Participation', 52, 30, 'serif', true, '#111827', true),
-            $field('This is proudly presented to', 72, 11, 'sans', false, '#6b7280', true),
-            $field('{{ participant.name }}', 84, 30, 'serif', true, '#111827'),
+            $field('{{ college.name }}', 22, 14, 'grotesk', true, '#111113'),
+            $field('{{ symposium.full_name }}', 30, 9, 'jetbrains', false, '#5b5a57', true),
+            $field('Certificate of Participation', 50, 32, 'grotesk', true, '#111113'),
+            $field('This is proudly presented to', 72, 9, 'jetbrains', false, '#5b5a57', true),
+            $field('{{ participant.name }}', 82, 30, 'grotesk', true, '#111113'),
             $field('of {{ participant.college }}, for participating in {{ event.name }} held on {{ event.date }}.', 104, 13),
         ];
     }
@@ -330,8 +334,8 @@ class CertificateTemplateResource extends Resource
             ])
             ->emptyStateIcon(Heroicon::OutlinedSwatch)
             ->emptyStateHeading('No certificate templates yet')
-            ->emptyStateDescription('Without a template, certificates use the built-in Classic design. Upload your own design and place the names on it.')
-            ->emptyStateActions([CreateAction::make()->label('New template')]);
+            ->emptyStateDescription('Without a template, certificates use the built-in Classic design. Start from the template gallery, or upload your own design and place the names on it.')
+            ->emptyStateActions([static::galleryAction(), CreateAction::make()->label('Blank template')->color('gray')]);
     }
 
     public static function previewPdfAction(): Action
@@ -379,6 +383,88 @@ class CertificateTemplateResource extends Resource
                 Notification::make()->success()->title('Template duplicated')->send();
                 $livewire->redirect(static::getUrl('edit', ['record' => $copy]));
             });
+    }
+
+    /**
+     * The template gallery: choose a ready-made design and continue in the designer.
+     */
+    public static function galleryAction(): Action
+    {
+        return Action::make('gallery')
+            ->label('Template gallery')
+            ->icon(Heroicon::OutlinedSquares2x2)
+            ->visible(fn (): bool => Gate::allows('create', CertificateTemplate::class))
+            ->modalHeading('Template gallery')
+            ->modalDescription('Pick a design to start from. It becomes your own template: every text, position, colour and the background can be changed afterwards.')
+            ->modalWidth(Width::SevenExtraLarge)
+            ->modalSubmitActionLabel('Use this design')
+            ->schema([
+                Grid::make(['default' => 1, 'md' => 3])->schema([
+                    Select::make('type')->label('Certificate type')->options(CertificateType::class)
+                        ->default(CertificateType::Participation->value)->required()->selectablePlaceholder(false)->live()
+                        ->helperText('Sets the wording; you can edit it later.'),
+                    Toggle::make('brand_colours')->label('Use our brand colours')->default(true)->live()->inline(false)
+                        ->helperText('Recolours each design with the colours from Settings → Branding.'),
+                    Toggle::make('is_default')->label('Make it the default for this type')->inline(false)
+                        ->helperText('Used for every event that has not picked another template.'),
+                ]),
+                ViewField::make('preset')
+                    ->label('Design')
+                    ->view('filament.certificates.gallery')
+                    ->required()
+                    ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
+                        if (! app(CertificatePresets::class)->has($value)) {
+                            $fail('Choose one of the designs.');
+                        }
+                    })
+                    ->validationMessages(['required' => 'Choose a design to continue.'])
+                    ->viewData(fn (Get $get): array => [
+                        'designs' => static::galleryDesigns(static::certificateType($get('type')), (bool) $get('brand_colours')),
+                    ]),
+            ])
+            ->action(function (array $data, mixed $livewire): void {
+                $type = static::certificateType($data['type'] ?? null);
+                $template = app(CertificatePresets::class)->createTemplate($data['preset'], $type, (bool) ($data['brand_colours'] ?? false), [
+                    'is_default' => (bool) ($data['is_default'] ?? false),
+                ]);
+
+                Notification::make()->success()->title('Template created from the gallery')->body('Adjust the text and positions, then save.')->send();
+                $livewire->redirect(static::getUrl('edit', ['record' => $template]));
+            });
+    }
+
+    private static function certificateType(mixed $state): CertificateType
+    {
+        return $state instanceof CertificateType ? $state : (CertificateType::tryFrom((string) $state) ?? CertificateType::Participation);
+    }
+
+    /**
+     * Gallery designs laid out with sample values, ready for the preview cards.
+     *
+     * @return list<array{key: string, name: string, description: string, recolourable: bool, backgroundUrl: string, boxes: list<array<string, mixed>>, qrBox: array{x: float, y: float, size: float}|null}>
+     */
+    public static function galleryDesigns(CertificateType $type, bool $brandColours): array
+    {
+        $presets = app(CertificatePresets::class);
+        $layout = app(CertificateLayout::class);
+        $samples = app(CertificateVariables::class)->samples();
+        $branding = app(BrandingSettings::class);
+        $version = substr(md5($branding->primary_color.$branding->accent_color), 0, 8);
+
+        return collect($presets->all())
+            ->map(fn (array $preset, string $key): array => [
+                'key' => $key,
+                'name' => $preset['name'],
+                'description' => $preset['description'],
+                'recolourable' => $presets->isRecolourable($key),
+                'backgroundUrl' => route('certificates.presets.thumbnail', $brandColours && $presets->isRecolourable($key)
+                    ? ['preset' => $key, 'brand' => 1, 'v' => $version]
+                    : ['preset' => $key]),
+                'boxes' => $layout->boxes($presets->fields($key, $type, $brandColours), $samples),
+                'qrBox' => $layout->qr($presets->qr($key)),
+            ])
+            ->values()
+            ->all();
     }
 
     public static function getPages(): array

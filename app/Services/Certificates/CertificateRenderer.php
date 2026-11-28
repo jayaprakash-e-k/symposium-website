@@ -8,6 +8,7 @@ use App\Models\IssuedCertificate;
 use App\Services\PdfService;
 use App\Services\QrCodeService;
 use App\Settings\SymposiumSettings;
+use App\Support\PdfFonts;
 use Barryvdh\DomPDF\PDF as PdfDocument;
 use Illuminate\Support\Facades\Storage;
 
@@ -64,12 +65,14 @@ class CertificateRenderer
 
         [$width, $height] = $template->pageSize();
         $qr = $this->layout->qr($template->qr, $template->orientation);
+        $boxes = $this->layout->boxes($template->fields ?? [], $values, $template->orientation);
 
         return app(PdfService::class)->renderCertificate('pdf.certificate-template', [
             'pageWidth' => $width,
             'pageHeight' => $height,
             'background' => $this->backgroundDataUri($template->background),
-            'boxes' => $this->layout->boxes($template->fields ?? [], $values, $template->orientation),
+            'boxes' => $boxes,
+            'fontCss' => PdfFonts::pdfCss(CertificateFonts::bundledFamilies($boxes)),
             'qrBox' => $qr,
             'qr' => $qr && $verifyUrl !== '' ? $this->qr->pngDataUri($verifyUrl, 400) : null,
         ], $template->orientation === 'portrait' ? 'portrait' : 'landscape', $title);
