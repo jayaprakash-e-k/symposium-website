@@ -64,7 +64,7 @@ class UserResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->whereDoesntHave('participant')->with('roles');
+        return parent::getEloquentQuery()->whereDoesntHave('participant')->with(['roles', 'participant']);
     }
 
     public static function form(Schema $schema): Schema

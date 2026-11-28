@@ -106,12 +106,15 @@ class CertificateIssuer
         ?Coordinator $coordinator = null,
         ?User $issuer = null,
     ): IssuedCertificate {
+        // The certificate prints the event's department (loaded once per event, not per lazy access).
+        $event?->loadMissing('departmentRecord');
+
         return DB::transaction(function () use ($type, $participant, $event, $result, $coordinator, $issuer): IssuedCertificate {
             $existing = IssuedCertificate::query()
                 ->where('type', $type->value)
                 ->where('event_id', $event?->getKey())
-                ->when($participant, fn (Builder $q) => $q->where('participant_id', $participant->getKey()))
-                ->when($coordinator, fn (Builder $q) => $q->where('coordinator_id', $coordinator->getKey()))
+                ->when($participant, fn (Builder $q, Participant $participant) => $q->where('participant_id', $participant->getKey()))
+                ->when($coordinator, fn (Builder $q, Coordinator $coordinator) => $q->where('coordinator_id', $coordinator->getKey()))
                 ->lockForUpdate()
                 ->first();
 
