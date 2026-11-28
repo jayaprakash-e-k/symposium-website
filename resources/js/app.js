@@ -218,7 +218,36 @@ function bindStickyHeader() {
     window.addEventListener('scroll', update, { passive: true });
 }
 
+// Full-screen image viewer: <button data-lightbox="dialog-id"> opens <dialog id="dialog-id">.
+function bindLightboxes() {
+    document.querySelectorAll('[data-lightbox]').forEach((trigger) => {
+        const dialog = document.getElementById(trigger.dataset.lightbox);
+
+        if (!(dialog instanceof HTMLDialogElement)) {
+            return;
+        }
+
+        trigger.addEventListener('click', () => {
+            dialog.showModal();
+            document.documentElement.classList.add('overflow-hidden');
+        });
+
+        dialog.addEventListener('close', () => {
+            document.documentElement.classList.remove('overflow-hidden');
+            trigger.focus();
+        });
+
+        // Clicking the backdrop (or anything marked data-lightbox-close) closes it.
+        dialog.addEventListener('click', (event) => {
+            if (event.target === dialog || event.target.closest('[data-lightbox-close]')) {
+                dialog.close();
+            }
+        });
+    });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+    bindLightboxes();
     bindReveals();
     bindCounters();
     bindFilters();

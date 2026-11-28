@@ -1,6 +1,9 @@
 @php
     use App\Support\Branding;
-    $heroImage = Branding::url($content->hero_image) ?? Branding::url($symposium->poster);
+    $heroImage = Branding::url($content->hero_image);
+    $posterPath = $symposium->posterPath();
+    $poster = Branding::url($posterPath);
+    $posterPng = $symposium->poster ? null : Branding::url(\App\Services\Poster\PosterGenerator::pngPath($posterPath));
     $name = $content->hero_heading ?: $symposium->name;
     $letters = preg_split('//u', $name, -1, PREG_SPLIT_NO_EMPTY);
 @endphp
@@ -76,10 +79,37 @@
             </a>
         </div>
 
-        @if ($heroImage)
-            <figure class="mt-16 overflow-hidden rounded-[2rem] border border-rule" data-reveal>
-                <img src="{{ $heroImage }}" alt="{{ __(':name poster', ['name' => $symposium->fullName()]) }}" class="max-h-[34rem] w-full object-cover transition duration-[1.6s] hover:scale-[1.03]" fetchpriority="high">
-            </figure>
+        @if ($poster || $heroImage)
+            <div @class(['mt-16 grid gap-4 md:gap-6', 'md:grid-cols-12' => $poster && $heroImage])>
+                @if ($poster)
+                    <figure @class(['group relative overflow-hidden rounded-[2rem] border border-rule bg-paper-2', 'md:col-span-5' => $heroImage, 'mx-auto w-full max-w-xl' => ! $heroImage]) data-reveal>
+                        <button type="button" data-lightbox="poster-viewer" class="block w-full cursor-zoom-in focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand" aria-label="{{ __('Open the :name poster full screen', ['name' => $symposium->fullName()]) }}">
+                            <img src="{{ $poster }}" alt="{{ __(':name poster', ['name' => $symposium->fullName()]) }}" width="1080" height="1350" class="aspect-[4/5] w-full object-cover transition duration-[1.6s] group-hover:scale-[1.03]" fetchpriority="high">
+                            <span class="absolute top-4 right-4 inline-flex items-center gap-2 rounded-full bg-ink px-4 py-2 font-mono text-[11px] tracking-[0.2em] text-paper uppercase opacity-90 transition group-hover:opacity-100">
+                                <svg viewBox="0 0 20 20" fill="currentColor" class="h-3.5 w-3.5" aria-hidden="true"><path d="M3 3h5v2H6.41l3.3 3.29-1.42 1.42L5 6.41V8H3V3Zm9 0h5v5h-2V6.41l-3.29 3.3-1.42-1.42L13.59 5H12V3ZM8.29 10.29l1.42 1.42L6.41 15H8v2H3v-5h2v1.59l3.29-3.3Zm3.42 0L15 13.59V12h2v5h-5v-2h1.59l-3.3-3.29 1.42-1.42Z"/></svg>
+                                {{ __('View poster') }}
+                            </span>
+                        </button>
+                    </figure>
+                @endif
+                @if ($heroImage)
+                    <figure @class(['overflow-hidden rounded-[2rem] border border-rule', 'md:col-span-7' => $poster]) data-reveal>
+                        <img src="{{ $heroImage }}" alt="" @class(['w-full object-cover transition duration-[1.6s] hover:scale-[1.03]', 'h-full max-h-[34rem] md:max-h-none' => $poster, 'max-h-[34rem]' => ! $poster]) @if (! $poster) fetchpriority="high" @endif>
+                    </figure>
+                @endif
+            </div>
+
+            @if ($poster)
+                <dialog id="poster-viewer" class="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none bg-transparent p-0 backdrop:bg-black/90 backdrop:backdrop-blur-sm" aria-label="{{ __(':name poster', ['name' => $symposium->fullName()]) }}">
+                    <div class="flex h-full w-full flex-col items-center justify-center gap-4 p-4 sm:p-8">
+                        <img src="{{ $poster }}" alt="{{ __(':name poster', ['name' => $symposium->fullName()]) }}" class="max-h-[calc(100dvh-6rem)] w-auto max-w-full rounded-xl shadow-2xl" loading="lazy">
+                        <div class="flex flex-wrap items-center justify-center gap-3">
+                            <a href="{{ $posterPng ?? $poster }}" download class="btn-line border-white/30 text-white hover:bg-white hover:text-black">{{ __('Download') }}</a>
+                            <button type="button" data-lightbox-close class="btn-line border-white/30 text-white hover:bg-white hover:text-black" autofocus>{{ __('Close') }} <span aria-hidden="true" class="font-mono text-xs opacity-60">Esc</span></button>
+                        </div>
+                    </div>
+                </dialog>
+            @endif
         @endif
     </div>
 </section>

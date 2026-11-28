@@ -16,6 +16,7 @@ use App\Http\Controllers\Participant\ProfileController;
 use App\Http\Controllers\Participant\RegistrationController;
 use App\Http\Controllers\Participant\TeamMemberController;
 use App\Http\Controllers\RazorpayWebhookController;
+use App\Http\Controllers\PosterController;
 use App\Http\Controllers\SeoController;
 use App\Http\Controllers\TeamController;
 use App\Http\Controllers\VerifyEmailController;
@@ -28,6 +29,7 @@ Route::middleware('site.ready')->group(function (): void {
     Route::get('/events/{event}', [EventController::class, 'show'])->name('events.show');
     Route::get('/gallery', GalleryController::class)->name('gallery');
     Route::get('/team', TeamController::class)->name('team');
+    Route::get('/poster', PosterController::class)->name('poster');
     Route::get('/contact', [ContactController::class, 'create'])->name('contact');
     Route::post('/contact', [ContactController::class, 'store'])->middleware('throttle:contact')->name('contact.store');
 

@@ -2,21 +2,26 @@
 
 namespace App\Providers;
 
+use App\Jobs\GeneratePosterJob;
+use App\Models\Event as SymposiumEvent;
 use App\Models\User;
 use App\Policies\RolePolicy;
 use App\Services\Payments\PaymentGateway;
 use App\Services\Payments\RazorpayGateway;
+use App\Services\Poster\PosterGenerator;
 use App\View\Composers\AuthLayoutComposer;
 use App\View\Composers\SiteComposer;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Spatie\LaravelSettings\Events\SettingsSaved;
 use Spatie\Permission\Models\Role;
 
 class AppServiceProvider extends ServiceProvider
@@ -57,6 +62,26 @@ class AppServiceProvider extends ServiceProvider
         // Only the app's own views: Filament/Livewire layouts use a \$content variable of their own.
         View::composer(['components.*', 'partials.*', 'auth.*', 'home', 'home.*', 'events.*', 'gallery', 'team', 'contact', 'participant.*', 'departments.*', 'onspot.*', 'coming-soon', 'mail.*', 'pdf.*'], SiteComposer::class);
         View::composer('components.layouts.auth', AuthLayoutComposer::class);
+
+        $this->refreshPosterOnContentChanges();
+    }
+
+    /**
+     * Regenerate the poster when anything it shows changes (no-op without a browser).
+     */
+    private function refreshPosterOnContentChanges(): void
+    {
+        Event::listen(SettingsSaved::class, function (SettingsSaved $event): void {
+            if (! PosterGenerator::$saving && in_array($event->settings::group(), ['branding', 'symposium', 'schedule', 'registration', 'content', 'contact', 'regional'], true)) {
+                GeneratePosterJob::request();
+            }
+        });
+
+        foreach (['saved', 'deleted'] as $modelEvent) {
+            SymposiumEvent::{$modelEvent}(function (): void {
+                GeneratePosterJob::request();
+            });
+        }
     }
 
     private function configureRateLimiting(): void

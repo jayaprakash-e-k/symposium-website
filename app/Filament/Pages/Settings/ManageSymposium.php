@@ -2,16 +2,20 @@
 
 namespace App\Filament\Pages\Settings;
 
+use App\Services\Poster\PosterGenerator;
 use App\Settings\SymposiumSettings;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Throwable;
 
 class ManageSymposium extends AdminSettingsPage
 {
@@ -29,6 +33,30 @@ class ManageSymposium extends AdminSettingsPage
 
     protected array $dateFields = ['starts_at', 'ends_at'];
 
+    /**
+     * @return array<Action>
+     */
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('viewPoster')->label('View poster')->icon(Heroicon::OutlinedPhoto)->color('gray')
+                ->url(fn (): string => route('poster'), shouldOpenInNewTab: true),
+            Action::make('generatePoster')->label('Regenerate poster')->icon(Heroicon::OutlinedArrowPath)
+                ->visible(fn (): bool => app(PosterGenerator::class)->browser() !== null)
+                ->requiresConfirmation()
+                ->modalDescription('Renders the poster from the current settings and events and shows it on the landing page. An uploaded poster still takes precedence.')
+                ->action(function (PosterGenerator $generator): void {
+                    try {
+                        $generator->generate(force: true);
+                        Notification::make()->success()->title('Poster regenerated')->send();
+                    } catch (Throwable $e) {
+                        report($e);
+                        Notification::make()->danger()->title('Could not generate the poster')->body('Check the server log, and POSTER_BROWSER in .env.')->send();
+                    }
+                }),
+        ];
+    }
+
     public function form(Schema $schema): Schema
     {
         return $schema->components([
@@ -43,7 +71,8 @@ class ManageSymposium extends AdminSettingsPage
                 TextInput::make('participant_code_digits')->label('Participant ID digits')->required()
                     ->numeric()->integer()->minValue(3)->maxValue(8)
                     ->helperText('Zero-padded length of the number: 4 → ESEC0001.'),
-                ManageBranding::logoUpload('poster', 'Poster')->maxSize(4096),
+                ManageBranding::logoUpload('poster', 'Poster')->maxSize(4096)
+                    ->helperText('Optional. Leave empty to use the poster generated from these settings (portrait 4:5 works best).'),
                 Toggle::make('multi_department')->label('Multi-department symposium')->inline(false)
                     ->helperText('Several departments run their own events under this website. Enables Symposium → Departments, department pages and Department Admins.'),
                 Textarea::make('description')->rows(4)->maxLength(5000)->columnSpanFull(),

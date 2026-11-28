@@ -43,7 +43,7 @@ class Seo
 
     public function image(?string $override = null): ?string
     {
-        foreach ([$override, $this->content->og_image, $this->symposium->poster, $this->content->hero_image, $this->branding->symposium_logo, $this->branding->college_logo] as $path) {
+        foreach ([$override, $this->content->og_image, $this->symposium->posterPath(), $this->content->hero_image, $this->branding->symposium_logo, $this->branding->college_logo] as $path) {
             if ($url = Branding::url($path)) {
                 return url($url);
             }

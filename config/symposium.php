@@ -30,6 +30,12 @@ return [
     'require_two_factor_roles' => array_values(array_filter(array_map('trim', explode(',', (string) env('REQUIRE_TWO_FACTOR_ROLES', 'super-admin,admin'))))),
 
     /*
+     * Chromium / Chrome binary used to render the generated poster (php artisan poster:generate).
+     * Leave empty to auto-detect chromium, google-chrome or chrome-headless-shell on the PATH.
+     */
+    'poster_browser' => env('POSTER_BROWSER'),
+
+    /*
      * Installed version (from the VERSION file at the project root).
      */
     'version' => trim((string) @file_get_contents(base_path('VERSION'))) ?: 'dev',
