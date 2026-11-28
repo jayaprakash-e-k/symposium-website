@@ -7,6 +7,7 @@ use App\Enums\PaymentPurpose;
 use App\Enums\PaymentStatus;
 use App\Filament\Resources\Payments\Pages\ListPayments;
 use App\Models\Payment;
+use App\Models\User;
 use App\Services\PdfService;
 use App\Support\Money;
 use BackedEnum;
@@ -34,7 +35,13 @@ class PaymentResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->with(['participant.user', 'recorder']);
+        /** @var User|null $user */
+        $user = auth()->user();
+
+        return parent::getEloquentQuery()
+            ->with(['participant.user', 'recorder'])
+            ->when($user === null, fn (Builder $q) => $q->whereRaw('1 = 0'))
+            ->when($user !== null, fn (Builder $q) => $q->scopes(['managedBy' => [$user]]));
     }
 
     public static function table(Table $table): Table

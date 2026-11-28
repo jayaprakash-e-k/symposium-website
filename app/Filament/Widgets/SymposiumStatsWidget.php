@@ -62,7 +62,7 @@ class SymposiumStatsWidget extends StatsOverviewWidget
         ];
 
         if ($user->can('dashboard.view_revenue')) {
-            $paid = Payment::query()->where('status', PaymentStatus::Paid);
+            $paid = Payment::query()->where('status', PaymentStatus::Paid)->managedBy($user);
             $revenueTrend = $this->dailySums(clone $paid);
 
             $stats[] = Stat::make('Fees collected', Money::format((int) (clone $paid)->sum('amount')))

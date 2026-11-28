@@ -57,6 +57,33 @@ class Payment extends Model
     }
 
     /**
+     * Payments a staff member may see. Staff limited to some events (coordinators, department admins)
+     * see event fees of those events and registration fees of participants registered for them.
+     */
+    #[Scope]
+    protected function managedBy(Builder $query, User $user): void
+    {
+        $ids = $user->managedEventIds();
+
+        if ($ids === null) {
+            return;
+        }
+
+        $eventIds = $ids->all();
+
+        $query->where(fn (Builder $q) => $q
+            ->whereHasMorph('payable', [EventRegistration::class], fn (Builder $registration) => $registration->whereIn('event_id', $eventIds))
+            ->orWhereHasMorph('payable', [Participant::class], fn (Builder $participant) => $participant
+                ->whereHas('memberships', fn (Builder $member) => $member->whereIn('event_id', $eventIds))));
+    }
+
+    public function isManagedBy(User $user): bool
+    {
+        return $user->managedEventIds() === null
+            || static::query()->whereKey($this->getKey())->managedBy($user)->exists();
+    }
+
+    /**
      * Online checkouts still unpaid after EXPIRE_AFTER_HOURS.
      */
     #[Scope]

@@ -14,7 +14,11 @@ class PaymentPolicy
 
     public function view(User $user, Payment $payment): bool
     {
-        return $user->can('payments.view') || $user->participant?->getKey() === $payment->participant_id;
+        if ($user->participant?->getKey() === $payment->participant_id) {
+            return true;
+        }
+
+        return $user->can('payments.view') && $payment->isManagedBy($user);
     }
 
     /**

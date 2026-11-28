@@ -39,6 +39,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -143,13 +144,17 @@ class ParticipantResource extends Resource
                 ])->placeholder('Not registered for any event.'),
             ]),
             Section::make('Payments')->schema([
-                RepeatableEntry::make('payments')->hiddenLabel()->columns(5)->schema([
-                    TextEntry::make('purpose')->badge(),
-                    TextEntry::make('amount')->formatStateUsing(fn (int $state): string => Money::format($state)),
-                    TextEntry::make('method')->badge(),
-                    TextEntry::make('status')->badge(),
-                    TextEntry::make('paid_at')->dateTime('d M Y, h:i A')->placeholder('—'),
-                ])->placeholder('No payments.'),
+                RepeatableEntry::make('payments')->hiddenLabel()->columns(5)
+                    ->state(fn (Participant $record): Collection => auth()->user() instanceof User
+                        ? $record->payments()->managedBy(auth()->user())->latest()->get()
+                        : new Collection)
+                    ->schema([
+                        TextEntry::make('purpose')->badge(),
+                        TextEntry::make('amount')->formatStateUsing(fn (int $state): string => Money::format($state)),
+                        TextEntry::make('method')->badge(),
+                        TextEntry::make('status')->badge(),
+                        TextEntry::make('paid_at')->dateTime('d M Y, h:i A')->placeholder('—'),
+                    ])->placeholder('No payments.'),
             ])->visible(fn (): bool => Gate::allows('viewAny', Payment::class)),
         ]);
     }
