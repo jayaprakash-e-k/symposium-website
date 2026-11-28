@@ -1,0 +1,208 @@
+@import '../../../../vendor/filament/filament/resources/css/theme.css';
+
+@source '../../../../app/Filament/**/*';
+@source '../../../../resources/views/filament/**/*';
+
+/*
+ * "Clean minimal" admin theme (Linear / Vercel style).
+ * Neutral zinc surfaces, 1px hairline borders, no heavy shadows, compact navigation.
+ * The primary colour comes from Settings → Branding via the panel provider.
+ */
+
+@layer components {
+    /* ---------- Canvas ---------- */
+    .fi-body {
+        @apply bg-zinc-50 antialiased dark:bg-zinc-950;
+        font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    }
+
+    .fi-main {
+        @apply px-4 md:px-6 lg:px-8;
+    }
+
+    /* ---------- Topbar ---------- */
+    .fi-topbar {
+        & > nav,
+        & {
+            @apply bg-white/80 shadow-none ring-0 backdrop-blur supports-[backdrop-filter]:bg-white/70 dark:bg-zinc-950/80;
+        }
+
+        @apply border-b border-zinc-200/80 dark:border-white/10;
+    }
+
+    /* ---------- Sidebar ---------- */
+    .fi-sidebar {
+        @apply lg:border-e lg:border-zinc-200/80 lg:bg-white dark:lg:border-white/10 dark:lg:bg-zinc-950;
+    }
+
+    .fi-sidebar-header {
+        @apply shadow-none ring-0 lg:border-b lg:border-zinc-200/80 dark:lg:border-white/10;
+    }
+
+    .fi-sidebar-nav {
+        @apply gap-y-5 px-3 py-4;
+    }
+
+    .fi-sidebar-group-label {
+        @apply text-[11px] font-semibold tracking-wider text-zinc-400 uppercase dark:text-zinc-500;
+    }
+
+    .fi-sidebar-item-btn {
+        @apply rounded-md px-2.5 py-1.5;
+
+        & .fi-sidebar-item-label {
+            @apply text-sm font-medium text-zinc-600 dark:text-zinc-400;
+        }
+
+        & > svg,
+        & .fi-icon {
+            @apply size-[18px] text-zinc-400 dark:text-zinc-500;
+        }
+    }
+
+    .fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
+        @apply bg-zinc-100 dark:bg-white/[0.06];
+
+        & .fi-sidebar-item-label {
+            @apply text-zinc-950 dark:text-white;
+        }
+
+        & > svg,
+        & .fi-icon {
+            @apply text-primary-600 dark:text-primary-400;
+        }
+    }
+
+    /* ---------- Page header ---------- */
+    .fi-header-heading {
+        @apply text-2xl font-semibold tracking-tight text-zinc-950 sm:text-[1.65rem] dark:text-white;
+    }
+
+    .fi-header-subheading {
+        @apply mt-1 max-w-3xl text-sm text-zinc-500 dark:text-zinc-400;
+    }
+
+    /* ---------- Surfaces: sections, tables, widgets, modals ---------- */
+    .fi-section:not(.fi-section-not-contained),
+    .fi-ta-ctn,
+    .fi-wi-stats-overview-stat,
+    .fi-wi-chart > .fi-section,
+    .fi-dropdown-panel,
+    .fi-modal-window {
+        @apply rounded-xl shadow-none ring-1 ring-zinc-200/80 dark:ring-white/10;
+    }
+
+    .fi-section-header {
+        @apply px-5 py-4;
+    }
+
+    .fi-section-header-heading {
+        @apply text-[15px] font-semibold tracking-tight;
+    }
+
+    .fi-section-header-description {
+        @apply text-[13px] text-zinc-500 dark:text-zinc-400;
+    }
+
+    .fi-modal-window {
+        @apply shadow-2xl shadow-zinc-950/10;
+    }
+
+    /* ---------- Tables ---------- */
+    .fi-ta-header-cell {
+        @apply bg-zinc-50/80 py-2.5 text-xs font-medium tracking-wide text-zinc-500 dark:bg-white/[0.02] dark:text-zinc-400;
+    }
+
+    .fi-ta-row {
+        @apply transition-colors hover:bg-zinc-50/70 dark:hover:bg-white/[0.02];
+    }
+
+    /* Compact rows: Filament pads both the cell and the column content. */
+    .fi-ta-cell {
+        @apply py-0 text-sm;
+    }
+
+    .fi-ta-cell:has(.fi-ta-actions),
+    .fi-ta-cell:has(.fi-ta-record-checkbox),
+    .fi-ta-selection-cell {
+        @apply py-2;
+    }
+
+    .fi-ta-text:not(.fi-inline),
+    .fi-ta-icon:not(.fi-inline) {
+        @apply py-2.5;
+    }
+
+    .fi-ta-empty-state-icon-bg {
+        @apply bg-zinc-100 dark:bg-white/5;
+    }
+
+    .fi-ta-empty-state-heading {
+        @apply text-base font-semibold tracking-tight;
+    }
+
+    /* ---------- Stats ---------- */
+    .fi-wi-stats-overview-stat {
+        @apply bg-white p-5 dark:bg-zinc-900;
+    }
+
+    .fi-wi-stats-overview-stat-label {
+        @apply text-[13px] font-medium text-zinc-500 dark:text-zinc-400;
+    }
+
+    .fi-wi-stats-overview-stat-value {
+        @apply text-[1.75rem] font-semibold tracking-tight tabular-nums;
+    }
+
+    /* ---------- Controls ---------- */
+    .fi-btn {
+        @apply rounded-lg font-medium shadow-none;
+    }
+
+    .fi-input-wrp {
+        @apply rounded-lg shadow-none;
+    }
+
+    .fi-badge {
+        @apply rounded-md font-medium;
+    }
+
+    .fi-fo-field-label {
+        @apply text-[13px];
+    }
+
+    .fi-tabs {
+        @apply rounded-lg shadow-none ring-1 ring-zinc-200/80 dark:ring-white/10;
+    }
+}
+
+/* ---------- Custom scrollbar (matches the public site) ---------- */
+html {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklab, var(--primary-500) 45%, transparent) transparent;
+}
+
+::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    border-radius: 999px;
+    background-clip: padding-box;
+    background-color: color-mix(in oklab, var(--color-zinc-400, #a1a1aa) 70%, transparent);
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background-color: var(--primary-500);
+}
+
+.dark ::-webkit-scrollbar-thumb {
+    background-color: color-mix(in oklab, var(--color-zinc-600, #52525b) 80%, transparent);
+}

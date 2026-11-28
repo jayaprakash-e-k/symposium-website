@@ -1,0 +1,74 @@
+<?php
+
+namespace App\Filament\Resources\Users\Pages;
+
+use App\Exceptions\DomainRuleException;
+use App\Filament\Resources\Users\UserResource;
+use App\Filament\Support\StaffRoles;
+use App\Models\User;
+use Filament\Actions\DeleteAction;
+use Filament\Notifications\Notification;
+use Filament\Resources\Pages\EditRecord;
+use Filament\Support\Exceptions\Halt;
+use Illuminate\Support\Facades\Gate;
+
+class EditUser extends EditRecord
+{
+    protected static string $resource = UserResource::class;
+
+    /** @var list<string> */
+    protected array $pendingRoles = [];
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            UserResource::sendResetLinkAction(),
+            DeleteAction::make()
+                ->visible(fn (User $record): bool => Gate::allows('delete', $record) && ! app(StaffRoles::class)->isLastActiveSuperAdmin($record)),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    protected function mutateFormDataBeforeFill(array $data): array
+    {
+        /** @var User $record */
+        $record = $this->getRecord();
+        $data['roles'] = $record->roles->pluck('name')->all();
+
+        return $data;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    protected function mutateFormDataBeforeSave(array $data): array
+    {
+        /** @var User $record */
+        $record = $this->getRecord();
+        $this->pendingRoles = array_values((array) ($this->form->getRawState()['roles'] ?? []));
+
+        // Never let anyone lock themselves (or the last super admin) out.
+        if (($record->is(auth()->user()) || app(StaffRoles::class)->isLastActiveSuperAdmin($record))) {
+            $data['is_active'] = true;
+        }
+
+        $data['email'] = mb_strtolower((string) $data['email']);
+
+        return $data;
+    }
+
+    protected function afterSave(): void
+    {
+        try {
+            app(StaffRoles::class)->assign($this->getRecord(), $this->pendingRoles, auth()->user());
+        } catch (DomainRuleException $e) {
+            Notification::make()->danger()->title($e->getMessage())->send();
+
+            throw (new Halt)->rollBackDatabaseTransaction();
+        }
+    }
+}
