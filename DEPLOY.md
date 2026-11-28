@@ -27,14 +27,29 @@ Log in at `/admin`, open **Settings**, and fill in Branding, Symposium, Schedule
 
 ### Two-factor authentication
 
-Staff in the roles listed in `REQUIRE_TWO_FACTOR_ROLES` (default `super-admin,admin`) must set up an
-authenticator app on their next visit to the admin panel; other staff can turn it on from their
-profile (`/admin/profile`). Keep the recovery codes safe. If a user loses both their phone and their
-recovery codes, a super-admin can reset it from the server:
+Staff can protect their account with an authenticator app (with one-time recovery codes) and/or a
+code sent by e-mail, from their profile (`/admin/profile`). Staff in the roles chosen under
+**Settings → Security** (default: Super Admin and Administrator) must set one up on their next visit
+to the admin panel.
+
+If `REQUIRE_TWO_FACTOR_ROLES` is present in `.env` it overrides that setting (comma-separated role
+names; an empty value means nobody is forced). Leave it out to manage the list from the admin panel.
+
+If someone loses their phone and recovery codes, a user with the "Reset two-factor" permission opens
+**Users & access → Staff**, picks the person and chooses **Reset two-factor**. The person is e-mailed
+a security notice and must set two-factor up again. From the server, as a last resort:
 
 ```bash
-php artisan tinker --execute 'App\Models\User::where("email", "user@college.edu")->update(["app_authentication_secret" => null, "app_authentication_recovery_codes" => null]);'
+php artisan tinker --execute 'App\Models\User::where("email", "user@college.edu")->update(["app_authentication_secret" => null, "app_authentication_recovery_codes" => null, "has_email_authentication" => false]);'
 ```
+
+### Audit log
+
+**Users & access → Audit log** records changes to events, registrations, participants, payments,
+papers, results, staff, roles and settings, plus sign-ins, failed sign-ins and two-factor changes
+(with IP address). Passwords, secrets and tokens are never stored. Entries older than the retention
+set in **Settings → Security** are deleted by the scheduler (`activitylog:clean`, daily), so the cron
+entry below must be in place.
 
 ### Database user
 
@@ -78,6 +93,20 @@ Set `SESSION_SECURE_COOKIE=true` in production.
 Cron (both): `* * * * * cd /path/to/app && php artisan schedule:run >> /dev/null 2>&1`
 
 Local development uses Mailpit: `MAIL_MAILER=smtp`, `MAIL_HOST=127.0.0.1`, `MAIL_PORT=1025`, UI at http://localhost:8025.
+
+## Poster (optional)
+
+The landing page shows a poster generated from Settings (name, dates, venue, highlights, events,
+fees, contacts and a registration QR code) when the server has Chromium or Chrome, e.g.
+`sudo apt install chromium` (or set `POSTER_BROWSER=/path/to/chrome`). It is regenerated
+automatically when settings or events change, and on demand with:
+
+```bash
+php artisan poster:generate --force
+```
+
+The live version is always at `/poster`. Without a browser (most shared hosting), upload a poster in
+**Settings → Symposium**; an uploaded poster always takes precedence over the generated one.
 
 ## Online payments (optional)
 

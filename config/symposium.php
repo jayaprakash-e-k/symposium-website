@@ -23,11 +23,13 @@ return [
     'update_repository' => env('UPDATE_REPOSITORY'),
 
     /*
-     * Roles whose members must use two-factor authentication (authenticator app) for the
-     * admin panel. They are sent to the set-up screen on their next panel visit.
-     * Comma-separated in .env; an empty value turns enforcement off.
+     * Override for "Roles that must use two-factor authentication" (Settings → Security).
+     * Unset (the default) = use the setting. When REQUIRE_TWO_FACTOR_ROLES is present in .env it
+     * wins: a comma-separated list of role names, or an empty value to turn enforcement off.
      */
-    'require_two_factor_roles' => array_values(array_filter(array_map('trim', explode(',', (string) env('REQUIRE_TWO_FACTOR_ROLES', 'super-admin,admin'))))),
+    'require_two_factor_roles' => env('REQUIRE_TWO_FACTOR_ROLES') === null
+        ? null
+        : array_values(array_filter(array_map('trim', explode(',', (string) env('REQUIRE_TWO_FACTOR_ROLES'))))),
 
     /*
      * Chromium / Chrome binary used to render the generated poster (php artisan poster:generate).

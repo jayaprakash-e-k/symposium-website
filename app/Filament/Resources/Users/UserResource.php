@@ -7,8 +7,12 @@ use App\Filament\Resources\Users\Pages\CreateUser;
 use App\Filament\Resources\Users\Pages\EditUser;
 use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Filament\Support\StaffRoles;
+use App\Http\Controllers\Auth\TwoFactorChallengeController;
+use App\Mail\TwoFactorResetMail;
 use App\Models\User;
+use App\Support\AuditLogger;
 use BackedEnum;
+use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\CreateAction;
@@ -29,7 +33,9 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Password;
 use UnitEnum;
 
@@ -120,6 +126,12 @@ class UserResource extends Resource
                     ->color(fn (string $state): string => config("permissions.roles.{$state}.color", 'gray')),
                 TextColumn::make('phone')->toggleable(),
                 IconColumn::make('is_active')->label('Active')->boolean(),
+                IconColumn::make('two_factor')->label('2FA')->boolean()
+                    ->state(fn (User $record): bool => $record->hasTwoFactorEnabled())
+                    ->tooltip(fn (User $record): string => collect([
+                        $record->hasAppTwoFactor() ? 'Authenticator app' : null,
+                        $record->hasEmailAuthentication() ? 'E-mail codes' : null,
+                    ])->filter()->implode(' + ') ?: 'Not set up'),
                 TextColumn::make('last_login_at')->label('Last sign-in')->since()->sortable()->placeholder('Never'),
                 TextColumn::make('created_at')->label('Added')->date('d M Y')->sortable()->toggleable(isToggledHiddenByDefault: true),
             ])
@@ -133,6 +145,7 @@ class UserResource extends Resource
                 ActionGroup::make([
                     EditAction::make(),
                     static::sendResetLinkAction(),
+                    static::resetTwoFactorAction(),
                     DeleteAction::make()
                         ->modalDescription('The account is removed permanently. Coordinator profiles linked to it are removed too.')
                         ->visible(fn (User $record): bool => Gate::allows('delete', $record)
@@ -164,6 +177,52 @@ class UserResource extends Resource
                     ? Notification::make()->success()->title('Reset link sent')->send()
                     : Notification::make()->warning()->title('Please wait a minute before sending another link.')->send();
             });
+    }
+
+    /**
+     * Remove every two-factor method from someone who lost access to them. They are e-mailed a
+     * security notice, signed out everywhere, and must set two-factor up again.
+     */
+    public static function resetTwoFactorAction(): Action
+    {
+        return Action::make('resetTwoFactor')
+            ->label('Reset two-factor')
+            ->icon(Heroicon::OutlinedShieldExclamation)
+            ->color('danger')
+            ->requiresConfirmation()
+            ->modalHeading(fn (User $record): string => 'Reset two-factor for '.$record->name.'?')
+            ->modalDescription('Their authenticator app, recovery codes and e-mail codes are removed and they are signed out everywhere. They will be asked to set two-factor up again. Only do this after confirming who is asking.')
+            ->modalSubmitActionLabel('Reset two-factor')
+            ->visible(fn (User $record): bool => static::canResetTwoFactor($record))
+            ->action(function (User $record): void {
+                abort_unless(static::canResetTwoFactor($record), 403);
+
+                $record->resetTwoFactor();
+                $record->oneTimeCodes()->where('purpose', TwoFactorChallengeController::EMAIL_CODE_PURPOSE)->delete();
+
+                if (config('session.driver') === 'database') {
+                    DB::table((string) config('session.table', 'sessions'))->where('user_id', $record->getKey())->delete();
+                }
+
+                AuditLogger::log(AuditLogger::LOG_SECURITY, 'two_factor_reset', 'Two-factor reset by an administrator', $record, [
+                    'label' => $record->email,
+                ]);
+
+                Mail::to($record->email, $record->name)->send(new TwoFactorResetMail($record, (string) auth()->user()?->name, CarbonImmutable::now()));
+
+                Notification::make()->success()->title('Two-factor reset')->body($record->name.' has been e-mailed a security notice.')->send();
+            });
+    }
+
+    public static function canResetTwoFactor(User $record): bool
+    {
+        $user = auth()->user();
+
+        return $user instanceof User
+            && $user->can('users.reset_two_factor')
+            && ! $record->is($user)
+            && ! $record->isParticipant()
+            && $record->hasTwoFactorEnabled();
     }
 
     public static function getPages(): array

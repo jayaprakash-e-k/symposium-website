@@ -83,6 +83,9 @@ class FortifyServiceProvider extends ServiceProvider
             Route::post('/two-factor-challenge', [TwoFactorChallengeController::class, 'store'])
                 ->middleware('throttle:two-factor')
                 ->name('two-factor.login.store');
+            Route::post('/two-factor-challenge/email', [TwoFactorChallengeController::class, 'sendEmail'])
+                ->middleware('throttle:two-factor')
+                ->name('two-factor.login.email');
         });
 
         RateLimiter::for('two-factor', fn (Request $request): Limit => Limit::perMinute(10)->by('two-factor|'.$request->ip()));

@@ -149,6 +149,41 @@ class TemplateRegistry
                 canDisable: false,
             ),
             new TemplateDefinition(
+                key: 'auth.two_factor_code',
+                name: 'Two-factor sign-in code',
+                description: 'Sent to staff who use e-mail codes for two-factor authentication, when they sign in or turn it on.',
+                group: 'Accounts',
+                subject: 'Your sign-in code',
+                body: '<h1>Your sign-in code</h1>'
+                    .'<p>Hi {{ recipient.name }},</p>'
+                    .'<p>Use the code below to finish signing in to the {{ symposium.full_name }} admin panel.</p>'
+                    .'<p>{{ code_box }}</p>'
+                    .'<p>Never share this code with anyone. If you did not try to sign in, change your password straight away.</p>',
+                variables: $common + [
+                    'code' => ['label' => 'Sign-in code', 'sample' => '042917'],
+                    'expires_minutes' => ['label' => 'Minutes until the code expires', 'sample' => '10'],
+                    'code_box' => ['label' => 'Code highlight box', 'sample' => '042917', 'type' => TemplateDefinition::TYPE_HTML],
+                ],
+                canDisable: false,
+            ),
+            new TemplateDefinition(
+                key: 'security.two_factor_reset',
+                name: 'Two-factor reset notice',
+                description: 'Sent when an administrator removes a staff member\'s two-factor methods.',
+                group: 'Accounts',
+                subject: 'Two-factor authentication was reset on your account',
+                body: '<h1>Two-factor authentication was reset</h1>'
+                    .'<p>Hi {{ recipient.name }},</p>'
+                    .'<p>{{ reset_by }} removed the two-factor authentication methods from your {{ symposium.full_name }} account on {{ reset_at }}.</p>'
+                    .'<p>Set two-factor authentication up again from your profile the next time you sign in.</p>'
+                    .'<p>If you did not ask for this, contact the organising team immediately.</p>',
+                variables: $common + [
+                    'reset_by' => ['label' => 'Who reset it', 'sample' => 'Dr. A. Rao'],
+                    'reset_at' => ['label' => 'When', 'sample' => 'Mon, 01 Dec 2026 · 10:30 AM'],
+                ],
+                canDisable: false,
+            ),
+            new TemplateDefinition(
                 key: 'staff.coordinator_invitation',
                 name: 'Coordinator invitation',
                 description: 'Sent when staff are added. Contains a set-password link (never a password).',

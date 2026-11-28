@@ -10,7 +10,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Admin-panel route middleware: staff whose role requires two-factor authentication
- * (config('symposium.require_two_factor_roles')) are sent to the set-up screen until it is on.
+ * (Settings → Security, or the REQUIRE_TWO_FACTOR_ROLES override) are sent to the set-up screen
+ * until an authenticator app or e-mail codes are on.
  * Everyone else passes; 2FA stays optional for them.
  */
 class EnsureTwoFactorForRequiredRoles

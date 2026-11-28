@@ -9,11 +9,13 @@ use App\Filament\Pages\Auth\RedirectToLogin;
 use App\Filament\Pages\Dashboard;
 use App\Http\Middleware\EnsureSetupComplete;
 use App\Http\Middleware\EnsureTwoFactorForRequiredRoles;
+use App\Notifications\TwoFactorCodeNotification;
 use App\Settings\BrandingSettings;
 use App\Settings\SymposiumSettings;
 use App\Support\Branding;
 use Filament\Auth\Http\Responses\Contracts\LogoutResponse as LogoutResponseContract;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
+use Filament\Auth\MultiFactor\Email\EmailAuthentication;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
@@ -63,12 +65,13 @@ class AdminPanelProvider extends PanelProvider
             // Single sign-in for every role lives at /login (Fortify); /admin/login just forwards there.
             ->login(RedirectToLogin::class)
             ->profile(EditProfile::class, isSimple: false)
-            // Two-factor authentication (authenticator app + recovery codes). The sign-in challenge runs
-            // in the shared /login flow (TwoFactorChallengeController); this registers the management UI
-            // on the profile page and the "set up required" screen. "Required" applies the middleware
-            // below to every page, which enforces it only for roles in symposium.require_two_factor_roles.
+            // Two-factor authentication (authenticator app + recovery codes, and/or e-mailed codes). The
+            // sign-in challenge runs in the shared /login flow (TwoFactorChallengeController); this registers
+            // the management UI on the profile page and the "set up required" screen. "Required" applies the
+            // middleware below to every page, which enforces it only for the roles in Settings → Security.
             ->multiFactorAuthentication([
                 AppAuthentication::make()->recoverable(),
+                EmailAuthentication::make()->codeNotification(TwoFactorCodeNotification::class)->codeExpiryMinutes(10),
             ], isRequired: true)
             ->multiFactorAuthenticationRequiredMiddlewareName(EnsureTwoFactorForRequiredRoles::class)
             ->brandName(fn (): string => $this->brandName())

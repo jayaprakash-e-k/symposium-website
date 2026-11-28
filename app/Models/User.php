@@ -3,11 +3,14 @@
 namespace App\Models;
 
 use App\Notifications\ResetPasswordNotification;
+use App\Settings\SecuritySettings;
 use Database\Factories\UserFactory;
 use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthentication;
 use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthenticationRecovery;
 use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthentication;
 use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthenticationRecovery;
+use Filament\Auth\MultiFactor\Email\Concerns\InteractsWithEmailAuthentication;
+use Filament\Auth\MultiFactor\Email\Contracts\HasEmailAuthentication;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Models\Contracts\HasName;
 use Filament\Panel;
@@ -22,7 +25,7 @@ use Illuminate\Support\Str;
 use SensitiveParameter;
 use Spatie\Permission\Traits\HasRoles;
 
-class User extends Authenticatable implements FilamentUser, HasAppAuthentication, HasAppAuthenticationRecovery, HasName
+class User extends Authenticatable implements FilamentUser, HasAppAuthentication, HasAppAuthenticationRecovery, HasEmailAuthentication, HasName
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, HasRoles, Notifiable;
@@ -30,6 +33,11 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     // Staff two-factor authentication: the secret and the hashed recovery codes are encrypted at rest.
     use InteractsWithAppAuthentication, InteractsWithAppAuthenticationRecovery {
         InteractsWithAppAuthentication::saveAppAuthenticationSecret as private storeAppAuthenticationSecret;
+    }
+
+    // Optional second method: a one-time code e-mailed at sign-in.
+    use InteractsWithEmailAuthentication {
+        InteractsWithEmailAuthentication::toggleEmailAuthentication as private storeEmailAuthentication;
     }
 
     /**
@@ -50,6 +58,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         'is_active' => true,
         'app_authentication_secret' => null,
         'app_authentication_recovery_codes' => null,
+        'has_email_authentication' => false,
     ];
 
     /**
@@ -107,17 +116,46 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         $this->storeAppAuthenticationSecret($secret);
     }
 
-    public function hasTwoFactorEnabled(): bool
+    /**
+     * Turning e-mail codes on or off also rotates the "remember me" token.
+     */
+    public function toggleEmailAuthentication(bool $condition): void
+    {
+        $this->setRememberToken(Str::random(60));
+
+        $this->storeEmailAuthentication($condition);
+    }
+
+    public function hasAppTwoFactor(): bool
     {
         return filled($this->getAppAuthenticationSecret());
     }
 
+    public function hasTwoFactorEnabled(): bool
+    {
+        return $this->hasAppTwoFactor() || $this->hasEmailAuthentication();
+    }
+
     /**
-     * Staff in one of the roles listed in config('symposium.require_two_factor_roles') must use 2FA.
+     * Remove every two-factor method (used when someone loses access to them).
+     */
+    public function resetTwoFactor(): void
+    {
+        $this->forceFill([
+            'app_authentication_secret' => null,
+            'app_authentication_recovery_codes' => null,
+            'has_email_authentication' => false,
+        ]);
+        $this->setRememberToken(Str::random(60));
+        $this->saveQuietly();
+    }
+
+    /**
+     * Staff in the roles chosen under Settings → Security (or the REQUIRE_TWO_FACTOR_ROLES override) must use 2FA.
      */
     public function mustUseTwoFactor(): bool
     {
-        $roles = (array) config('symposium.require_two_factor_roles', []);
+        $roles = SecuritySettings::twoFactorRequiredRoles();
 
         return $roles !== [] && $this->isStaff() && $this->hasAnyRole($roles);
     }

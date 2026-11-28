@@ -23,6 +23,7 @@ class EditUser extends EditRecord
     {
         return [
             UserResource::sendResetLinkAction(),
+            UserResource::resetTwoFactorAction(),
             DeleteAction::make()
                 ->visible(fn (User $record): bool => Gate::allows('delete', $record) && ! app(StaffRoles::class)->isLastActiveSuperAdmin($record)),
         ];
