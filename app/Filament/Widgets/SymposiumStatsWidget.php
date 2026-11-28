@@ -78,7 +78,7 @@ class SymposiumStatsWidget extends StatsOverviewWidget
     /**
      * Rows created per day for the last 14 days.
      *
-     * @return list<int>
+     * @return list<float>
      */
     private function dailyCounts(Builder $query): array
     {
@@ -93,7 +93,7 @@ class SymposiumStatsWidget extends StatsOverviewWidget
     }
 
     /**
-     * @return list<int>
+     * @return list<float>
      */
     private function dailySums(Builder $query): array
     {
@@ -108,18 +108,18 @@ class SymposiumStatsWidget extends StatsOverviewWidget
     }
 
     /**
-     * @param  array<string, int|string>  $values
-     * @return list<int>
+     * @param  array<string, int|string>  $values  aggregates as returned by the database
+     * @return list<float>
      */
     private function series(CarbonImmutable $from, array $values): array
     {
         return collect(range(0, 13))
-            ->map(fn (int $offset): int => (int) ($values[$from->addDays($offset)->toDateString()] ?? 0))
+            ->map(fn (int $offset): float => (float) ($values[$from->addDays($offset)->toDateString()] ?? 0))
             ->all();
     }
 
     /**
-     * @param  list<int>  $series
+     * @param  list<float>  $series
      */
     private function trendText(array $series, string $verb): string
     {

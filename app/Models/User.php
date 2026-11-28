@@ -82,11 +82,17 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         ];
     }
 
+    /**
+     * @return HasOne<Participant, $this>
+     */
     public function participant(): HasOne
     {
         return $this->hasOne(Participant::class);
     }
 
+    /**
+     * @return HasOne<Coordinator, $this>
+     */
     public function coordinator(): HasOne
     {
         return $this->hasOne(Coordinator::class);
@@ -94,12 +100,17 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
 
     /**
      * Departments this staff member administers (multi-department mode).
+     *
+     * @return BelongsToMany<Department, $this>
      */
     public function departments(): BelongsToMany
     {
         return $this->belongsToMany(Department::class)->withTimestamps();
     }
 
+    /**
+     * @return HasMany<OneTimeCode, $this>
+     */
     public function oneTimeCodes(): HasMany
     {
         return $this->hasMany(OneTimeCode::class);

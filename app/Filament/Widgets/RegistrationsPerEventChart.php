@@ -14,7 +14,7 @@ class RegistrationsPerEventChart extends ChartWidget
 
     protected ?string $description = 'Individuals and teams registered for each event.';
 
-    protected int|string|array $columnSpan = ['default' => 'full', 'lg' => 2];
+    protected int|string|array $columnSpan = ['default' => 1, 'lg' => 2];
 
     protected ?string $maxHeight = '300px';
 

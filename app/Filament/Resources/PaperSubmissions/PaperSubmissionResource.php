@@ -206,7 +206,7 @@ class PaperSubmissionResource extends Resource
                 $count = 0;
 
                 foreach ($records as $record) {
-                    if (Gate::allows('review', $record)) {
+                    if ($record instanceof PaperSubmission && Gate::allows('review', $record)) {
                         static::applyReview($record, $status, (bool) ($data['notify'] ?? false));
                         $count++;
                     }

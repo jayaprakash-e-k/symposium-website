@@ -69,7 +69,7 @@ class RecipientsRelationManager extends RelationManager
                 ]),
             ])
             ->headerActions([
-                BroadcastResource::retryFailedAction(fn (): Broadcast => $this->getOwnerRecord()->refresh()),
+                BroadcastResource::retryFailedAction(fn (): Model => $this->getOwnerRecord()->refresh()),
             ])
             ->emptyStateHeading('No deliveries logged')
             ->emptyStateDescription('Recipients appear here as the announcement is sent.');

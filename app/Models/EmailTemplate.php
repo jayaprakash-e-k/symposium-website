@@ -20,6 +20,9 @@ class EmailTemplate extends Model
         return ['is_system' => 'boolean', 'is_active' => 'boolean'];
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function editor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'updated_by');

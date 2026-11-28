@@ -39,7 +39,7 @@ abstract class Report
 
     /**
      * @param  list<string>  $columns
-     * @param  iterable<list<string|int|float|null>>  $rows
+     * @param  iterable<array<array-key, string|int|float|null>>  $rows  each row's values in column order (keys are dropped)
      * @return array{title: string, columns: list<string>, rows: list<list<string|int|float|null>>, empty: string}
      */
     protected function table(string $title, array $columns, iterable $rows, ?string $empty = null): array
@@ -48,8 +48,8 @@ abstract class Report
     }
 
     /**
-     * @param  list<string>  $labels
-     * @param  array<string, list<int|float>>  $series  label => values
+     * @param  array<array-key, string>  $labels  in display order (keys are dropped)
+     * @param  array<string, array<array-key, int|float>>  $series  label => values in label order (keys are dropped)
      * @return array{title: string, type: string, labels: list<string>, series: list<array{label: string, values: list<int|float>}>, money: bool}
      */
     protected function chart(string $title, string $type, array $labels, array $series, bool $money = false): array

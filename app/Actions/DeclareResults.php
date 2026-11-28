@@ -5,7 +5,6 @@ namespace App\Actions;
 use App\Exceptions\DomainRuleException;
 use App\Mail\WinnerMail;
 use App\Models\Event;
-use App\Models\EventResult;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
@@ -53,7 +52,6 @@ class DeclareResults
         $results = $event->results()->with('registration.members.participant.user')->get();
 
         foreach ($results as $result) {
-            /** @var EventResult $result */
             foreach ($result->registration->members as $member) {
                 try {
                     Mail::to($member->participant->user)->send(new WinnerMail($result, $member->participant));

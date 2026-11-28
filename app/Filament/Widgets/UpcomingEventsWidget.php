@@ -17,7 +17,7 @@ class UpcomingEventsWidget extends TableWidget
 
     protected static ?string $heading = 'Upcoming events';
 
-    protected int|string|array $columnSpan = ['default' => 'full', 'lg' => 1];
+    protected int|string|array $columnSpan = 1;
 
     public static function canView(): bool
     {

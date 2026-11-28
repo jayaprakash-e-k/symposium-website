@@ -16,6 +16,10 @@ use UnitEnum;
 
 /**
  * Version info, release checks against the open-source repository, and whitelisted maintenance commands.
+ *
+ * @property-read array<string, mixed> $update
+ * @property-read array<int, array{label: string, value: string, warning?: bool}> $environment
+ * @property-read array<string, array{label: string, command: string, arguments: array<string, mixed>, description: string, destructive: bool, icon: string}> $commands
  */
 class System extends Page
 {

@@ -76,7 +76,7 @@ class WelcomeMail extends BrandedMailable
         ]);
 
         foreach ($schedule->milestones as $milestone) {
-            if (filled($milestone['label'] ?? null) && filled($milestone['date'] ?? null)) {
+            if (filled($milestone['label']) && filled($milestone['date'])) {
                 $dates[$milestone['label']] = rescue(fn () => CarbonImmutable::parse($milestone['date'])->format('D, d M Y'), $milestone['date'], false);
             }
         }

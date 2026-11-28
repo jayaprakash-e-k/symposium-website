@@ -43,6 +43,8 @@ use Illuminate\Support\HtmlString;
 /**
  * First-run setup wizard. Until it is completed, staff with `settings.setup` are sent here
  * from every other panel page (see EnsureSetupComplete). It can be re-run at any time.
+ *
+ * @property-read Schema $form
  */
 class Setup extends Page
 {
@@ -208,8 +210,8 @@ class Setup extends Page
                     ->schema([
                         TextInput::make('contact.email')->label('Contact e-mail')->email()->maxLength(150),
                         TextInput::make('contact.phone')->label('Contact phone')->tel()->maxLength(20),
-                        static::people('contact.faculty_coordinators', 'Faculty coordinators'),
-                        static::people('contact.student_coordinators', 'Student coordinators'),
+                        self::people('contact.faculty_coordinators', 'Faculty coordinators'),
+                        self::people('contact.student_coordinators', 'Student coordinators'),
                         Repeater::make('contact.social_links')->label('Social links')->columns(2)->defaultItems(0)->maxItems(10)
                             ->columnSpanFull()->addActionLabel('Add link')
                             ->schema([

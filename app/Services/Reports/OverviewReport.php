@@ -37,16 +37,17 @@ class OverviewReport extends Report
             ->ordered()
             ->get();
 
-        $rows = $events->map(fn (Event $e) => [
+        // teams / participants / confirmed / pending are withCount() aggregates from the query above.
+        $rows = $events->map(fn (Event $e): array => [
             $e->name,
             $e->departmentLabel() ?? '—',
             $e->category->getLabel(),
-            $e->teams,
-            $e->participants,
-            $e->confirmed,
-            $e->pending,
+            $e->getAttribute('teams'),
+            $e->getAttribute('participants'),
+            $e->getAttribute('confirmed'),
+            $e->getAttribute('pending'),
             $e->capacity ?? '—',
-            $e->capacity ? $this->percent($e->teams, $e->capacity) : '—',
+            $e->capacity ? $this->percent($e->getAttribute('teams'), $e->capacity) : '—',
         ]);
 
         $departments = $events->groupBy(fn (Event $e) => $e->departmentLabel() ?? __('Unassigned'))

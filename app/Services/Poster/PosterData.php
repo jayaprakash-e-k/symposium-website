@@ -66,11 +66,11 @@ class PosterData
             'paperDeadline' => ($paper = $this->local($this->schedule->paper_submission_deadline)) ? $paper->format('d M Y') : null,
             'fee' => $this->registration->registration_fee > 0 ? Money::format($this->registration->registration_fee) : __('Free'),
             'highlights' => collect($this->content->highlights)
-                ->filter(fn ($h): bool => filled($h['value'] ?? null) && filled($h['label'] ?? null))
+                ->filter(fn (array $h): bool => filled($h['value']) && filled($h['label']))
                 ->take(3)->values()->all(),
             'events' => $events->take(self::MAX_EVENTS)->map(fn (Event $event): array => [
                 'name' => $event->name,
-                'category' => $event->category?->getLabel(),
+                'category' => $event->category->getLabel(),
                 'time' => ($at = $this->local($event->starts_at)) ? $at->format('d M · g:i A') : null,
                 'team' => $event->is_team ? ($event->min_team_size === $event->max_team_size ? __('Team of :n', ['n' => $event->max_team_size]) : __('Team :a–:b', ['a' => $event->min_team_size, 'b' => $event->max_team_size])) : __('Solo'),
             ])->all(),
@@ -79,7 +79,7 @@ class PosterData
             'registerHost' => preg_replace('#^https?://#', '', rtrim($registerUrl, '/')),
             'qr' => $this->qr->svgDataUri($registerUrl, 360, '#111113'),
             'contacts' => collect([...$this->contact->faculty_coordinators, ...$this->contact->student_coordinators])
-                ->filter(fn ($c): bool => filled($c['name'] ?? null))
+                ->filter(fn (array $c): bool => filled($c['name']))
                 ->take(4)->values()->all(),
             'email' => $this->contact->email,
             'fonts' => $this->fontFaces(),

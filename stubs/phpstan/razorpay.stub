@@ -1,0 +1,31 @@
+<?php
+
+namespace Razorpay\Api;
+
+/**
+ * The SDK returns entities through __get() without declaring them.
+ *
+ * @property-read \Razorpay\Api\Order $order
+ * @property-read \Razorpay\Api\Payment $payment
+ * @property-read \Razorpay\Api\Refund $refund
+ * @property-read \Razorpay\Api\Utility $utility
+ */
+class Api
+{
+}
+
+class Order
+{
+}
+
+class Payment
+{
+}
+
+class Refund
+{
+}
+
+class Utility
+{
+}

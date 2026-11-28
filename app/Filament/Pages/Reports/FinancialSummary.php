@@ -15,7 +15,9 @@ class FinancialSummary extends ReportPage
 
     public static function canAccess(): bool
     {
-        return (bool) auth()->user()?->can('reports.view') && (bool) auth()->user()?->can('reports.financial');
+        $user = auth()->user();
+
+        return $user !== null && $user->can('reports.view') && $user->can('reports.financial');
     }
 
     protected static function report(): string

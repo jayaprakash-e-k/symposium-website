@@ -42,8 +42,8 @@ class ManageContacts extends AdminSettingsPage
                 TextInput::make('phone')->tel()->maxLength(20),
             ]),
             Section::make('Coordinators shown on the website')->columnSpanFull()->schema([
-                static::people('faculty_coordinators'),
-                static::people('student_coordinators'),
+                self::people('faculty_coordinators'),
+                self::people('student_coordinators'),
             ]),
             Section::make('Social links')->columnSpanFull()->schema([
                 Repeater::make('social_links')->hiddenLabel()->columns(2)->defaultItems(0)->maxItems(10)->schema([

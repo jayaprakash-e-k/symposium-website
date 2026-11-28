@@ -15,6 +15,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
+/**
+ * @property-read int $unnotified_count Results not yet e-mailed (only when loaded with withCount('results as unnotified_count')).
+ */
 class Event extends Model
 {
     /** @use HasFactory<EventFactory> */
@@ -113,6 +116,9 @@ class Event extends Model
         $query->orderBy('sort_order')->orderBy('starts_at')->orderBy('id');
     }
 
+    /**
+     * @return BelongsTo<Department, $this>
+     */
     public function departmentRecord(): BelongsTo
     {
         return $this->belongsTo(Department::class, 'department_id');
@@ -123,34 +129,52 @@ class Event extends Model
      */
     public function departmentLabel(): ?string
     {
-        return $this->departmentRecord?->short_name ?? $this->department;
+        return $this->departmentRecord->short_name ?? $this->department;
     }
 
+    /**
+     * @return BelongsToMany<Coordinator, $this>
+     */
     public function coordinators(): BelongsToMany
     {
         return $this->belongsToMany(Coordinator::class)->withTimestamps();
     }
 
+    /**
+     * @return HasMany<EventRegistration, $this>
+     */
     public function registrations(): HasMany
     {
         return $this->hasMany(EventRegistration::class);
     }
 
+    /**
+     * @return HasMany<RegistrationMember, $this>
+     */
     public function members(): HasMany
     {
         return $this->hasMany(RegistrationMember::class);
     }
 
+    /**
+     * @return HasMany<EventResult, $this>
+     */
     public function results(): HasMany
     {
         return $this->hasMany(EventResult::class)->orderBy('position');
     }
 
+    /**
+     * @return HasMany<PaperSubmission, $this>
+     */
     public function paperSubmissions(): HasMany
     {
         return $this->hasMany(PaperSubmission::class);
     }
 
+    /**
+     * @return HasMany<Feedback, $this>
+     */
     public function feedback(): HasMany
     {
         return $this->hasMany(Feedback::class);

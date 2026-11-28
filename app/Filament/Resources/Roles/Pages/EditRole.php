@@ -43,7 +43,7 @@ class EditRole extends EditRecord
 
         $record->forceFill(array_filter([
             // The key of a system role is referenced in config and code, so it never changes.
-            'name' => $record->is_system ? null : ($data['name'] ?? null),
+            'name' => $record->getAttribute('is_system') ? null : ($data['name'] ?? null),
             'description' => $data['description'] ?? null,
         ], fn ($value, string $key): bool => $key === 'description' || $value !== null, ARRAY_FILTER_USE_BOTH))->save();
 

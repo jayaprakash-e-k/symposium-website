@@ -65,7 +65,7 @@ class PermissionRegistry
     /**
      * Permissions grouped for the UI: group key => [meta, permissions => [name => meta]].
      *
-     * @return Collection<string, array{label: string, icon: string, description: string, permissions: array<string, array{group: string, label: string, description: string}>}>
+     * @return Collection<string, array{label: string, icon: string, description: string, permissions: non-empty-array<string, array{group: string, label: string, description: string}>}>
      */
     public function grouped(): Collection
     {

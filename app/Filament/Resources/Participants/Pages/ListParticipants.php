@@ -125,18 +125,23 @@ class ListParticipants extends ListRecords
                     $disk->delete($data['file']);
                 }
 
-                Notification::make()
+                $notification = Notification::make()
                     ->title("Imported {$result['imported']}, skipped {$result['skipped']} existing")
                     ->body(collect($result['errors'])->take(10)->implode("\n") ?: null)
-                    ->color($result['errors'] === [] ? 'success' : 'warning')
-                    ->persistent($result['errors'] !== [])
-                    ->send();
+                    ->color($result['errors'] === [] ? 'success' : 'warning');
+
+                // Keep the notification open only when there are row errors to read.
+                if ($result['errors'] !== []) {
+                    $notification->persistent();
+                }
+
+                $notification->send();
             });
     }
 
     private function exportPdf(): StreamedResponse
     {
-        $participants = $this->getTableQueryForExport()->with('user')->orderBy('id')->get();
+        $participants = $this->getTableQueryForExport()->with('user')->orderBy('id')->get()->whereInstanceOf(Participant::class);
         $title = app(SymposiumSettings::class)->fullName().' – Participants';
         $pdf = app(PdfService::class)->participantList($participants, $title);
 

@@ -28,9 +28,13 @@ use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
 use UnitEnum;
 
+/**
+ * @extends resource<IssuedCertificate>
+ */
 class IssuedCertificateResource extends Resource
 {
     protected static ?string $model = IssuedCertificate::class;
@@ -90,7 +94,7 @@ class IssuedCertificateResource extends Resource
             ->defaultSort('issued_at', 'desc')
             ->columns([
                 TextColumn::make('recipient_name')->label('Recipient')->searchable()->sortable()->weight('medium')
-                    ->description(fn (IssuedCertificate $record): ?string => $record->participant?->code ?? ($record->type === CertificateType::Coordinator ? 'Coordinator' : null)),
+                    ->description(fn (IssuedCertificate $record): ?string => $record->participant->code ?? ($record->type === CertificateType::Coordinator ? 'Coordinator' : null)),
                 TextColumn::make('type')->badge()
                     ->formatStateUsing(fn (IssuedCertificate $record): string => $record->type->getLabel().($record->position ? ' · '.($record->data['position.ordinal'] ?? $record->position) : '')),
                 TextColumn::make('event.name')->label('Event')->placeholder('—')->searchable()->sortable(),
@@ -127,9 +131,9 @@ class IssuedCertificateResource extends Resource
                 ActionGroup::make([
                     Action::make('verify')->label('Verification page')->icon(Heroicon::OutlinedShieldCheck)
                         ->url(fn (IssuedCertificate $record): string => $record->verifyUrl())->openUrlInNewTab(),
-                    static::emailAction(),
-                    static::reissueAction(),
-                    static::revokeAction(),
+                    self::emailAction(),
+                    self::reissueAction(),
+                    self::revokeAction(),
                 ]),
             ])
             ->toolbarActions([
@@ -139,7 +143,7 @@ class IssuedCertificateResource extends Resource
                     ->requiresConfirmation()
                     ->modalDescription('Each recipient receives their certificate PDF by e-mail. Revoked certificates are skipped.')
                     ->action(function (Collection $records, CertificateIssuer $issuer): void {
-                        $sent = $records->filter(fn (IssuedCertificate $record): bool => Gate::allows('update', $record) && $issuer->email($record))->count();
+                        $sent = $records->filter(fn (Model $record): bool => $record instanceof IssuedCertificate && Gate::allows('update', $record) && $issuer->email($record))->count();
 
                         Notification::make()->success()->title(trans_choice(':count certificate e-mailed|:count certificates e-mailed', $sent))->send();
                     }),
@@ -239,7 +243,7 @@ class IssuedCertificateResource extends Resource
                         ->where(fn (Builder $q) => $q->where('participants.code', 'like', '%'.$search.'%')->orWhere('users.name', 'like', '%'.$search.'%'))
                         ->limit(25)
                         ->get(['participants.id', 'participants.code', 'users.name'])
-                        ->mapWithKeys(fn ($p): array => [$p->id => $p->code.' — '.$p->name])
+                        ->mapWithKeys(fn (Participant $p): array => [$p->id => $p->code.' — '.$p->getAttribute('name')])
                         ->all())
                     ->getOptionLabelsUsing(fn (array $values): array => Participant::query()->with('user')->whereKey($values)->get()
                         ->mapWithKeys(fn (Participant $p): array => [$p->id => $p->code.' — '.$p->user->name])->all()),

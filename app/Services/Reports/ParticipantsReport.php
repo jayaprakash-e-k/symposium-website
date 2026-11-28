@@ -48,7 +48,7 @@ class ParticipantsReport extends Report
             $topColleges[__('Other colleges (:n)', ['n' => count($colleges) - self::TOP_COLLEGES])] = $others;
         }
 
-        $rows = fn (array $data): array => collect($data)->map(fn (int $n, $label) => [$label === '' || $label === null ? '—' : (string) $label, $n, $this->percent($n, $total)])->values()->all();
+        $rows = fn (array $data): array => collect($data)->map(fn (int $n, $label) => [$label === '' ? '—' : (string) $label, $n, $this->percent($n, $total)])->values()->all();
 
         $sources = collect($breakdown('source'))->mapWithKeys(fn (int $n, $value) => [ParticipantSource::tryFrom((string) $value)?->getLabel() ?? (string) $value => $n])->all();
 

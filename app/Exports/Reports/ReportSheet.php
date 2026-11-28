@@ -30,7 +30,7 @@ class ReportSheet extends SpreadsheetExport implements FromArray, WithTitle
      */
     public function headings(): array
     {
-        return array_values($this->columns);
+        return $this->columns;
     }
 
     public function title(): string

@@ -13,6 +13,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 
+/**
+ * @method User getRecord()
+ */
 class CreateUser extends CreateRecord
 {
     protected static string $resource = UserResource::class;

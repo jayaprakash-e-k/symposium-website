@@ -96,14 +96,14 @@ class QrCodes extends Page
             'png' => response()->streamDownload(fn () => print ($qr->png($url, 1000, $this->brandColor())), $name.'.png', ['Content-Type' => 'image/png']),
             'svg' => response()->streamDownload(fn () => print ($qr->svg($url, 1000, $this->brandColor())), $name.'.svg', ['Content-Type' => 'image/svg+xml']),
             'poster' => response()->streamDownload(
-                fn () => print (app(PdfService::class)->qrPoster($url, $event?->name ?? 'On-spot registration', $event?->starts_at?->format('D j M, g:i A').($event?->venue ? ' · '.$event->venue : ''))->output()),
+                fn () => print (app(PdfService::class)->qrPoster($url, $event->name ?? 'On-spot registration', $event?->starts_at?->format('D j M, g:i A').($event?->venue ? ' · '.$event->venue : ''))->output()),
                 Str::slug($name).'-poster.pdf',
                 ['Content-Type' => 'application/pdf'],
             ),
         };
     }
 
-    private function brandColor(): ?string
+    private function brandColor(): string
     {
         return app(BrandingSettings::class)->primary_color;
     }

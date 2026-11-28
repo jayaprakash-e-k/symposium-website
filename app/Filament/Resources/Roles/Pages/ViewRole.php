@@ -6,6 +6,7 @@ use App\Filament\Resources\Roles\RoleResource;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Resources\Pages\ViewRecord;
+use Spatie\Permission\Models\Role;
 
 class ViewRole extends ViewRecord
 {
@@ -13,7 +14,9 @@ class ViewRole extends ViewRecord
 
     public function getTitle(): string
     {
-        return RoleResource::label($this->getRecord());
+        $record = $this->getRecord();
+
+        return $record instanceof Role ? RoleResource::label($record) : parent::getTitle();
     }
 
     protected function getHeaderActions(): array

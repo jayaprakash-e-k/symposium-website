@@ -15,7 +15,7 @@ class RecordSettingsChange
     public function handle(SavingSettings $event): void
     {
         $settings = $event->settings;
-        $encrypted = method_exists($settings, 'encrypted') ? $settings::encrypted() : [];
+        $encrypted = $settings::encrypted();
         $original = $event->originalValues?->all() ?? [];
         $old = [];
         $new = [];

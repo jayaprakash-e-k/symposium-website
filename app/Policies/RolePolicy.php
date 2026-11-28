@@ -39,7 +39,7 @@ class RolePolicy
     public function delete(User $user, Role $role): bool
     {
         return $user->can('roles.manage')
-            && ! $role->is_system
+            && ! $role->getAttribute('is_system')
             && ! $this->registry->isSystemRole($role->name)
             && ! $role->users()->exists();
     }

@@ -67,16 +67,25 @@ class Payment extends Model
             ->where('created_at', '<', now()->subHours(self::EXPIRE_AFTER_HOURS));
     }
 
+    /**
+     * @return BelongsTo<Participant, $this>
+     */
     public function participant(): BelongsTo
     {
         return $this->belongsTo(Participant::class);
     }
 
+    /**
+     * @return MorphTo<Model, $this>
+     */
     public function payable(): MorphTo
     {
         return $this->morphTo();
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function recorder(): BelongsTo
     {
         return $this->belongsTo(User::class, 'recorded_by');

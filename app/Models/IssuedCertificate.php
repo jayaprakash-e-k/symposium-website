@@ -78,31 +78,49 @@ class IssuedCertificate extends Model
         $query->whereNull('revoked_at');
     }
 
+    /**
+     * @return BelongsTo<CertificateTemplate, $this>
+     */
     public function template(): BelongsTo
     {
         return $this->belongsTo(CertificateTemplate::class, 'certificate_template_id');
     }
 
+    /**
+     * @return BelongsTo<Participant, $this>
+     */
     public function participant(): BelongsTo
     {
         return $this->belongsTo(Participant::class);
     }
 
+    /**
+     * @return BelongsTo<Coordinator, $this>
+     */
     public function coordinator(): BelongsTo
     {
         return $this->belongsTo(Coordinator::class);
     }
 
+    /**
+     * @return BelongsTo<Event, $this>
+     */
     public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class);
     }
 
+    /**
+     * @return BelongsTo<EventResult, $this>
+     */
     public function result(): BelongsTo
     {
         return $this->belongsTo(EventResult::class, 'event_result_id');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function issuer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'issued_by');

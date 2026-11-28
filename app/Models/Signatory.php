@@ -45,6 +45,9 @@ class Signatory extends Model
         $query->orderBy('sort_order')->orderBy('id');
     }
 
+    /**
+     * @return BelongsTo<Department, $this>
+     */
     public function department(): BelongsTo
     {
         return $this->belongsTo(Department::class);

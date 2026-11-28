@@ -44,6 +44,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\HtmlString;
+use LogicException;
 use UnitEnum;
 
 class BroadcastResource extends Resource
@@ -248,11 +249,19 @@ class BroadcastResource extends Resource
     }
 
     /**
-     * @param  (Closure(): Broadcast)|null  $resolve  how to find the broadcast when the action has no record (table header)
+     * @param  (Closure(): Model)|null  $resolve  how to find the broadcast when the action has no record (table header)
      */
     public static function retryFailedAction(?Closure $resolve = null): Action
     {
-        $broadcast = fn (?Model $record): Broadcast => $resolve !== null ? $resolve() : $record;
+        $broadcast = function (?Model $record) use ($resolve): Broadcast {
+            $model = $resolve !== null ? $resolve() : $record;
+
+            if (! $model instanceof Broadcast) {
+                throw new LogicException('The retry action needs an announcement.');
+            }
+
+            return $model;
+        };
 
         return Action::make('retryFailed')
             ->label('Retry failed')

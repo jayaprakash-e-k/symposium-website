@@ -13,7 +13,7 @@ class CertificateLayout
     public function __construct(private CertificateVariables $variables) {}
 
     /**
-     * @param  array<int, array<string, mixed>>  $fields
+     * @param  array<int|string, mixed>  $fields  stored or live form state; anything that isn't a field array is skipped
      * @param  array<string, string>  $values
      * @return list<array{text: string, x: float, y: float, width: float, size: float, font: string, pdf_font: string, css_font: string, bold: bool, italic: bool, color: string, align: string, uppercase: bool}>
      */

@@ -110,7 +110,7 @@ class EventRegistrationResource extends Resource
                     ->state(fn (EventRegistration $record): string => $record->event->fee === 0 ? 'Free' : Money::format($record->amountDue())),
                 TextEntry::make('outstanding')->label('Outstanding')
                     ->state(fn (EventRegistration $record): string => Money::format(app(PaymentService::class)->outstanding($record)))
-                    ->color(fn (EventRegistration $record): ?string => app(PaymentService::class)->outstanding($record) > 0 ? 'danger' : 'success'),
+                    ->color(fn (EventRegistration $record): string => app(PaymentService::class)->outstanding($record) > 0 ? 'danger' : 'success'),
                 TextEntry::make('result')->label('Result')->badge()->color('warning')->icon(Heroicon::OutlinedTrophy)
                     ->state(fn (EventRegistration $record): ?string => static::result($record)?->positionLabel())
                     ->visible(fn (EventRegistration $record): bool => static::result($record) !== null),
@@ -225,8 +225,8 @@ class EventRegistrationResource extends Resource
             ->emptyStateDescription('Registrations appear when participants sign up for events, or when you register them on-spot.')
             ->toolbarActions([
                 BulkActionGroup::make([
-                    static::attendanceBulkAction('markPresent', 'Mark all members present', Attendance::Present),
-                    static::attendanceBulkAction('markAbsent', 'Mark all members absent', Attendance::Absent),
+                    self::attendanceBulkAction('markPresent', 'Mark all members present', Attendance::Present),
+                    self::attendanceBulkAction('markAbsent', 'Mark all members absent', Attendance::Absent),
                 ]),
             ]);
     }
@@ -238,7 +238,7 @@ class EventRegistrationResource extends Resource
             ->icon($attendance === Attendance::Present ? 'heroicon-o-check' : 'heroicon-o-x-mark')
             ->color($attendance === Attendance::Present ? 'success' : 'danger')
             ->action(function (Collection $records) use ($attendance): void {
-                $allowed = $records->filter(fn (EventRegistration $r): bool => Gate::allows('update', $r));
+                $allowed = $records->filter(fn (Model $r): bool => Gate::allows('update', $r));
 
                 RegistrationMember::query()
                     ->whereIn('event_registration_id', $allowed->modelKeys())

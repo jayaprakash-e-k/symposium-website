@@ -165,7 +165,7 @@ class RoleResource extends Resource
                     ->formatStateUsing(fn (Role $record, int $state): string => static::isSuperAdmin($record) ? 'All' : (string) $state),
                 IconColumn::make('is_system')->label('System')->boolean()
                     ->trueIcon(Heroicon::OutlinedLockClosed)->falseIcon(Heroicon::OutlinedMinus)
-                    ->tooltip(fn (Role $record): ?string => $record->is_system ? 'Built-in role – cannot be deleted' : null),
+                    ->tooltip(fn (Role $record): ?string => $record->getAttribute('is_system') ? 'Built-in role – cannot be deleted' : null),
             ])
             ->recordActions([
                 ActionGroup::make([

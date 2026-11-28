@@ -40,7 +40,7 @@ class ResultsReport extends Report
             return [
                 $result->event->name,
                 $result->positionLabel(),
-                $result->registration->team_name ?: ($members->first()?->user?->name ?? '—'),
+                $result->registration->team_name ?: ($members->first()->user->name ?? '—'),
                 $members->map(fn ($p) => $p->user->name.' ('.$p->code.')')->implode(', '),
                 $members->pluck('college')->unique()->implode(', '),
                 self::POINTS[$result->position] ?? 0,

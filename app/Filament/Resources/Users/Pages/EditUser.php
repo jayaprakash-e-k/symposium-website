@@ -12,6 +12,9 @@ use Filament\Resources\Pages\EditRecord;
 use Filament\Support\Exceptions\Halt;
 use Illuminate\Support\Facades\Gate;
 
+/**
+ * @method User getRecord()
+ */
 class EditUser extends EditRecord
 {
     protected static string $resource = UserResource::class;

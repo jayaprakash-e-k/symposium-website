@@ -78,11 +78,17 @@ class CertificateTemplate extends Model
         $query->where('is_active', true);
     }
 
+    /**
+     * @return BelongsTo<Department, $this>
+     */
     public function department(): BelongsTo
     {
         return $this->belongsTo(Department::class);
     }
 
+    /**
+     * @return HasMany<IssuedCertificate, $this>
+     */
     public function issuedCertificates(): HasMany
     {
         return $this->hasMany(IssuedCertificate::class);

@@ -32,21 +32,33 @@ class EventRegistration extends Model
         ];
     }
 
+    /**
+     * @return BelongsTo<Event, $this>
+     */
     public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class);
     }
 
+    /**
+     * @return BelongsTo<Participant, $this>
+     */
     public function leader(): BelongsTo
     {
         return $this->belongsTo(Participant::class, 'leader_id');
     }
 
+    /**
+     * @return HasMany<RegistrationMember, $this>
+     */
     public function members(): HasMany
     {
         return $this->hasMany(RegistrationMember::class);
     }
 
+    /**
+     * @return BelongsToMany<Participant, $this>
+     */
     public function participants(): BelongsToMany
     {
         return $this->belongsToMany(Participant::class, 'registration_members')
@@ -54,11 +66,17 @@ class EventRegistration extends Model
             ->withTimestamps();
     }
 
+    /**
+     * @return HasOne<PaperSubmission, $this>
+     */
     public function paperSubmission(): HasOne
     {
         return $this->hasOne(PaperSubmission::class);
     }
 
+    /**
+     * @return MorphMany<Payment, $this>
+     */
     public function payments(): MorphMany
     {
         return $this->morphMany(Payment::class, 'payable');

@@ -120,8 +120,8 @@ class CertificateTemplateResource extends Resource
                         ->columns(4)
                         ->schema([
                             Toggle::make('qr.enabled')->label('Print QR code')->default(true)->live()->columnSpanFull(),
-                            static::millimetres('qr.x_mm', 'X (mm)', 'width', 255)->visible(fn (Get $get): bool => (bool) $get('qr.enabled')),
-                            static::millimetres('qr.y_mm', 'Y (mm)', 'height', 168)->visible(fn (Get $get): bool => (bool) $get('qr.enabled')),
+                            self::millimetres('qr.x_mm', 'X (mm)', 'width', 255)->visible(fn (Get $get): bool => (bool) $get('qr.enabled')),
+                            self::millimetres('qr.y_mm', 'Y (mm)', 'height', 168)->visible(fn (Get $get): bool => (bool) $get('qr.enabled')),
                             TextInput::make('qr.size_mm')->label('Size (mm)')->numeric()->minValue(10)->maxValue(80)->default(26)->required()->live(debounce: 500)
                                 ->visible(fn (Get $get): bool => (bool) $get('qr.enabled')),
                         ]),
@@ -172,9 +172,9 @@ class CertificateTemplateResource extends Resource
                     ->placeholder('{{ participant.name }}')
                     ->live(debounce: 500)
                     ->rule(static::knownVariablesRule()),
-                static::millimetres('x_mm', 'X (mm)', 'width', 20),
-                static::millimetres('y_mm', 'Y (mm)', 'height', 90),
-                static::millimetres('width_mm', 'Width (mm)', 'width', 257)->minValue(5),
+                self::millimetres('x_mm', 'X (mm)', 'width', 20),
+                self::millimetres('y_mm', 'Y (mm)', 'height', 90),
+                self::millimetres('width_mm', 'Width (mm)', 'width', 257)->minValue(5),
                 TextInput::make('size_pt')->label('Size (pt)')->numeric()->minValue(4)->maxValue(120)->default(16)->required()->live(debounce: 500),
                 Select::make('font')->options(CertificateFonts::options())->default('instrument')->required()->selectablePlaceholder(false)->live()->columnSpan(2),
                 ColorPicker::make('color')->hex()->default('#111827')->required()->rule('regex:/^#[0-9a-fA-F]{6}$/')->live(debounce: 500)->columnSpan(2),
@@ -202,9 +202,9 @@ class CertificateTemplateResource extends Resource
                         }
                     })
                     ->live(),
-                static::millimetres('x_mm', 'X (mm)', 'width', 30),
-                static::millimetres('y_mm', 'Y (mm)', 'height', 160),
-                static::millimetres('width_mm', 'Width (mm)', 'width', 60)->minValue(10),
+                self::millimetres('x_mm', 'X (mm)', 'width', 30),
+                self::millimetres('y_mm', 'Y (mm)', 'height', 160),
+                self::millimetres('width_mm', 'Width (mm)', 'width', 60)->minValue(10),
                 TextInput::make('height_mm')->label('Image height (mm)')->numeric()->minValue(6)->maxValue(40)->default(16)->required()->live(debounce: 500),
                 TextInput::make('size_pt')->label('Text size (pt)')->numeric()->minValue(5)->maxValue(24)->default(9)->required()->live(debounce: 500),
                 Select::make('font')->options(CertificateFonts::options())->default('instrument')->required()->selectablePlaceholder(false)->live(),
@@ -279,7 +279,7 @@ class CertificateTemplateResource extends Resource
         [$width, $height] = CertificateTemplate::pageSizeFor($orientation);
         $layout = app(CertificateLayout::class);
 
-        [$backgroundUrl, $pending] = static::backgroundPreviewUrl($get('background'));
+        [$backgroundUrl, $pending] = self::backgroundPreviewUrl($get('background'));
 
         return [
             'pageWidth' => $width,
@@ -510,11 +510,11 @@ class CertificateTemplateResource extends Resource
                     })
                     ->validationMessages(['required' => 'Choose a design to continue.'])
                     ->viewData(fn (Get $get): array => [
-                        'designs' => static::galleryDesigns(static::certificateType($get('type')), (bool) $get('brand_colours')),
+                        'designs' => static::galleryDesigns(self::certificateType($get('type')), (bool) $get('brand_colours')),
                     ]),
             ])
             ->action(function (array $data, mixed $livewire): void {
-                $type = static::certificateType($data['type'] ?? null);
+                $type = self::certificateType($data['type'] ?? null);
                 $template = app(CertificatePresets::class)->createTemplate($data['preset'], $type, (bool) ($data['brand_colours'] ?? false), [
                     'is_default' => (bool) ($data['is_default'] ?? false),
                 ]);

@@ -34,16 +34,25 @@ class BroadcastRecipient extends Model
         ];
     }
 
+    /**
+     * @return BelongsTo<Broadcast, $this>
+     */
     public function broadcast(): BelongsTo
     {
         return $this->belongsTo(Broadcast::class);
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /**
+     * @return BelongsTo<Participant, $this>
+     */
     public function participant(): BelongsTo
     {
         return $this->belongsTo(Participant::class);

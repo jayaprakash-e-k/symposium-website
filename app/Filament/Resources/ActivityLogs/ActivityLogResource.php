@@ -156,7 +156,7 @@ class ActivityLogResource extends Resource
                     ->icon(Heroicon::OutlinedEye)
                     ->color('gray')
                     ->modalHeading(fn (Activity $record): string => $record->description)
-                    ->modalDescription(fn (Activity $record): string => $record->created_at?->format('D, d M Y · h:i:s A').' · '.($record->causer?->name ?? 'System / guest'))
+                    ->modalDescription(fn (Activity $record): string => $record->created_at?->format('D, d M Y · h:i:s A').' · '.($record->causer->name ?? 'System / guest'))
                     ->modalContent(fn (Activity $record) => view('filament.audit.details', [
                         'activity' => $record,
                         'changes' => self::changes($record),

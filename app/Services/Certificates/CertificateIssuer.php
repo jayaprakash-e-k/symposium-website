@@ -81,8 +81,8 @@ class CertificateIssuer
             'event_id' => $event?->getKey(),
             'event_result_id' => $result?->getKey(),
             'position' => $result?->position,
-            'recipient_name' => $participant?->user?->name ?? $coordinator?->user?->name ?? '',
-            'recipient_email' => $participant?->user?->email ?? $coordinator?->user?->email,
+            'recipient_name' => $participant->user->name ?? $coordinator->user->name ?? '',
+            'recipient_email' => $participant->user->email ?? $coordinator?->user?->email,
             'data' => $this->snapshot($participant, $event, $result, $coordinator, $issuedAt),
             'signatory_ids' => app(CertificateRenderer::class)->currentSignatoryIds($template),
             'issued_at' => $issuedAt,
@@ -176,7 +176,6 @@ class CertificateIssuer
         $issued = collect();
 
         foreach ($results as $result) {
-            /** @var EventResult $result */
             foreach ($result->registration->members as $member) {
                 $issued->push($this->issue(CertificateType::Winner, participant: $member->participant, event: $event, result: $result, issuer: $issuer));
             }

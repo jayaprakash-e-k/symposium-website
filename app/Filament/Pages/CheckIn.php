@@ -22,6 +22,13 @@ use UnitEnum;
 /**
  * Venue check-in: scan a participant pass (or type the ID), check them in, mark event attendance,
  * collect the fee and register walk-ins for events. Works on phones.
+ *
+ * @property-read ?Participant $participant
+ * @property-read Collection<int, RegistrationMember> $memberships
+ * @property-read Collection<int, Event> $registerableEvents
+ * @property-read int $feeDue
+ * @property-read Collection<int, Participant> $recentCheckIns
+ * @property-read int $checkedInCount
  */
 class CheckIn extends Page
 {
@@ -173,7 +180,7 @@ class CheckIn extends Page
         $participant = $this->participant ?? abort(404);
 
         if ($participant->checked_in_at !== null) {
-            Notification::make()->title($participant->user->name.' was already checked in')->body('At '.$participant->checked_in_at->format('g:i A').' by '.($participant->checkedInBy?->name ?? 'staff').'.')->warning()->send();
+            Notification::make()->title($participant->user->name.' was already checked in')->body('At '.$participant->checked_in_at->format('g:i A').' by '.($participant->checkedInBy->name ?? 'staff').'.')->warning()->send();
 
             return;
         }

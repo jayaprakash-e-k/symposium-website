@@ -4,10 +4,9 @@ namespace App\Support;
 
 use BackedEnum;
 use DateTimeInterface;
-use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
-use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Contracts\Activity;
 use Stringable;
 use Throwable;
 use UnitEnum;
@@ -148,8 +147,6 @@ class AuditLogger
 
     private static function currentUser(): ?Model
     {
-        $user = auth()->user();
-
-        return $user instanceof Authenticatable && $user instanceof Model ? $user : null;
+        return auth()->user();
     }
 }

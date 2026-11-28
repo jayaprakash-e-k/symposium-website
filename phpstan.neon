@@ -1,0 +1,22 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    paths:
+        - app
+        - config
+        - database
+        - routes
+
+    # Start at level 5; raise it once the codebase is clean at the next level.
+    level: 5
+
+    tmpDir: storage/framework/cache/phpstan
+
+    # Models declare `casts(): array` with a generic @return; read the returned array literal so
+    # enum/date/boolean casts are applied to model properties.
+    parseModelCastsMethod: true
+
+    # PHPDoc for third-party classes that rely on magic (see each stub).
+    stubFiles:
+        - stubs/phpstan/razorpay.stub

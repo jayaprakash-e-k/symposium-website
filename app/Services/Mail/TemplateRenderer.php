@@ -221,7 +221,7 @@ class TemplateRenderer
         $root = $dom->getElementById('mail-root');
         $output = '';
 
-        foreach ($root?->childNodes ?? [] as $child) {
+        foreach ($root->childNodes ?? [] as $child) {
             $output .= $dom->saveHTML($child);
         }
 

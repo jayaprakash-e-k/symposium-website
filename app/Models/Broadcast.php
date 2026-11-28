@@ -27,16 +27,25 @@ class Broadcast extends Model
         ];
     }
 
+    /**
+     * @return BelongsTo<EmailTemplate, $this>
+     */
     public function template(): BelongsTo
     {
         return $this->belongsTo(EmailTemplate::class, 'email_template_id');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function author(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    /**
+     * @return HasMany<BroadcastRecipient, $this>
+     */
     public function recipients(): HasMany
     {
         return $this->hasMany(BroadcastRecipient::class);

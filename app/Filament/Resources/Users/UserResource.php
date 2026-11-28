@@ -138,7 +138,7 @@ class UserResource extends Resource
             ->filters([
                 SelectFilter::make('role')->label('Role')
                     ->options(fn (): array => app(StaffRoles::class)->options(auth()->user()))
-                    ->query(fn (Builder $query, array $data): Builder => $query->when($data['value'] ?? null, fn (Builder $q, string $role) => $q->role($role))),
+                    ->query(fn (Builder $query, array $data): Builder => $query->when($data['value'] ?? null, fn (Builder $q, string $role) => $q->whereHas('roles', fn (Builder $r) => $r->where('name', $role)))),
                 TernaryFilter::make('is_active')->label('Active'),
             ])
             ->recordActions([

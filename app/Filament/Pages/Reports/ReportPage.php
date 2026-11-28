@@ -27,6 +27,10 @@ use UnitEnum;
 
 /**
  * Shared shell for every report: filters, scoped data, stats, charts, tables and exports.
+ *
+ * @property-read array{data: array{stats: list<array<string, mixed>>, charts: list<array<string, mixed>>, tables: list<array<string, mixed>>}, generated_at: string, cached: bool} $result
+ * @property-read array<int, string> $eventOptions
+ * @property-read array<int, string> $departmentOptions
  */
 abstract class ReportPage extends Page
 {
@@ -212,7 +216,6 @@ abstract class ReportPage extends Page
                 ->color('gray')
                 ->action(function (): void {
                     $this->refreshReport();
-                    $this->result;
 
                     Notification::make()->success()->title(__('Report refreshed'))->send();
                 }),

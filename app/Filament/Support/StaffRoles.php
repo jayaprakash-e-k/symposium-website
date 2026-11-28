@@ -51,19 +51,22 @@ class StaffRoles
         $roles = array_values(array_unique(array_filter($roles)));
         $allowed = array_keys($this->options($actor));
         $superAdmin = $this->registry->superAdminRole();
+        $targetIsSuperAdmin = $target->isSuperAdmin();
 
         // Keep a super admin role the actor cannot grant (e.g. admin editing a super admin is blocked by policy anyway).
-        if ($target->isSuperAdmin() && ! $actor->isSuperAdmin()) {
+        if ($targetIsSuperAdmin && ! $actor->isSuperAdmin()) {
             $roles[] = $superAdmin;
         }
 
         foreach ($roles as $role) {
-            if (! in_array($role, $allowed, true) && ! ($role === $superAdmin && $target->isSuperAdmin())) {
+            $keepsExistingSuperAdmin = $role === $superAdmin && $targetIsSuperAdmin;
+
+            if (! in_array($role, $allowed, true) && ! $keepsExistingSuperAdmin) {
                 throw new DomainRuleException("You are not allowed to assign the role [{$role}].");
             }
         }
 
-        if ($target->isSuperAdmin() && ! in_array($superAdmin, $roles, true) && $this->activeSuperAdminCount() <= 1) {
+        if ($targetIsSuperAdmin && ! in_array($superAdmin, $roles, true) && $this->activeSuperAdminCount() <= 1) {
             throw new DomainRuleException('At least one active super admin must remain.');
         }
 

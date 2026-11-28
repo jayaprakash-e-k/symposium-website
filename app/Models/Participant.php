@@ -41,21 +41,33 @@ class Participant extends Model
         ];
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /**
+     * @return HasMany<RegistrationMember, $this>
+     */
     public function memberships(): HasMany
     {
         return $this->hasMany(RegistrationMember::class);
     }
 
+    /**
+     * @return HasMany<EventRegistration, $this>
+     */
     public function ledRegistrations(): HasMany
     {
         return $this->hasMany(EventRegistration::class, 'leader_id');
     }
 
+    /**
+     * @return BelongsToMany<Event, $this>
+     */
     public function events(): BelongsToMany
     {
         return $this->belongsToMany(Event::class, 'registration_members')
@@ -63,21 +75,33 @@ class Participant extends Model
             ->withTimestamps();
     }
 
+    /**
+     * @return HasMany<Payment, $this>
+     */
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class);
     }
 
+    /**
+     * @return MorphMany<Payment, $this>
+     */
     public function registrationFeePayments(): MorphMany
     {
         return $this->morphMany(Payment::class, 'payable');
     }
 
+    /**
+     * @return HasMany<Feedback, $this>
+     */
     public function feedback(): HasMany
     {
         return $this->hasMany(Feedback::class);
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function checkedInBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'checked_in_by');

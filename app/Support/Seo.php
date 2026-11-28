@@ -134,7 +134,7 @@ class Seo
      */
     public function faq(array $faqs): ?array
     {
-        $items = collect($faqs)->filter(fn ($f) => filled($f['question'] ?? null) && filled($f['answer'] ?? null));
+        $items = collect($faqs)->filter(fn (array $f): bool => filled($f['question']) && filled($f['answer']));
 
         return $items->isEmpty() ? null : [
             '@context' => 'https://schema.org',

@@ -127,7 +127,7 @@ class CoordinatorResource extends Resource
                 SelectFilter::make('role')->label('Role')
                     ->options(fn (): array => app(StaffRoles::class)->options(auth()->user()))
                     ->query(fn (Builder $query, array $data): Builder => $query->when($data['value'] ?? null,
-                        fn (Builder $q, string $role) => $q->whereHas('user', fn (Builder $u) => $u->role($role)))),
+                        fn (Builder $q, string $role) => $q->whereHas('user.roles', fn (Builder $r) => $r->where('name', $role)))),
                 SelectFilter::make('events')->relationship('events', 'name')->label('Event'),
             ])
             ->recordActions([

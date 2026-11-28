@@ -57,6 +57,9 @@ class Department extends Model
         $query->where('is_active', true)->orderBy('sort_order')->orderBy('name');
     }
 
+    /**
+     * @return HasMany<Event, $this>
+     */
     public function events(): HasMany
     {
         return $this->hasMany(Event::class);
@@ -64,6 +67,8 @@ class Department extends Model
 
     /**
      * Staff (department admins) scoped to this department.
+     *
+     * @return BelongsToMany<User, $this>
      */
     public function users(): BelongsToMany
     {
