@@ -1,0 +1,87 @@
+<?php
+
+use App\Http\Controllers\CheckInLinkController;
+use App\Http\Controllers\ContactController;
+use App\Http\Controllers\DepartmentController;
+use App\Http\Controllers\EventController;
+use App\Http\Controllers\GalleryController;
+use App\Http\Controllers\HomeController;
+use App\Http\Controllers\OnspotRegistrationController;
+use App\Http\Controllers\Participant\DashboardController;
+use App\Http\Controllers\Participant\FeedbackController;
+use App\Http\Controllers\Participant\PaperSubmissionController;
+use App\Http\Controllers\Participant\PassController;
+use App\Http\Controllers\Participant\PaymentController;
+use App\Http\Controllers\Participant\ProfileController;
+use App\Http\Controllers\Participant\RegistrationController;
+use App\Http\Controllers\Participant\TeamMemberController;
+use App\Http\Controllers\RazorpayWebhookController;
+use App\Http\Controllers\SeoController;
+use App\Http\Controllers\TeamController;
+use App\Http\Controllers\VerifyEmailController;
+use Illuminate\Support\Facades\Route;
+
+// Public site (shows a coming-soon page until the setup wizard is completed)
+Route::middleware('site.ready')->group(function (): void {
+    Route::get('/', HomeController::class)->name('home');
+    Route::get('/events', [EventController::class, 'index'])->name('events.index');
+    Route::get('/events/{event}', [EventController::class, 'show'])->name('events.show');
+    Route::get('/gallery', GalleryController::class)->name('gallery');
+    Route::get('/team', TeamController::class)->name('team');
+    Route::get('/contact', [ContactController::class, 'create'])->name('contact');
+    Route::post('/contact', [ContactController::class, 'store'])->middleware('throttle:contact')->name('contact.store');
+
+    Route::get('/departments/{department}', DepartmentController::class)->name('departments.show');
+    Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
+    Route::get('/robots.txt', [SeoController::class, 'robots'])->name('robots');
+
+    // On-spot self-registration (venue QR, optionally for one event: ?event=slug)
+    Route::get('/on-spot', [OnspotRegistrationController::class, 'create'])->name('onspot.create');
+    Route::post('/on-spot', [OnspotRegistrationController::class, 'store'])->middleware('throttle:register')->name('onspot.store');
+});
+
+// Signed link encoded in the participant-pass QR; opens the check-in screen for staff.
+Route::get('/check-in/{participant:code}', CheckInLinkController::class)->middleware(['auth', 'signed'])->name('checkin.link');
+
+// Razorpay server-to-server webhook (CSRF-exempt, signature verified)
+Route::post('/webhooks/razorpay', RazorpayWebhookController::class)->middleware('throttle:webhooks')->name('webhooks.razorpay');
+
+// E-mail verification with a one-time code
+Route::middleware('auth')->group(function (): void {
+    Route::get('/verify-email', [VerifyEmailController::class, 'show'])->name('verification.notice');
+    Route::post('/verify-email', [VerifyEmailController::class, 'verify'])->middleware('throttle:otp-verify')->name('verification.verify');
+    Route::post('/verify-email/resend', [VerifyEmailController::class, 'resend'])->middleware('throttle:otp-resend')->name('verification.resend');
+});
+
+// Profile is reachable before verification so a mistyped e-mail can be corrected.
+Route::get('/profile', [ProfileController::class, 'edit'])->middleware(['auth', 'participant'])->name('profile.edit');
+
+// Participant area
+Route::middleware(['auth', 'participant', 'verified.otp'])->group(function (): void {
+    Route::get('/dashboard', DashboardController::class)->name('dashboard');
+    Route::get('/pass', PassController::class)->name('pass.download');
+
+    Route::middleware('throttle:participant-actions')->group(function (): void {
+        Route::get('/my-events', [RegistrationController::class, 'index'])->name('registrations.index');
+        Route::post('/events/{event}/register', [RegistrationController::class, 'store'])->name('events.register');
+        Route::get('/registrations/{registration}', [RegistrationController::class, 'show'])->name('registrations.show');
+        Route::delete('/registrations/{registration}', [RegistrationController::class, 'destroy'])->name('registrations.destroy');
+        Route::post('/registrations/{registration}/members', [TeamMemberController::class, 'store'])->name('registrations.members.store');
+        Route::delete('/registrations/{registration}/members/{member}', [TeamMemberController::class, 'destroy'])->name('registrations.members.destroy');
+
+        Route::get('/registrations/{registration}/paper', [PaperSubmissionController::class, 'edit'])->name('papers.edit');
+        Route::put('/registrations/{registration}/paper', [PaperSubmissionController::class, 'update'])->name('papers.update');
+        Route::get('/papers/{paper}/download', [PaperSubmissionController::class, 'download'])->name('papers.download');
+
+        Route::get('/feedback', [FeedbackController::class, 'index'])->name('feedback.index');
+        Route::post('/feedback/{event}', [FeedbackController::class, 'store'])->name('feedback.store');
+    });
+
+    Route::middleware('throttle:payments')->group(function (): void {
+        Route::get('/payments', [PaymentController::class, 'index'])->name('payments.index');
+        Route::post('/payments/registration-fee', [PaymentController::class, 'registrationFee'])->name('payments.registration-fee');
+        Route::post('/registrations/{registration}/pay', [PaymentController::class, 'eventFee'])->name('payments.event-fee');
+        Route::get('/payments/{payment}/checkout', [PaymentController::class, 'checkout'])->name('payments.checkout');
+        Route::post('/payments/callback', [PaymentController::class, 'callback'])->name('payments.callback');
+    });
+});

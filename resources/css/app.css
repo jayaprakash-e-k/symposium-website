@@ -1,0 +1,257 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../views/**/*.blade.php';
+
+/*
+ * Brand colours come from Settings > Branding and are injected as CSS variables
+ * in the layout (<style>:root{--brand-primary:...}</style>), so any college's theme applies.
+ */
+@theme {
+    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', 'Noto Color Emoji';
+
+    --font-display: 'Space Grotesk', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    --color-brand: var(--brand-primary, #4f46e5);
+    --color-brand-dark: var(--brand-secondary, #0f172a);
+    --color-accent: var(--brand-accent, #f59e0b);
+
+    /* Editorial palette: warm paper + ink, flipped in dark mode. */
+    --color-paper: var(--site-paper);
+    --color-paper-2: var(--site-paper-2);
+    --color-ink: var(--site-ink);
+    --color-ink-soft: var(--site-ink-soft);
+    --color-rule: var(--site-rule);
+
+    --animate-marquee: marquee 40s linear infinite;
+    --animate-spin-slow: spin 24s linear infinite;
+
+    @keyframes marquee {
+        from { transform: translateX(0); }
+        to { transform: translateX(-50%); }
+    }
+}
+
+:root {
+    --site-paper: #f4f2ec;
+    --site-paper-2: #ebe8df;
+    --site-ink: #111113;
+    --site-ink-soft: #5b5a57;
+    --site-rule: rgb(17 17 19 / 0.12);
+    color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --site-paper: #0d0d0f;
+        --site-paper-2: #16161a;
+        --site-ink: #eceae4;
+        --site-ink-soft: #9d9b95;
+        --site-rule: rgb(236 234 228 / 0.12);
+        color-scheme: dark;
+    }
+}
+
+@layer base {
+    html {
+        @apply scroll-smooth antialiased;
+    }
+
+    body {
+        @apply bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100;
+    }
+
+    [x-cloak] {
+        display: none;
+    }
+}
+
+@utility form-label {
+    @apply mb-1.5 block text-sm font-medium text-ink;
+}
+
+@utility form-control {
+    @apply block w-full rounded-xl border border-rule bg-paper px-3.5 py-2.5 text-sm text-ink transition placeholder:text-ink-soft/60 focus:border-brand focus:ring-2 focus:ring-brand/25 focus:outline-none disabled:opacity-60;
+}
+
+@utility form-error {
+    @apply mt-1 text-sm text-red-600 dark:text-red-400;
+}
+
+@utility btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60;
+}
+
+@utility btn-primary {
+    @apply btn rounded-full bg-ink text-paper hover:bg-brand;
+}
+
+@utility btn-secondary {
+    @apply btn rounded-full border border-ink/20 bg-transparent text-ink hover:border-ink hover:bg-ink hover:text-paper;
+}
+
+@utility btn-danger {
+    @apply btn bg-red-600 text-white hover:bg-red-700;
+}
+
+@utility card {
+    @apply rounded-3xl border border-rule bg-paper p-6 sm:p-8;
+}
+
+@utility badge {
+    @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold;
+}
+
+
+/* ---------------------------------------------------------------------------
+ | Editorial site layer
+ |--------------------------------------------------------------------------- */
+
+@layer base {
+    .site {
+        @apply bg-paper font-sans text-ink selection:bg-accent selection:text-ink;
+    }
+
+    /* Custom scrollbar (site): thin, rounded, brand-tinted thumb. */
+    html {
+        scrollbar-width: thin;
+        scrollbar-color: color-mix(in oklab, var(--brand-primary, #4f46e5) 55%, transparent) transparent;
+    }
+
+    ::-webkit-scrollbar {
+        width: 10px;
+        height: 10px;
+    }
+
+    ::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+        border: 3px solid transparent;
+        border-radius: 999px;
+        background-clip: padding-box;
+        background-color: color-mix(in oklab, var(--brand-primary, #4f46e5) 45%, transparent);
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+        background-color: var(--brand-primary, #4f46e5);
+    }
+
+    ::-webkit-scrollbar-corner {
+        background: transparent;
+    }
+}
+
+@utility font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.035em;
+}
+
+@utility text-outline {
+    -webkit-text-stroke: 1.5px currentColor;
+    color: transparent;
+}
+
+@utility grain {
+    position: relative;
+    isolation: isolate;
+
+    &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        opacity: 0.08;
+        mix-blend-mode: multiply;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+}
+
+@utility eyebrow {
+    @apply font-mono text-[11px] tracking-[0.18em] text-ink-soft uppercase;
+}
+
+@utility link-underline {
+    background-image: linear-gradient(currentColor, currentColor);
+    background-position: 0 100%;
+    background-repeat: no-repeat;
+    background-size: 0% 1px;
+    transition: background-size 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+
+    &:hover,
+    &:focus-visible {
+        background-size: 100% 1px;
+    }
+}
+
+@utility btn-ink {
+    @apply inline-flex items-center gap-3 rounded-full bg-ink px-6 py-3 text-sm font-semibold text-paper transition hover:bg-brand focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-paper focus-visible:outline-none;
+}
+
+@utility btn-line {
+    @apply inline-flex items-center gap-3 rounded-full border border-ink/25 px-6 py-3 text-sm font-semibold transition hover:border-ink hover:bg-ink hover:text-paper focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none;
+}
+
+/* Scroll reveal: elements start hidden only when JS is available (html.js). */
+.js [data-reveal] {
+    opacity: 0;
+    transform: translateY(18px);
+    transition:
+        opacity 0.8s cubic-bezier(0.2, 0.7, 0.2, 1),
+        transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+    transition-delay: calc(var(--reveal-index, 0) * 70ms);
+}
+
+.js [data-reveal].is-visible {
+    opacity: 1;
+    transform: none;
+}
+
+/* Hero letters rise in once. */
+.js [data-split] > span {
+    display: inline-block;
+    transform: translateY(105%);
+    animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+    animation-delay: calc(var(--i, 0) * 35ms + 120ms);
+}
+
+@keyframes tick {
+    from {
+        opacity: 0.35;
+        transform: translateY(-0.18em);
+    }
+}
+
+.countdown-digit.is-ticking {
+    animation: tick 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@keyframes rise {
+    to {
+        transform: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    .js [data-reveal],
+    .js [data-split] > span {
+        opacity: 1 !important;
+        transform: none !important;
+        animation: none !important;
+        transition: none !important;
+    }
+
+    .animate-marquee,
+    .animate-spin-slow {
+        animation: none !important;
+    }
+}

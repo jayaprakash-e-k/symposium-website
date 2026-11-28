@@ -1,0 +1,84 @@
+<?php
+
+namespace App\Providers;
+
+use App\Models\User;
+use App\Policies\RolePolicy;
+use App\Services\Payments\PaymentGateway;
+use App\Services\Payments\RazorpayGateway;
+use App\View\Composers\AuthLayoutComposer;
+use App\View\Composers\SiteComposer;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\View;
+use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
+use Spatie\Permission\Models\Role;
+
+class AppServiceProvider extends ServiceProvider
+{
+    /**
+     * Register any application services.
+     */
+    public function register(): void
+    {
+        $this->app->bind(PaymentGateway::class, RazorpayGateway::class);
+    }
+
+    /**
+     * Bootstrap any application services.
+     */
+    public function boot(): void
+    {
+        Model::preventSilentlyDiscardingAttributes(! $this->app->isProduction());
+        Model::preventAccessingMissingAttributes(! $this->app->isProduction());
+
+        if (str_starts_with((string) config('app.url'), 'https://')) {
+            URL::forceScheme('https');
+        }
+
+        Password::defaults(function (): Password {
+            $rule = Password::min(8)->letters()->numbers();
+
+            return $this->app->isProduction() ? $rule->uncompromised() : $rule;
+        });
+
+        // Super admins hold every permission. Only permission names (which contain a dot) are
+        // granted here, so model policies (e.g. "can't delete an event with registrations") still apply.
+        Gate::before(fn (User $user, string $ability): ?bool => str_contains($ability, '.') && $user->isSuperAdmin() ? true : null);
+        Gate::policy(Role::class, RolePolicy::class);
+
+        $this->configureRateLimiting();
+
+        // Only the app's own views: Filament/Livewire layouts use a \$content variable of their own.
+        View::composer(['components.*', 'partials.*', 'auth.*', 'home', 'home.*', 'events.*', 'gallery', 'team', 'contact', 'participant.*', 'departments.*', 'onspot.*', 'coming-soon', 'mail.*', 'pdf.*'], SiteComposer::class);
+        View::composer('components.layouts.auth', AuthLayoutComposer::class);
+    }
+
+    private function configureRateLimiting(): void
+    {
+        RateLimiter::for('contact', fn (Request $request): array => [
+            Limit::perMinute(3)->by('contact-min|'.$request->ip()),
+            Limit::perHour(10)->by('contact-hour|'.$request->ip()),
+        ]);
+
+        RateLimiter::for('register', fn (Request $request): Limit => Limit::perHour(10)->by('register|'.$request->ip()));
+
+        RateLimiter::for('otp-verify', fn (Request $request): Limit => Limit::perMinute(6)->by('otp|'.($request->user()?->getKey() ?? $request->ip())));
+
+        RateLimiter::for('otp-resend', fn (Request $request): array => [
+            Limit::perMinute(1)->by('otp-resend-min|'.($request->user()?->getKey() ?? $request->ip())),
+            Limit::perHour(6)->by('otp-resend-hour|'.($request->user()?->getKey() ?? $request->ip())),
+        ]);
+
+        RateLimiter::for('payments', fn (Request $request): Limit => Limit::perMinute(10)->by('payments|'.($request->user()?->getKey() ?? $request->ip())));
+
+        RateLimiter::for('webhooks', fn (Request $request): Limit => Limit::perMinute(120)->by('webhooks|'.$request->ip()));
+
+        RateLimiter::for('participant-actions', fn (Request $request): Limit => Limit::perMinute(30)->by('actions|'.($request->user()?->getKey() ?? $request->ip())));
+    }
+}
