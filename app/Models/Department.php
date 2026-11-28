@@ -51,6 +51,9 @@ class Department extends Model
         return 'slug';
     }
 
+    /**
+     * @param  Builder<Department>  $query
+     */
     #[Scope]
     protected function active(Builder $query): void
     {

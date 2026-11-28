@@ -237,7 +237,7 @@ class Setup extends Page
                         TextEntry::make('review_venue')->label('Venue')->state(fn (Get $get): string => $get('symposium.venue') ?: 'Not set'),
                         TextEntry::make('review_departments')->label('Departments')
                             ->state(fn (Get $get): string => $get('symposium.multi_department')
-                                ? (collect($get('departments') ?? [])->pluck('short_name')->filter()->implode(', ') ?: 'None yet')
+                                ? (collect((array) ($get('departments') ?? []))->pluck('short_name')->filter()->implode(', ') ?: 'None yet')
                                 : 'Single department'),
                         TextEntry::make('review_fee')->label('Registration fee')
                             ->state(fn (Get $get): string => ((float) $get('registration.registration_fee')) > 0

@@ -141,7 +141,7 @@ class ManageContent extends AdminSettingsPage
      */
     protected function mutateFormDataBeforeFill(array $data): array
     {
-        $sections = collect($data['sections'] ?? [])->filter(fn ($s) => isset(static::SECTIONS[$s['key'] ?? '']))->unique('key')->values();
+        $sections = collect((array) ($data['sections'] ?? []))->filter(fn ($s) => isset(static::SECTIONS[$s['key'] ?? '']))->unique('key')->values();
 
         foreach (array_keys(static::SECTIONS) as $key) {
             if (! $sections->contains('key', $key)) {
@@ -160,7 +160,7 @@ class ManageContent extends AdminSettingsPage
      */
     protected function mutateFormDataBeforeSave(array $data): array
     {
-        $data['sections'] = collect($data['sections'] ?? [])
+        $data['sections'] = collect((array) ($data['sections'] ?? []))
             ->map(fn (array $s): array => ['key' => (string) $s['key'], 'enabled' => (bool) ($s['enabled'] ?? false)])
             ->filter(fn (array $s): bool => isset(static::SECTIONS[$s['key']]))
             ->values()->all();

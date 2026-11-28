@@ -72,6 +72,9 @@ class CertificateTemplate extends Model
         });
     }
 
+    /**
+     * @param  Builder<CertificateTemplate>  $query
+     */
     #[Scope]
     protected function active(Builder $query): void
     {

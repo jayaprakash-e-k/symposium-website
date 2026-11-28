@@ -97,7 +97,7 @@ class ManageSymposium extends AdminSettingsPage
     protected function mutateFormDataBeforeSave(array $data): array
     {
         $data['participant_code_digits'] = (int) $data['participant_code_digits'];
-        $data['certificate_signatories'] = collect($data['certificate_signatories'] ?? [])
+        $data['certificate_signatories'] = collect((array) ($data['certificate_signatories'] ?? []))
             ->map(fn ($label): string => trim((string) $label))->filter()->take(4)->values()->all();
 
         return parent::mutateFormDataBeforeSave($data);

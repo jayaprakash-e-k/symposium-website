@@ -33,12 +33,18 @@ class Signatory extends Model
         ];
     }
 
+    /**
+     * @param  Builder<Signatory>  $query
+     */
     #[Scope]
     protected function active(Builder $query): void
     {
         $query->where('is_active', true);
     }
 
+    /**
+     * @param  Builder<Signatory>  $query
+     */
     #[Scope]
     protected function ordered(Builder $query): void
     {

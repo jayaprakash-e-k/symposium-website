@@ -13,6 +13,7 @@ use Carbon\CarbonImmutable;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
 class SymposiumStatsWidget extends StatsOverviewWidget
 {
@@ -78,6 +79,9 @@ class SymposiumStatsWidget extends StatsOverviewWidget
     /**
      * Rows created per day for the last 14 days.
      *
+     * @template TModel of Model
+     *
+     * @param  Builder<TModel>  $query
      * @return list<float>
      */
     private function dailyCounts(Builder $query): array
@@ -93,6 +97,9 @@ class SymposiumStatsWidget extends StatsOverviewWidget
     }
 
     /**
+     * @template TModel of Model
+     *
+     * @param  Builder<TModel>  $query
      * @return list<float>
      */
     private function dailySums(Builder $query): array

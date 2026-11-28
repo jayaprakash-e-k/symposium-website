@@ -45,6 +45,8 @@ class Payment extends Model
     /**
      * What the participant sees in their payment history: everything except online checkouts that were
      * opened and closed without paying (recent ones stay visible while the checkout may still complete).
+     *
+     * @param  Builder<Payment>  $query
      */
     #[Scope]
     protected function visibleToParticipant(Builder $query): void
@@ -59,6 +61,8 @@ class Payment extends Model
     /**
      * Payments a staff member may see. Staff limited to some events (coordinators, department admins)
      * see event fees of those events and registration fees of participants registered for them.
+     *
+     * @param  Builder<Payment>  $query
      */
     #[Scope]
     protected function managedBy(Builder $query, User $user): void
@@ -85,6 +89,8 @@ class Payment extends Model
 
     /**
      * Online checkouts still unpaid after EXPIRE_AFTER_HOURS.
+     *
+     * @param  Builder<Payment>  $query
      */
     #[Scope]
     protected function abandoned(Builder $query): void

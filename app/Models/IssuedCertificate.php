@@ -72,6 +72,9 @@ class IssuedCertificate extends Model
         return 'code';
     }
 
+    /**
+     * @param  Builder<IssuedCertificate>  $query
+     */
     #[Scope]
     protected function valid(Builder $query): void
     {

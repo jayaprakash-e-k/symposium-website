@@ -33,7 +33,7 @@ class TrendReport extends Report
         $signups = $this->daily($scope->onParticipants(DB::table('participants')), 'participants.created_at', $from, $until);
         $registrations = $this->daily($scope->onEvents(DB::table('event_registrations'), 'event_registrations.event_id'), 'event_registrations.created_at', $from, $until);
 
-        $days = collect(CarbonPeriod::create($from, '1 day', $until))->map(fn ($d) => $d->toDateString());
+        $days = collect(CarbonPeriod::create($from, '1 day', $until)->toArray())->map(fn ($d) => $d->toDateString());
         $signupSeries = $days->map(fn ($d) => (int) ($signups[$d] ?? 0));
         $registrationSeries = $days->map(fn ($d) => (int) ($registrations[$d] ?? 0));
 

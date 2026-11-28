@@ -104,12 +104,18 @@ class Event extends Model
         return 'slug';
     }
 
+    /**
+     * @param  Builder<Event>  $query
+     */
     #[Scope]
     protected function published(Builder $query): void
     {
         $query->where('is_published', true);
     }
 
+    /**
+     * @param  Builder<Event>  $query
+     */
     #[Scope]
     protected function ordered(Builder $query): void
     {
