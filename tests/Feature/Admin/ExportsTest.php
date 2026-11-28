@@ -13,6 +13,7 @@ use App\Exports\ParticipantsExport;
 use App\Exports\ParticipantsImportTemplate;
 use App\Exports\PaymentsExport;
 use App\Exports\Reports\ReportExport;
+use App\Exports\SpreadsheetExport;
 use App\Filament\Resources\Participants\Pages\ListParticipants;
 use App\Models\EventRegistration;
 use App\Models\Participant;
@@ -21,6 +22,7 @@ use App\Models\User;
 use App\Services\Reports\OverviewReport;
 use App\Services\Reports\ReportExporter;
 use App\Services\Reports\ReportScope;
+use App\Settings\RegionalSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
@@ -31,6 +33,7 @@ use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -234,5 +237,18 @@ class ExportsTest extends TestCase
         Livewire::test(ListParticipants::class)
             ->callAction('import', data: ['file' => UploadedFile::fake()->create('participants.pdf', 10, 'application/pdf')])
             ->assertHasActionErrors(['file']);
+    }
+
+    public function test_money_columns_use_lakh_grouping_for_indian_locales(): void
+    {
+        $format = SpreadsheetExport::moneyFormat();
+
+        $this->assertSame('₹1,23,456.00', NumberFormat::toFormattedString(123456, $format));
+        $this->assertSame('₹1,23,45,678.90', NumberFormat::toFormattedString(12345678.9, $format));
+        $this->assertSame('₹12,345.50', NumberFormat::toFormattedString(12345.5, $format));
+
+        $this->settings(RegionalSettings::class, ['currency' => 'USD', 'locale' => 'en_US']);
+
+        $this->assertSame('$12,345,678.90', NumberFormat::toFormattedString(12345678.9, SpreadsheetExport::moneyFormat()));
     }
 }

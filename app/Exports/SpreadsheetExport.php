@@ -101,6 +101,21 @@ abstract class SpreadsheetExport extends DefaultValueBinder implements ShouldAut
     }
 
     /**
+     * Excel number format for money in the configured currency. Indian locales group in lakhs and
+     * crores (1,23,45,678.00); others use thousands (12,345,678.00).
+     */
+    public static function moneyFormat(): string
+    {
+        $symbol = '"'.str_replace('"', '', Money::symbol()).'"';
+
+        if (! str_ends_with(Money::locale(), '_IN')) {
+            return $symbol.'#,##0.00';
+        }
+
+        return '[>=10000000]'.$symbol.'#\\,##\\,##\\,##0.00;[>=100000]'.$symbol.'#\\,##\\,##0.00;'.$symbol.'#,##0.00';
+    }
+
+    /**
      * @return array<string, string>
      */
     public function columnFormats(): array
@@ -108,7 +123,7 @@ abstract class SpreadsheetExport extends DefaultValueBinder implements ShouldAut
         $formats = [];
 
         foreach ($this->moneyColumns() as $index) {
-            $formats[Coordinate::stringFromColumnIndex($index + 1)] = '"'.str_replace('"', '', Money::symbol()).'"#,##0.00';
+            $formats[Coordinate::stringFromColumnIndex($index + 1)] = self::moneyFormat();
         }
 
         foreach ($this->dateColumns() as $index) {
