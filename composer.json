@@ -22,7 +22,7 @@
         "laravel/tinker": "^3.0",
         "maatwebsite/excel": "^4.0",
         "razorpay/razorpay": "^2.9",
-        "spatie/laravel-activitylog": "^4.12",
+        "spatie/laravel-activitylog": "^5.1",
         "spatie/laravel-honeypot": "^4.7",
         "spatie/laravel-permission": "^8.5",
         "spatie/laravel-settings": "^3.10"
