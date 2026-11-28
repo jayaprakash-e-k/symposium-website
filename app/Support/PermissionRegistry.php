@@ -3,6 +3,8 @@
 namespace App\Support;
 
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 use Spatie\Permission\Models\Permission;
@@ -117,7 +119,7 @@ class PermissionRegistry
         $registrar = app(PermissionRegistrar::class);
         $registrar->forgetCachedPermissions();
 
-        $stats = ['permissions_created' => 0, 'roles_created' => 0, 'roles_reset' => 0, 'permissions_removed' => 0];
+        $stats = ['permissions_created' => 0, 'roles_created' => 0, 'roles_reset' => 0, 'new_defaults_granted' => 0, 'permissions_removed' => 0];
 
         foreach (array_keys($this->permissions()) as $name) {
             $permission = Permission::findOrCreate($name, self::GUARD);
@@ -137,14 +139,58 @@ class PermissionRegistry
             $isNew = ! $role->exists;
             $role->forceFill(['description' => $definition['description'], 'is_system' => true])->save();
 
+            $defaults = $this->expand($definition['permissions']);
+
             if ($isNew || $resetRoles || $name === $this->superAdminRole()) {
-                $role->syncPermissions($this->expand($definition['permissions']));
+                $role->syncPermissions($defaults);
                 $stats[$isNew ? 'roles_created' : 'roles_reset'] += (int) ($isNew || $resetRoles);
+            } else {
+                // Defaults added to the config since this role was last synced (e.g. after an update).
+                $new = array_values(array_diff($defaults, $this->offeredDefaults($name)));
+
+                if ($new !== []) {
+                    $role->givePermissionTo($new);
+                    $stats['new_defaults_granted'] += count($new);
+                }
             }
+
+            $this->markOffered($name, $defaults);
         }
 
         $registrar->forgetCachedPermissions();
 
         return $stats;
+    }
+
+    /**
+     * Default permissions this role has already been given once (see role_default_permissions).
+     *
+     * @return list<string>
+     */
+    private function offeredDefaults(string $role): array
+    {
+        if (! Schema::hasTable('role_default_permissions')) {
+            return [];
+        }
+
+        return DB::table('role_default_permissions')->where('role', $role)->pluck('permission')->all();
+    }
+
+    /**
+     * @param  list<string>  $permissions
+     */
+    private function markOffered(string $role, array $permissions): void
+    {
+        if (! Schema::hasTable('role_default_permissions') || $permissions === []) {
+            return;
+        }
+
+        $now = now();
+
+        foreach (array_chunk($permissions, 200) as $chunk) {
+            DB::table('role_default_permissions')->insertOrIgnore(
+                array_map(fn (string $permission): array => ['role' => $role, 'permission' => $permission, 'offered_at' => $now], $chunk)
+            );
+        }
     }
 }

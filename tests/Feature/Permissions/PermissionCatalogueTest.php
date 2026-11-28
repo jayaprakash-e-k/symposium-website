@@ -77,6 +77,31 @@ class PermissionCatalogueTest extends TestCase
         $this->assertFalse($coordinator->fresh()->hasPermissionTo('payments.view'));
     }
 
+    public function test_sync_grants_newly_added_defaults_once_without_restoring_removed_ones(): void
+    {
+        $registry = app(PermissionRegistry::class);
+        $coordinator = Role::findByName(RoleEnum::Coordinator->value);
+
+        // An admin removed a default permission in the Roles screen: later syncs keep it removed.
+        $coordinator->revokePermissionTo('feedback.view');
+        $registry->sync();
+        $this->assertFalse($coordinator->fresh()->hasPermissionTo('feedback.view'));
+
+        // An update adds a new default permission to the role: the next sync grants it once.
+        config([
+            'permissions.permissions' => [...config('permissions.permissions'), 'reports.new_widget' => ['group' => 'reports', 'label' => 'New widget', 'description' => 'Added in an update.']],
+            'permissions.roles.coordinator.permissions' => [...config('permissions.roles.coordinator.permissions'), 'reports.new_widget'],
+        ]);
+        $stats = $registry->sync();
+
+        $this->assertGreaterThanOrEqual(1, $stats['new_defaults_granted'], 'roles with reports.* receive it too');
+        $this->assertTrue($coordinator->fresh()->hasPermissionTo('reports.new_widget'));
+
+        $coordinator->revokePermissionTo('reports.new_widget');
+        $registry->sync();
+        $this->assertFalse($coordinator->fresh()->hasPermissionTo('reports.new_widget'), 'a granted default is not re-added after removal');
+    }
+
     public function test_super_admin_holds_every_permission_but_model_rules_still_apply(): void
     {
         $super = User::factory()->superAdmin()->create();
