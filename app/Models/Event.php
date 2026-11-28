@@ -133,11 +133,11 @@ class Event extends Model
     }
 
     /**
-     * @return BelongsToMany<Coordinator, $this>
+     * @return BelongsToMany<Coordinator, $this, CoordinatorEvent>
      */
     public function coordinators(): BelongsToMany
     {
-        return $this->belongsToMany(Coordinator::class)->withTimestamps();
+        return $this->belongsToMany(Coordinator::class)->using(CoordinatorEvent::class)->withTimestamps();
     }
 
     /**

@@ -4,12 +4,15 @@ namespace App\Providers;
 
 use App\Listeners\Audit\ModelAuditObserver;
 use App\Listeners\Audit\RecordAccessChange;
+use App\Listeners\Audit\RecordAssignmentChange;
 use App\Listeners\Audit\RecordAuthenticationEvent;
 use App\Listeners\Audit\RecordSettingsChange;
 use App\Listeners\Audit\UserSecurityObserver;
 use App\Models\Broadcast;
 use App\Models\Coordinator;
+use App\Models\CoordinatorEvent;
 use App\Models\Department;
+use App\Models\DepartmentUser;
 use App\Models\EmailTemplate;
 use App\Models\Event;
 use App\Models\EventRegistration;
@@ -87,6 +90,13 @@ class AuditServiceProvider extends ServiceProvider
         }
 
         User::observe(UserSecurityObserver::class);
+
+        // Assignments go through pivot models, so attach, detach and sync (incl. Filament fields) fire these.
+        $assignments = $this->app->make(RecordAssignmentChange::class);
+        CoordinatorEvent::created(fn (CoordinatorEvent $pivot) => $assignments->coordinatorEvent($pivot, assigned: true));
+        CoordinatorEvent::deleted(fn (CoordinatorEvent $pivot) => $assignments->coordinatorEvent($pivot, assigned: false));
+        DepartmentUser::created(fn (DepartmentUser $pivot) => $assignments->departmentUser($pivot, assigned: true));
+        DepartmentUser::deleted(fn (DepartmentUser $pivot) => $assignments->departmentUser($pivot, assigned: false));
 
         Events::listen(SavingSettings::class, RecordSettingsChange::class);
         Events::subscribe(RecordAuthenticationEvent::class);

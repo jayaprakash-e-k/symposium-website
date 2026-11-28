@@ -101,11 +101,11 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     /**
      * Departments this staff member administers (multi-department mode).
      *
-     * @return BelongsToMany<Department, $this>
+     * @return BelongsToMany<Department, $this, DepartmentUser>
      */
     public function departments(): BelongsToMany
     {
-        return $this->belongsToMany(Department::class)->withTimestamps();
+        return $this->belongsToMany(Department::class)->using(DepartmentUser::class)->withTimestamps();
     }
 
     /**

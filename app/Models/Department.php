@@ -68,10 +68,10 @@ class Department extends Model
     /**
      * Staff (department admins) scoped to this department.
      *
-     * @return BelongsToMany<User, $this>
+     * @return BelongsToMany<User, $this, DepartmentUser>
      */
     public function users(): BelongsToMany
     {
-        return $this->belongsToMany(User::class)->withTimestamps();
+        return $this->belongsToMany(User::class)->using(DepartmentUser::class)->withTimestamps();
     }
 }
