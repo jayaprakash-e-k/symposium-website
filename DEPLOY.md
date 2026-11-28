@@ -1,0 +1,108 @@
+# Deploying the Symposium app
+
+One installation serves one college. Everything college-specific (name, logos, colours,
+dates, fees, contacts, content) is configured after install in **Admin → Settings**.
+
+## Requirements
+
+- PHP 8.3+ with `pdo_mysql`, `mbstring`, `intl`, `gd`, `zip`, `fileinfo`, `openssl`
+- MySQL 8 / MariaDB 10.6+
+- Composer 2, Node 20+ (only to build assets; can be done before upload)
+
+## First install
+
+```bash
+composer install --no-dev --optimize-autoloader
+npm ci && npm run build          # or upload a locally built public/build
+cp .env.example .env              # then edit: APP_URL, DB_*, MAIL_*, APP_ENV=production, APP_DEBUG=false
+php artisan key:generate
+php artisan migrate --force
+php artisan db:seed --class=RoleSeeder --force
+php artisan storage:link
+php artisan app:create-admin admin@your-college.edu   # prompts for a strong password
+php artisan optimize
+```
+
+Log in at `/admin`, open **Settings**, and fill in Branding, Symposium, Schedule, Contacts and Registration.
+
+### Database user
+
+Create a dedicated MySQL user with privileges on the app database only (never `root`):
+
+```sql
+CREATE USER 'symposium'@'localhost' IDENTIFIED BY '<strong password>';
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, DROP, REFERENCES ON symposium_website.* TO 'symposium'@'localhost';
+```
+
+## Web server
+
+The document root **must** be the `public/` directory. The project root (`.env`, `storage/`,
+`legacy/`, `database/`) must never be web-accessible.
+
+**nginx**
+
+```nginx
+root /var/www/symposium/public;
+index index.php;
+location / { try_files $uri $uri/ /index.php?$query_string; }
+location ~ \.php$ { include snippets/fastcgi-php.conf; fastcgi_pass unix:/run/php/php8.3-fpm.sock; }
+location ~ /\.(?!well-known) { deny all; }
+```
+
+**Apache / cPanel**: point the domain's document root at `public/` (the bundled
+`public/.htaccess` handles routing). If the host cannot change the document root, use a
+subdomain whose root is `public/`. Do not copy `public/` contents into `public_html` with the
+app beside it.
+
+Serve the site over HTTPS only and set `APP_URL=https://…` (secure cookies and HSTS follow from it).
+Set `SESSION_SECURE_COOKIE=true` in production.
+
+## Mail and queues
+
+| Hosting | `.env` | What else |
+|---|---|---|
+| Shared / cPanel (no workers) | `QUEUE_CONNECTION=sync` | Nothing: mail is sent during the request. |
+| VPS | `QUEUE_CONNECTION=database` (or `redis`) | Run a worker under supervisor: `php artisan queue:work --tries=3 --max-time=3600` |
+
+Cron (both): `* * * * * cd /path/to/app && php artisan schedule:run >> /dev/null 2>&1`
+
+Local development uses Mailpit: `MAIL_MAILER=smtp`, `MAIL_HOST=127.0.0.1`, `MAIL_PORT=1025`, UI at http://localhost:8025.
+
+## Online payments (optional)
+
+The app works without Razorpay (fees are then collected on-spot and recorded by staff).
+To enable online payments:
+
+1. Admin → Settings → Payments: enter the Key ID, Key Secret and Webhook Secret (stored encrypted),
+   switch **Online payments** on, and use **Test connection**.
+2. In the Razorpay dashboard, add a webhook to `https://<your-domain>/webhooks/razorpay` for the
+   events `payment.captured` and `order.paid`, using the same webhook secret.
+3. Set the registration fee (Settings → Registration) and per-event fees (Events).
+
+Keys may alternatively be supplied via `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`.
+
+## Migrating from the old PHP site
+
+```bash
+# point LEGACY_DB_* in .env at the old database, copy the old ppt/ folder somewhere readable
+php artisan legacy:import --dry-run
+php artisan legacy:import --files=/path/to/old/ppt
+```
+
+Participant IDs (e.g. ESEC0001) and existing passwords are preserved. The import is idempotent.
+
+## Updating
+
+```bash
+php artisan down
+git pull && composer install --no-dev --optimize-autoloader && npm ci && npm run build
+php artisan migrate --force && php artisan optimize
+php artisan up
+```
+
+## Checks
+
+```bash
+php artisan test        # full test suite
+composer audit && npm audit
+```
