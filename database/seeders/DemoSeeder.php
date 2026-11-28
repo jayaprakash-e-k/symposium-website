@@ -17,6 +17,7 @@ use App\Enums\RegistrationStatus;
 use App\Enums\Role;
 use App\Enums\TeamGroup;
 use App\Models\Broadcast;
+use App\Models\BroadcastRecipient;
 use App\Models\CertificateTemplate;
 use App\Models\ContactMessage;
 use App\Models\Coordinator;
@@ -31,6 +32,7 @@ use App\Models\IssuedCertificate;
 use App\Models\PaperSubmission;
 use App\Models\Participant;
 use App\Models\Payment;
+use App\Models\RegistrationMember;
 use App\Models\Speaker;
 use App\Models\Sponsor;
 use App\Models\TeamMember;
@@ -422,7 +424,7 @@ class DemoSeeder extends Seeder
                 $registration = new EventRegistration([
                     'event_id' => $event->id,
                     'leader_id' => $leader->id,
-                    'team_name' => $event->is_team ? Str::title(fake()->unique()->words(2, true)) : null,
+                    'team_name' => $event->is_team ? $this->teamName() : null,
                     'status' => $amount > 0 && fake()->boolean(15) ? RegistrationStatus::PendingPayment : RegistrationStatus::Confirmed,
                 ]);
                 $registration->forceFill(['created_at' => $at, 'updated_at' => $at])->save();
@@ -853,17 +855,82 @@ class DemoSeeder extends Seeder
             ['Online quiz prelims tonight at 7 PM', ['type' => 'registered_for_events', 'events' => ['Online Quiz Prelims']], 20, 31],
         ] as [$subject, $audience, $daysAgo, $count]) {
             $at = $this->now->subDays($daysAgo)->setTime(18, 0);
-            Broadcast::query()->forceCreate([
+            $broadcast = Broadcast::query()->forceCreate([
                 'subject' => $subject, 'body' => '<p>Hi {{ participant.name }},</p><p>'.e(fake()->paragraph()).'</p>',
                 'audience' => $audience, 'status' => 'sent', 'recipients_count' => $count, 'sent_count' => $count - ($daysAgo === 30 ? 2 : 0),
                 'failed_count' => $daysAgo === 30 ? 2 : 0, 'created_by' => $admin->id, 'sent_at' => $at, 'created_at' => $at->subHour(), 'updated_at' => $at,
             ]);
+
+            $recipients = $participants->filter(fn (Participant $p) => $p->user->email_verified_at !== null);
+
+            if (isset($audience['events'])) {
+                $eventIds = Event::query()->whereIn('name', $audience['events'])->pluck('id');
+                $recipients = $recipients->filter(fn (Participant $p) => RegistrationMember::query()->where('participant_id', $p->id)->whereIn('event_id', $eventIds)->exists());
+            }
+
+            $this->seedDeliveryLog($broadcast, $recipients->take(max(1, $count)), $daysAgo === 30 ? 2 : 0, $at);
         }
 
         Broadcast::query()->forceCreate([
             'email_template_id' => $template->id, 'subject' => 'Final schedule and reporting time', 'body' => '<p>Hi {{ participant.name }},</p><p>Draft — to be sent two days before the symposium.</p>',
             'audience' => ['type' => 'all_participants'], 'status' => 'draft', 'created_by' => $admin->id,
         ]);
+    }
+
+    /** @var list<string> */
+    private const TEAM_NAMES = [
+        'Byte Benders', 'Null Pointers', 'Circuit Breakers', 'Code Crusaders', 'Quantum Leap', 'Stack Smashers',
+        'Logic Lords', 'Binary Bandits', 'Pixel Pioneers', 'Syntax Squad', 'Bit Masters', 'Data Drifters',
+        'Kernel Krew', 'Neural Ninjas', 'Debug Divas', 'Tech Titans', 'Algo Rhythms', 'Infinite Loop',
+        'Silicon Sparks', 'Team Overclock', 'The Compilers', 'Cloud Nine', 'Root Access', 'Hex Hackers',
+        'Volt Vipers', 'Ohm Sweet Ohm', 'Gradient Descent', 'Ctrl Alt Elite', 'Packet Sniffers', 'Fourier Four',
+        'Mech Mavericks', 'Robo Rangers', 'Signal Seekers', 'Cyber Sentinels', 'Open Source Owls', 'Prime Movers',
+    ];
+
+    private int $teamNameIndex = 0;
+
+    /**
+     * A realistic team name; repeats get a number once the list runs out.
+     */
+    private function teamName(): string
+    {
+        $index = $this->teamNameIndex++;
+        $name = self::TEAM_NAMES[$index % count(self::TEAM_NAMES)];
+        $round = intdiv($index, count(self::TEAM_NAMES));
+
+        return $round === 0 ? $name : $name.' '.($round + 1);
+    }
+
+    /**
+     * Delivery log rows for a sent demo announcement (a few failures on the first one).
+     *
+     * @param  Collection<int, Participant>  $audience
+     */
+    private function seedDeliveryLog(Broadcast $broadcast, Collection $audience, int $failed, CarbonImmutable $at): void
+    {
+        $rows = $audience->values()->map(fn (Participant $participant, int $i): array => [
+            'broadcast_id' => $broadcast->id,
+            'user_id' => $participant->user_id,
+            'participant_id' => $participant->id,
+            'email' => $participant->user->email,
+            'name' => $participant->user->name,
+            'status' => $i < $failed ? BroadcastRecipient::FAILED : BroadcastRecipient::SENT,
+            'error' => $i < $failed ? 'TransportException: Mailbox unavailable (550)' : null,
+            'attempts' => 1,
+            'sent_at' => $i < $failed ? null : $at->addSeconds($i),
+            'created_at' => $at,
+            'updated_at' => $at,
+        ]);
+
+        foreach ($rows->chunk(200) as $chunk) {
+            BroadcastRecipient::query()->insert($chunk->values()->all());
+        }
+
+        $broadcast->forceFill([
+            'recipients_count' => $rows->count(),
+            'sent_count' => $rows->count() - $failed,
+            'failed_count' => $failed,
+        ])->save();
     }
 
     /** @var list<string> */
