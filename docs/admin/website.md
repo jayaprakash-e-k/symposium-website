@@ -14,9 +14,9 @@ These pages fill the public website. Texts, sections and the announcement bar ar
 **Upload image**, add a caption and choose the category (**Event photos** or **Winners**). Drag
 rows to change the order. Photos appear on the landing page gallery section and on `/gallery`.
 
-## Messages
+## Contact messages
 
-**Website → Messages** (permission "Read messages") holds everything sent through the website's
+**Website → Contact messages** (permission "Read messages") holds everything sent through the website's
 contact form. The number next to the menu item is the count of unread messages.
 
 ![Contact messages](../images/admin/messages.webp)
@@ -35,16 +35,6 @@ on the landing page.
 **Add speaker** with name, designation, organisation, photo, a short bio, profile link, talk or
 session title and time. **Show on website** hides or shows each one; drag to reorder.
 
-## Feedback
-
-**Website → Feedback** (permission "View feedback") shows participants' ratings and comments,
-grouped by event with the number of responses and the average.
-
-![Feedback](../images/admin/feedback.webp)
-
-Feedback is read-only. For charts and the rating distribution, use the
-[Feedback report](reports.md#feedback).
-
 ## Sponsors & partners
 
 **Website → Sponsors & partners** (permission "Manage sponsors").
@@ -54,11 +44,11 @@ Feedback is read-only. For charts and the rating distribution, use the
 **Add sponsor** with name, logo (transparent PNG or SVG works best), website and tier (title,
 gold, silver, partner…). They appear in the sponsors section, grouped by tier.
 
-## Team page
+## Team members
 
-**Website → Team page** (permission "Manage team page") controls the public `/team` page.
+**Website → Team members** (permission "Manage team page") controls the public `/team` page.
 
-![Team page](../images/admin/team-page.webp)
+![Team members](../images/admin/team-page.webp)
 
 1. **Import coordinators** creates a card for each selected staff member, linked to their
    account (people already on the page are not listed).

@@ -34,6 +34,10 @@ class GalleryImageResource extends Resource
 
     protected static ?string $navigationLabel = 'Gallery';
 
+    protected static ?string $modelLabel = 'photo';
+
+    protected static ?string $pluralModelLabel = 'gallery';
+
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(1)->components([

@@ -86,9 +86,9 @@ head, contact details and events:
 
 - **Gallery** (`/gallery`): photos from [Website → Gallery](admin/website.md#gallery), grouped by
   category.
-- **Team** (`/team`): the organising team from [Website → Team page](admin/website.md#team-page).
+- **Team** (`/team`): the organising team from [Website → Team members](admin/website.md#team-members).
 - **Contact** (`/contact`): your contact details and coordinators, plus a form. Messages arrive
-  in [Website → Messages](admin/website.md#messages) and (optionally) by e-mail. The form is
+  in [Website → Contact messages](admin/website.md#contact-messages) and (optionally) by e-mail. The form is
   protected against spam bots and limited to a few messages per visitor per hour.
 
 ![The gallery](images/public/gallery.webp)

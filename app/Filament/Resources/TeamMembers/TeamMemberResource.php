@@ -45,7 +45,7 @@ class TeamMemberResource extends Resource
 
     protected static ?int $navigationSort = 4;
 
-    protected static ?string $navigationLabel = 'Team page';
+    protected static ?string $navigationLabel = 'Team members';
 
     protected static ?string $modelLabel = 'team member';
 

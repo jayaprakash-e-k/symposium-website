@@ -79,6 +79,16 @@ Use **Resend invite** if the e-mail was missed or the link expired. The coordina
 event can also be set from the event itself ([Events](symposium.md#creating-or-editing-an-event)).
 
 Coordinators can be listed on the public team page with
-[Team page → Import coordinators](website.md#team-page).
+[Team members → Import coordinators](website.md#team-members).
 
 Next: [Finance](finance.md)
+
+## Feedback
+
+**People → Feedback** (permission "View feedback") shows participants' ratings and comments,
+grouped by event with the number of responses and the average.
+
+![Feedback](../images/admin/feedback.webp)
+
+Feedback is read-only. For charts and the rating distribution, use the
+[Feedback report](reports.md#feedback).

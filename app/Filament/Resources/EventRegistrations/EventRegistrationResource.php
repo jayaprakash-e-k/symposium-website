@@ -63,6 +63,10 @@ class EventRegistrationResource extends Resource
 
     protected static ?string $navigationLabel = 'Registrations';
 
+    protected static ?string $modelLabel = 'registration';
+
+    protected static ?string $pluralModelLabel = 'registrations';
+
     public static function getGloballySearchableAttributes(): array
     {
         return ['team_name', 'leader.code', 'leader.user.name', 'event.name'];
