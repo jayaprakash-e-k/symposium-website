@@ -6,6 +6,7 @@ use App\Filament\Resources\Broadcasts\Pages\CreateBroadcast;
 use App\Filament\Resources\Broadcasts\Pages\EditBroadcast;
 use App\Filament\Resources\Broadcasts\Pages\ListBroadcasts;
 use App\Filament\Resources\Broadcasts\Pages\ViewBroadcast;
+use App\Filament\Resources\Broadcasts\RelationManagers\RecipientsRelationManager;
 use App\Filament\Resources\EmailTemplates\EmailTemplateResource;
 use App\Filament\Support\StaffRoles;
 use App\Jobs\SendBroadcast;
@@ -17,6 +18,7 @@ use App\Services\Mail\BroadcastAudience;
 use App\Services\Mail\TemplateRegistry;
 use App\Services\Mail\TemplateRenderer;
 use BackedEnum;
+use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\CreateAction;
@@ -39,6 +41,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\HtmlString;
 use UnitEnum;
@@ -244,6 +247,37 @@ class BroadcastResource extends Resource
             });
     }
 
+    /**
+     * @param  (Closure(): Broadcast)|null  $resolve  how to find the broadcast when the action has no record (table header)
+     */
+    public static function retryFailedAction(?Closure $resolve = null): Action
+    {
+        $broadcast = fn (?Model $record): Broadcast => $resolve !== null ? $resolve() : $record;
+
+        return Action::make('retryFailed')
+            ->label('Retry failed')
+            ->icon(Heroicon::OutlinedArrowPath)
+            ->color('danger')
+            ->requiresConfirmation()
+            ->modalHeading('Retry failed deliveries?')
+            ->modalDescription(fn (?Model $record): string => 'Re-sends the announcement to the '.number_format($broadcast($record)->failed_count).' recipient(s) whose delivery failed. Everyone else is left alone.')
+            ->modalSubmitActionLabel('Retry')
+            ->visible(fn (?Model $record): bool => $broadcast($record)->status === 'sent' && $broadcast($record)->failed_count > 0 && Gate::allows('view', $broadcast($record)))
+            ->action(function (?Model $record) use ($broadcast): void {
+                $model = $broadcast($record);
+                Gate::authorize('view', $model);
+
+                SendBroadcast::dispatch($model, onlyFailed: true);
+
+                $model->refresh();
+                Notification::make()
+                    ->success()
+                    ->title($model->failed_count === 0 ? 'Failed deliveries re-sent' : 'Retry started')
+                    ->body(number_format($model->failed_count).' recipient(s) still failing.')
+                    ->send();
+            });
+    }
+
     public static function audienceLabel(Broadcast $record): string
     {
         $audience = $record->audience ?? [];
@@ -270,6 +304,13 @@ class BroadcastResource extends Resource
             'create' => CreateBroadcast::route('/create'),
             'view' => ViewBroadcast::route('/{record}'),
             'edit' => EditBroadcast::route('/{record}/edit'),
+        ];
+    }
+
+    public static function getRelations(): array
+    {
+        return [
+            RecipientsRelationManager::class,
         ];
     }
 }

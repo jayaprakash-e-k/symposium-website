@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Broadcast extends Model
 {
@@ -34,5 +35,23 @@ class Broadcast extends Model
     public function author(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function recipients(): HasMany
+    {
+        return $this->hasMany(BroadcastRecipient::class);
+    }
+
+    /**
+     * Re-derive the delivery counters from the recipient log.
+     */
+    public function syncCounts(): void
+    {
+        $counts = $this->recipients()->toBase()->selectRaw('status, COUNT(*) as aggregate')->groupBy('status')->pluck('aggregate', 'status');
+
+        $this->forceFill([
+            'sent_count' => (int) ($counts[BroadcastRecipient::SENT] ?? 0),
+            'failed_count' => (int) ($counts[BroadcastRecipient::FAILED] ?? 0),
+        ])->save();
     }
 }

@@ -12,6 +12,6 @@ class ViewBroadcast extends ViewRecord
 
     protected function getHeaderActions(): array
     {
-        return [EditAction::make(), BroadcastResource::sendAction()];
+        return [EditAction::make(), BroadcastResource::sendAction(), BroadcastResource::retryFailedAction()];
     }
 }

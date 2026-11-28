@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Mail\CustomMail;
 use App\Models\Broadcast;
+use App\Models\BroadcastRecipient;
 use App\Models\User;
 use App\Services\Mail\BroadcastAudience;
 use App\Services\Mail\TemplateMailer;
@@ -14,7 +15,10 @@ use Illuminate\Support\Facades\Mail;
 use Throwable;
 
 /**
- * Sends one personalised email per recipient, in chunks, tracking delivery counts.
+ * Sends one personalised email per recipient, in chunks, logging each delivery.
+ *
+ * With $onlyFailed it re-sends just the recipients whose previous attempt failed.
+ * Re-running is safe: recipients already marked sent are skipped.
  */
 class SendBroadcast implements ShouldQueue
 {
@@ -24,7 +28,7 @@ class SendBroadcast implements ShouldQueue
 
     public int $timeout = 3600;
 
-    public function __construct(public Broadcast $broadcast)
+    public function __construct(public Broadcast $broadcast, public bool $onlyFailed = false)
     {
         $this->afterCommit();
     }
@@ -34,7 +38,17 @@ class SendBroadcast implements ShouldQueue
         $broadcast = $this->broadcast->fresh();
         $author = $broadcast?->author;
 
-        if ($broadcast === null || $author === null || ! in_array($broadcast->status, ['queued', 'sending'], true)) {
+        if ($broadcast === null || $author === null) {
+            return;
+        }
+
+        if ($this->onlyFailed) {
+            $this->retryFailed($broadcast, $audience, $mailer);
+
+            return;
+        }
+
+        if (! in_array($broadcast->status, ['queued', 'sending'], true)) {
             return;
         }
 
@@ -43,30 +57,64 @@ class SendBroadcast implements ShouldQueue
         $audience->query($broadcast->audience, $author)
             ->with('participant.events:id,name')
             ->chunkById(100, function (Collection $users) use ($broadcast, $audience, $mailer): void {
-                $sent = 0;
-                $failed = 0;
-
                 /** @var User $user */
                 foreach ($users as $user) {
-                    try {
-                        $rendered = $mailer->renderContent($broadcast->subject, $broadcast->body, $audience->valuesFor($user, $mailer));
-                        Mail::to($user->email, $user->name)->send(new CustomMail($rendered));
-                        $sent++;
-                    } catch (Throwable $e) {
-                        report($e);
-                        $failed++;
+                    $recipient = BroadcastRecipient::query()->firstOrCreate(
+                        ['broadcast_id' => $broadcast->getKey(), 'user_id' => $user->getKey()],
+                        ['participant_id' => $user->participant?->getKey(), 'email' => $user->email, 'name' => $user->name, 'status' => BroadcastRecipient::QUEUED],
+                    );
+
+                    if ($recipient->status !== BroadcastRecipient::SENT) {
+                        $this->deliver($broadcast, $recipient, $user, $audience, $mailer);
                     }
                 }
 
-                $broadcast->increment('sent_count', $sent);
-                $broadcast->increment('failed_count', $failed);
+                $broadcast->syncCounts();
             });
 
+        $broadcast->syncCounts();
         $broadcast->forceFill(['status' => 'sent', 'sent_at' => now()])->save();
+    }
+
+    private function retryFailed(Broadcast $broadcast, BroadcastAudience $audience, TemplateMailer $mailer): void
+    {
+        $broadcast->recipients()
+            ->where('status', BroadcastRecipient::FAILED)
+            ->with('user.participant.events:id,name')
+            ->chunkById(100, function (Collection $recipients) use ($broadcast, $audience, $mailer): void {
+                /** @var BroadcastRecipient $recipient */
+                foreach ($recipients as $recipient) {
+                    if ($recipient->user === null) {
+                        $recipient->forceFill(['error' => 'Account no longer exists.'])->save();
+
+                        continue;
+                    }
+
+                    $this->deliver($broadcast, $recipient, $recipient->user, $audience, $mailer);
+                }
+            });
+
+        $broadcast->syncCounts();
+    }
+
+    private function deliver(Broadcast $broadcast, BroadcastRecipient $recipient, User $user, BroadcastAudience $audience, TemplateMailer $mailer): void
+    {
+        $recipient->attempts++;
+
+        try {
+            $rendered = $mailer->renderContent($broadcast->subject, $broadcast->body, $audience->valuesFor($user, $mailer));
+            Mail::to($user->email, $user->name)->send(new CustomMail($rendered));
+            $recipient->forceFill(['status' => BroadcastRecipient::SENT, 'error' => null, 'sent_at' => now(), 'email' => $user->email])->save();
+        } catch (Throwable $e) {
+            report($e);
+            $recipient->forceFill(['status' => BroadcastRecipient::FAILED, 'error' => BroadcastRecipient::describeError($e)])->save();
+        }
     }
 
     public function failed(Throwable $exception): void
     {
-        $this->broadcast->forceFill(['status' => 'failed'])->save();
+        if (! $this->onlyFailed) {
+            $this->broadcast->forceFill(['status' => 'failed'])->save();
+        }
     }
 }
