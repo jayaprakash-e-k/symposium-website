@@ -2,12 +2,15 @@
 
 namespace App\Services;
 
+use App\Enums\CertificateType;
 use App\Mail\Support\Theme;
 use App\Models\Event;
 use App\Models\EventResult;
+use App\Models\IssuedCertificate;
 use App\Models\PaperSubmission;
 use App\Models\Participant;
-use App\Settings\SymposiumSettings;
+use App\Services\Certificates\CertificateIssuer;
+use App\Services\Certificates\CertificateRenderer;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Barryvdh\DomPDF\PDF as PdfDocument;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -84,17 +87,33 @@ class PdfService
         ], 'a4', 'portrait', 'Selection letter');
     }
 
-    public function certificate(Participant $participant, Event $event, ?EventResult $result = null): PdfDocument
+    /**
+     * A certificate PDF. Pass an issued certificate, or a participant + event (+ result) for an
+     * unsaved one rendered with the event's template (used for previews and legacy callers).
+     */
+    public function certificate(IssuedCertificate|Participant $subject, ?Event $event = null, ?EventResult $result = null): PdfDocument
     {
-        $participant->loadMissing('user');
+        $certificate = $subject instanceof IssuedCertificate
+            ? $subject
+            : app(CertificateIssuer::class)->make(
+                $result ? CertificateType::Winner : CertificateType::Participation,
+                participant: $subject,
+                event: $event,
+                result: $result,
+            );
 
-        return $this->render('pdf.certificate', [
-            'participant' => $participant,
-            'event' => $event,
-            'result' => $result,
-            'signatories' => collect(app(SymposiumSettings::class)->certificate_signatories)
-                ->map(fn ($label): string => trim((string) $label))->filter()->take(4)->values()->all(),
-        ], 'a4', 'landscape', 'Certificate '.$participant->code);
+        return app(CertificateRenderer::class)->pdf($certificate);
+    }
+
+    /**
+     * Render a certificate view with the shared PDF branding data.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function renderCertificate(string $view, array $data, string $orientation, string $title): PdfDocument
+    {
+        // Only the glyphs used are embedded, keeping certificates small enough to e-mail and zip.
+        return $this->render($view, $data, 'a4', $orientation, $title)->setOption('isFontSubsettingEnabled', true);
     }
 
     /**

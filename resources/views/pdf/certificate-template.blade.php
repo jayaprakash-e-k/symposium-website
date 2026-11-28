@@ -1,0 +1,28 @@
+{{-- Designed certificate: background image + text boxes placed in millimetres. --}}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>{{ $documentTitle }}</title>
+    <style>
+        @page { margin: 0; }
+        * { margin: 0; padding: 0; }
+        html, body { width: {{ $pageWidth }}mm; height: {{ $pageHeight }}mm; }
+        body { font-family: 'DejaVu Sans', sans-serif; position: relative; overflow: hidden; }
+        .bg { position: absolute; left: 0; top: 0; width: {{ $pageWidth }}mm; height: {{ $pageHeight }}mm; }
+        .box { position: absolute; line-height: 1.2; white-space: normal; }
+        .qr { position: absolute; }
+    </style>
+</head>
+<body>
+    @if ($background)
+        <img src="{{ $background }}" class="bg" alt="">
+    @endif
+    @foreach ($boxes as $box)
+        <div class="box" style="left: {{ $box['x'] }}mm; top: {{ $box['y'] }}mm; width: {{ $box['width'] }}mm; font-family: '{{ $box['pdf_font'] }}'; font-size: {{ $box['size'] }}pt; font-weight: {{ $box['bold'] ? 'bold' : 'normal' }}; font-style: {{ $box['italic'] ? 'italic' : 'normal' }}; color: {{ $box['color'] }}; text-align: {{ $box['align'] }};">{{ $box['text'] }}</div>
+    @endforeach
+    @if ($qrBox && $qr)
+        <img src="{{ $qr }}" class="qr" alt="" style="left: {{ $qrBox['x'] }}mm; top: {{ $qrBox['y'] }}mm; width: {{ $qrBox['size'] }}mm; height: {{ $qrBox['size'] }}mm;">
+    @endif
+</body>
+</html>

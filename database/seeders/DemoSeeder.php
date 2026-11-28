@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Enums\Attendance;
+use App\Enums\CertificateType;
 use App\Enums\CoordinatorPosition;
 use App\Enums\EventCategory;
 use App\Enums\FeeMode;
@@ -16,6 +17,7 @@ use App\Enums\RegistrationStatus;
 use App\Enums\Role;
 use App\Enums\TeamGroup;
 use App\Models\Broadcast;
+use App\Models\CertificateTemplate;
 use App\Models\ContactMessage;
 use App\Models\Coordinator;
 use App\Models\Department;
@@ -25,6 +27,7 @@ use App\Models\EventRegistration;
 use App\Models\EventResult;
 use App\Models\Feedback;
 use App\Models\GalleryImage;
+use App\Models\IssuedCertificate;
 use App\Models\PaperSubmission;
 use App\Models\Participant;
 use App\Models\Payment;
@@ -32,6 +35,7 @@ use App\Models\Speaker;
 use App\Models\Sponsor;
 use App\Models\TeamMember;
 use App\Models\User;
+use App\Services\Certificates\CertificateIssuer;
 use App\Settings\BrandingSettings;
 use App\Settings\ContactSettings;
 use App\Settings\ContentSettings;
@@ -40,6 +44,7 @@ use App\Settings\RegistrationSettings;
 use App\Settings\ScheduleSettings;
 use App\Settings\SetupSettings;
 use App\Settings\SymposiumSettings;
+use App\Support\Branding;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Collection;
@@ -93,6 +98,7 @@ class DemoSeeder extends Seeder
             $this->payments($participants, $registrations, $staff['admin']);
             $this->papers($events, $registrations, $staff['admin']);
             $this->pastEventActivity($events, $registrations, $staff['coordinator']);
+            $this->certificates($staff['admin']);
             $this->website();
             $this->communication($staff['admin'], $participants);
         });
@@ -573,6 +579,168 @@ class DemoSeeder extends Seeder
                 ]);
             }
         }
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Certificates (templates + certificates for past events)
+    |--------------------------------------------------------------------------
+    | Public so it can also be run on its own against existing demo data:
+    | php artisan tinker --execute '(new Database\Seeders\DemoSeeder)->certificates();'
+    */
+
+    public function certificates(?User $admin = null): void
+    {
+        $admin ??= User::query()->where('email', 'admin@example.com')->first();
+        $branding = app(BrandingSettings::class);
+        $primary = Branding::color($branding->primary_color, '#4f46e5');
+        $accent = Branding::color($branding->accent_color, '#f59e0b');
+
+        // Each template owns its background file (deleting a template deletes its file).
+        $backgroundImage = $this->certificateBackground($primary, $accent);
+        $background = 'certificates/backgrounds/demo-participation.jpg';
+        $winnerBackground = 'certificates/backgrounds/demo-winner.jpg';
+        Storage::disk('public')->put($background, $backgroundImage);
+        Storage::disk('public')->put($winnerBackground, $backgroundImage);
+
+        $field = fn (string $content, float $y, float $size, string $font = 'sans', bool $bold = false, string $color = '#374151', bool $uppercase = false, float $x = 30, float $width = 237): array => [
+            'content' => $content, 'x_mm' => $x, 'y_mm' => $y, 'width_mm' => $width, 'font' => $font, 'size_pt' => $size,
+            'bold' => $bold, 'italic' => false, 'color' => $color, 'align' => 'center', 'uppercase' => $uppercase,
+        ];
+        $header = [
+            $field('{{ college.name }}', 24, 15, 'serif', true, '#111827'),
+            $field('{{ symposium.full_name }} · {{ symposium.dates }}', 32.5, 10, 'sans', false, $primary, true),
+        ];
+        $footer = [
+            $field('Event Coordinator', 176, 9, 'sans', false, '#4b5563', true, 38, 70),
+            $field('Principal', 176, 9, 'sans', false, '#4b5563', true, 126, 70),
+            $field('{{ certificate.code }}', 174, 7, 'mono', false, '#6b7280', false, 226, 50),
+        ];
+
+        $participation = CertificateTemplate::query()->updateOrCreate(['name' => 'Demo · Participation'], [
+            'type' => CertificateType::Participation,
+            'orientation' => 'landscape',
+            'background' => $background,
+            'fields' => [
+                ...$header,
+                $field('Certificate of Participation', 52, 30, 'serif', true, '#111827', true),
+                $field('This is proudly presented to', 72, 10, 'sans', false, '#6b7280', true),
+                $field('{{ participant.name }}', 84, 32, 'serif', true, $primary),
+                $field('of {{ participant.college }} ({{ participant.department }})', 104, 12),
+                $field('for participating in {{ event.name }} held on {{ event.date }}.', 112, 12),
+                ...$footer,
+            ],
+            'qr' => ['enabled' => true, 'x_mm' => 240, 'y_mm' => 150, 'size_mm' => 23],
+            'is_default' => true,
+            'is_active' => true,
+        ]);
+
+        $winner = CertificateTemplate::query()->updateOrCreate(['name' => 'Demo · Winner'], [
+            'type' => CertificateType::Winner,
+            'orientation' => 'landscape',
+            'background' => $winnerBackground,
+            'fields' => [
+                ...$header,
+                $field('Certificate of Merit', 52, 30, 'serif', true, '#111827', true),
+                $field('This is proudly presented to', 72, 10, 'sans', false, '#6b7280', true),
+                $field('{{ participant.name }}', 84, 32, 'serif', true, $primary),
+                $field('of {{ participant.college }}, for securing', 104, 12),
+                $field('{{ position }}', 113, 18, 'serif', true, '#111827', true),
+                $field('in {{ event.name }} held on {{ event.date }}.', 124, 12),
+                ...$footer,
+            ],
+            'qr' => ['enabled' => true, 'x_mm' => 240, 'y_mm' => 150, 'size_mm' => 23],
+            'is_default' => true,
+            'is_active' => true,
+        ]);
+
+        $issuer = app(CertificateIssuer::class);
+
+        foreach (Event::query()->where('starts_at', '<', now())->orderBy('starts_at')->get() as $event) {
+            $issuer->issueParticipation($event, $admin);
+            $issuer->issueWinners($event, $admin);
+
+            IssuedCertificate::query()->where('event_id', $event->id)->update([
+                'issued_at' => $event->starts_at->addDays(2)->setTime(17, 0),
+                'emailed_at' => $event->starts_at->addDays(2)->setTime(17, 5),
+            ]);
+        }
+
+        $this->command?->info('Certificates: '.IssuedCertificate::query()->count().' issued with "'.$participation->name.'" and "'.$winner->name.'".');
+    }
+
+    /**
+     * A4 landscape certificate background (150 dpi) drawn with GD: paper tone, guilloche bands,
+     * double border in the brand colours and signature lines.
+     */
+    private function certificateBackground(string $primary, string $accent): string
+    {
+        $w = 1754;
+        $h = 1240;
+        $px = fn (float $mm): int => (int) round($mm / 297 * $w);
+        $image = imagecreatetruecolor($w, $h);
+        imageantialias($image, true);
+        $rgb = fn (string $hex): array => sscanf($hex, '#%02x%02x%02x');
+        [$pr, $pg, $pb] = $rgb($primary);
+        [$ar, $ag, $ab] = $rgb($accent);
+
+        imagefill($image, 0, 0, imagecolorallocate($image, 252, 250, 245));
+
+        // Fine guilloche waves along the top and bottom bands.
+        $wave = imagecolorallocatealpha($image, $pr, $pg, $pb, 112);
+        foreach ([[$px(14), $px(30)], [$h - $px(30), $h - $px(14)]] as [$top, $bottom]) {
+            $mid = ($top + $bottom) / 2;
+            $amp = ($bottom - $top) / 2;
+
+            for ($k = 0; $k < 9; $k++) {
+                $prev = null;
+
+                for ($x = $px(14); $x <= $w - $px(14); $x += 3) {
+                    $y = (int) round($mid + $amp * sin($x / 38 + $k * 0.7) * cos($x / 211 + $k));
+
+                    if ($prev !== null) {
+                        imageline($image, $prev[0], $prev[1], $x, $y, $wave);
+                    }
+
+                    $prev = [$x, $y];
+                }
+            }
+        }
+
+        // Faint watermark rings in the centre.
+        $ring = imagecolorallocatealpha($image, $ar, $ag, $ab, 118);
+        for ($r = 160; $r <= 560; $r += 22) {
+            imageellipse($image, (int) ($w / 2), (int) ($h / 2 + 40), $r * 2, $r * 2, $ring);
+        }
+
+        // Double border.
+        imagesetthickness($image, 10);
+        imagerectangle($image, $px(9), $px(9), $w - $px(9), $h - $px(9), imagecolorallocate($image, $pr, $pg, $pb));
+        imagesetthickness($image, 3);
+        imagerectangle($image, $px(13), $px(13), $w - $px(13), $h - $px(13), imagecolorallocate($image, $ar, $ag, $ab));
+
+        // Corner ornaments.
+        $corner = imagecolorallocate($image, $ar, $ag, $ab);
+        imagesetthickness($image, 2);
+        foreach ([[$px(13), $px(13), 1, 1], [$w - $px(13), $px(13), -1, 1], [$px(13), $h - $px(13), 1, -1], [$w - $px(13), $h - $px(13), -1, -1]] as [$cx, $cy, $dx, $dy]) {
+            for ($i = 1; $i <= 3; $i++) {
+                $o = $i * 14;
+                imagerectangle($image, min($cx, $cx + $dx * $o), min($cy, $cy + $dy * $o), max($cx, $cx + $dx * $o), max($cy, $cy + $dy * $o), $corner);
+            }
+        }
+
+        // Rule under the heading and signature lines.
+        $line = imagecolorallocate($image, 156, 163, 175);
+        imagesetthickness($image, 2);
+        imageline($image, $px(118), $px(46), $w - $px(118), $px(46), imagecolorallocate($image, $ar, $ag, $ab));
+        imageline($image, $px(48), $px(174), $px(98), $px(174), $line);
+        imageline($image, $px(136), $px(174), $px(186), $px(174), $line);
+
+        ob_start();
+        imagejpeg($image, null, 88);
+        imagedestroy($image);
+
+        return (string) ob_get_clean();
     }
 
     private function website(): void

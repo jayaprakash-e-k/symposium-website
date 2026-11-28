@@ -45,6 +45,12 @@
         </div>
 
         <aside class="space-y-6">
+            @php $certificateCount = \App\Models\IssuedCertificate::query()->where('participant_id', $participant->getKey())->valid()->count(); @endphp
+            <div class="card text-sm">
+                <h2 class="text-lg font-semibold">{{ __('Certificates') }}</h2>
+                <p class="mt-1 text-slate-500">{{ trans_choice('{0} None issued yet.|{1} :count certificate ready to download.|[2,*] :count certificates ready to download.', $certificateCount) }}</p>
+                <a href="{{ route('participant.certificates') }}" class="btn-line mt-4">{{ __('My certificates') }}</a>
+            </div>
             <div class="card text-sm">
                 <h2 class="text-lg font-semibold">{{ __('Important dates') }}</h2>
                 <dl class="mt-3 space-y-2">

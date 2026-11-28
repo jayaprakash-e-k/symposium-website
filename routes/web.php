@@ -1,5 +1,9 @@
 <?php
 
+use App\Http\Controllers\CertificateArchiveController;
+use App\Http\Controllers\CertificateDownloadController;
+use App\Http\Controllers\CertificateTemplatePreviewController;
+use App\Http\Controllers\CertificateVerificationController;
 use App\Http\Controllers\CheckInLinkController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\DepartmentController;
@@ -7,6 +11,7 @@ use App\Http\Controllers\EventController;
 use App\Http\Controllers\GalleryController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\OnspotRegistrationController;
+use App\Http\Controllers\Participant\CertificateController;
 use App\Http\Controllers\Participant\DashboardController;
 use App\Http\Controllers\Participant\FeedbackController;
 use App\Http\Controllers\Participant\PaperSubmissionController;
@@ -15,8 +20,8 @@ use App\Http\Controllers\Participant\PaymentController;
 use App\Http\Controllers\Participant\ProfileController;
 use App\Http\Controllers\Participant\RegistrationController;
 use App\Http\Controllers\Participant\TeamMemberController;
-use App\Http\Controllers\RazorpayWebhookController;
 use App\Http\Controllers\PosterController;
+use App\Http\Controllers\RazorpayWebhookController;
 use App\Http\Controllers\SeoController;
 use App\Http\Controllers\TeamController;
 use App\Http\Controllers\VerifyEmailController;
@@ -34,6 +39,12 @@ Route::middleware('site.ready')->group(function (): void {
     Route::post('/contact', [ContactController::class, 'store'])->middleware('throttle:contact')->name('contact.store');
 
     Route::get('/departments/{department}', DepartmentController::class)->name('departments.show');
+    // Public certificate verification (QR on every certificate)
+    Route::middleware('throttle:30,1')->group(function (): void {
+        Route::get('/certificates/verify', [CertificateVerificationController::class, 'index'])->name('certificates.verify.form');
+        Route::get('/certificates/verify/{code}', [CertificateVerificationController::class, 'show'])->name('certificates.verify');
+    });
+
     Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
     Route::get('/robots.txt', [SeoController::class, 'robots'])->name('robots');
 
@@ -44,6 +55,13 @@ Route::middleware('site.ready')->group(function (): void {
 
 // Signed link encoded in the participant-pass QR; opens the check-in screen for staff.
 Route::get('/check-in/{participant:code}', CheckInLinkController::class)->middleware(['auth', 'signed'])->name('checkin.link');
+
+// Certificate PDFs for their recipient or for staff who manage the event (policy-checked).
+Route::middleware(['auth', 'throttle:60,1'])->group(function (): void {
+    Route::get('/certificates/{certificate:code}/download', CertificateDownloadController::class)->name('certificates.download');
+    Route::get('/certificates/events/{event:id}/archive', CertificateArchiveController::class)->name('certificates.archive');
+    Route::get('/certificates/templates/{template}/preview', CertificateTemplatePreviewController::class)->name('certificates.templates.preview');
+});
 
 // Razorpay server-to-server webhook (CSRF-exempt, signature verified)
 Route::post('/webhooks/razorpay', RazorpayWebhookController::class)->middleware('throttle:webhooks')->name('webhooks.razorpay');
@@ -62,6 +80,7 @@ Route::get('/profile', [ProfileController::class, 'edit'])->middleware(['auth', 
 Route::middleware(['auth', 'participant', 'verified.otp'])->group(function (): void {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::get('/pass', PassController::class)->name('pass.download');
+    Route::get('/certificates', [CertificateController::class, 'index'])->name('participant.certificates');
 
     Route::middleware('throttle:participant-actions')->group(function (): void {
         Route::get('/my-events', [RegistrationController::class, 'index'])->name('registrations.index');

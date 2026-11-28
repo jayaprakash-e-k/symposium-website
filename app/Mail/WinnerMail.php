@@ -4,6 +4,7 @@ namespace App\Mail;
 
 use App\Models\EventResult;
 use App\Models\Participant;
+use App\Services\Certificates\CertificateIssuer;
 use App\Services\PdfService;
 use Illuminate\Mail\Mailables\Attachment;
 
@@ -46,7 +47,7 @@ class WinnerMail extends BrandedMailable
         $recipient = $this->recipient;
 
         return [
-            Attachment::fromData(fn (): string => app(PdfService::class)->certificate($recipient, $result->event, $result)->output(), 'certificate-'.$recipient->code.'.pdf')
+            Attachment::fromData(fn (): string => app(PdfService::class)->certificate(app(CertificateIssuer::class)->winnerCertificate($result, $recipient))->output(), 'certificate-'.$recipient->code.'.pdf')
                 ->withMime('application/pdf'),
         ];
     }

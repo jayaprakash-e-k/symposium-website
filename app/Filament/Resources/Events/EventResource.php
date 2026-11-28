@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Events;
 
 use App\Actions\DeclareResults;
+use App\Enums\CertificateType;
 use App\Enums\EventCategory;
 use App\Enums\FeeMode;
 use App\Exceptions\DomainRuleException;
@@ -12,7 +13,9 @@ use App\Filament\Resources\Events\Pages\EditEvent;
 use App\Filament\Resources\Events\Pages\ListEvents;
 use App\Filament\Resources\Events\RelationManagers\AttendanceRelationManager;
 use App\Filament\Resources\Events\RelationManagers\RegistrationsRelationManager;
+use App\Filament\Resources\IssuedCertificates\IssuedCertificateResource;
 use App\Filament\Support\DepartmentScope;
+use App\Models\CertificateTemplate;
 use App\Models\Coordinator;
 use App\Models\Event;
 use App\Models\User;
@@ -42,6 +45,7 @@ use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use UnitEnum;
 
@@ -184,6 +188,11 @@ class EventResource extends Resource
                 ActionGroup::make([
                     EditAction::make(),
                     static::declareResultsAction(),
+                    ActionGroup::make([
+                        IssuedCertificateResource::generateAction(fn (Event $record): Event => $record),
+                        IssuedCertificateResource::archiveAction(fn (Event $record): Event => $record),
+                        static::certificateTemplatesAction(),
+                    ])->dropdown(false),
                 ]),
             ])
             ->emptyStateIcon(Heroicon::OutlinedCalendarDays)
@@ -192,6 +201,39 @@ class EventResource extends Resource
             ->emptyStateActions([
                 CreateAction::make()->label('New event'),
             ]);
+    }
+
+    /**
+     * Pick which certificate template this event uses for each type (blank = default).
+     */
+    public static function certificateTemplatesAction(): Action
+    {
+        $types = [CertificateType::Participation, CertificateType::Winner, CertificateType::Coordinator];
+
+        return Action::make('certificateTemplates')
+            ->label('Certificate templates')
+            ->icon(Heroicon::OutlinedSwatch)
+            ->visible(fn (Event $record): bool => (bool) auth()->user()?->can('certificates.templates') && Gate::allows('update', $record))
+            ->modalDescription('Leave a type empty to use the department or site default.')
+            ->fillForm(fn (Event $record): array => DB::table('event_certificate_templates')
+                ->where('event_id', $record->getKey())
+                ->pluck('certificate_template_id', 'type')
+                ->all())
+            ->schema(collect($types)->map(fn (CertificateType $type) => Select::make($type->value)
+                ->label($type->getLabel())
+                ->options(fn (): array => CertificateTemplate::query()->active()->where('type', $type->value)->orderBy('name')->pluck('name', 'id')->all())
+                ->placeholder('Default'))->all())
+            ->action(function (Event $record, array $data) use ($types): void {
+                Gate::authorize('update', $record);
+
+                foreach ($types as $type) {
+                    $id = $data[$type->value] ?? null;
+                    $template = filled($id) ? CertificateTemplate::query()->active()->where('type', $type->value)->findOrFail($id) : null;
+                    CertificateTemplate::assignToEvent($record, $type, $template);
+                }
+
+                Notification::make()->success()->title('Certificate templates saved')->send();
+            });
     }
 
     public static function declareResultsAction(): Action

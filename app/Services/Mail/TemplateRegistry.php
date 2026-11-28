@@ -332,6 +332,27 @@ class TemplateRegistry
                 ],
             ),
             new TemplateDefinition(
+                key: 'certificates.issued',
+                name: 'Certificate',
+                description: 'Sends a participant, winner or coordinator their certificate. The PDF is attached.',
+                group: 'Papers & results',
+                subject: 'Your certificate: {{ certificate.title }}',
+                body: '<h1>Your certificate is ready</h1>'
+                    .'<p>Hi {{ recipient.name }},</p>'
+                    .'<p>Please find attached your {{ certificate.title_lower }} for {{ certificate.for }}.</p>'
+                    .'<p>Anyone can confirm it is genuine with the verification code <strong>{{ certificate.code }}</strong>.</p>'
+                    .$button('Verify certificate', 'certificate.verify_url')
+                    .'<p>Thank you for being part of {{ symposium.full_name }}.</p>',
+                variables: $common + [
+                    'certificate.title' => ['label' => 'Certificate title', 'sample' => 'Certificate of Participation'],
+                    'certificate.title_lower' => ['label' => 'Certificate title, lower case', 'sample' => 'certificate of participation'],
+                    'certificate.for' => ['label' => 'What it is for (event or symposium)', 'sample' => 'Code Debugging'],
+                    'certificate.code' => ['label' => 'Verification code', 'sample' => '7KQ2-M9XD-4TRP-W8HC'],
+                    'certificate.verify_url' => ['label' => 'Verification link', 'sample' => 'https://example.com/certificates/verify/7KQ2-M9XD-4TRP-W8HC', 'type' => TemplateDefinition::TYPE_URL],
+                    'event.name' => ['label' => 'Event name', 'sample' => 'Code Debugging'],
+                ],
+            ),
+            new TemplateDefinition(
                 key: 'contact.message',
                 name: 'Contact form → organisers',
                 description: 'Forwards website contact-form messages to the organisers. Reply-to is the visitor.',

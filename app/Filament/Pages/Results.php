@@ -7,6 +7,7 @@ use App\Enums\EventCategory;
 use App\Filament\Pages\Reports\ResultsLeaderboard;
 use App\Filament\Resources\EventRegistrations\EventRegistrationResource;
 use App\Filament\Resources\Events\EventResource;
+use App\Filament\Resources\IssuedCertificates\IssuedCertificateResource;
 use App\Filament\Support\DepartmentScope;
 use App\Models\Event;
 use App\Models\EventResult;
@@ -153,6 +154,8 @@ class Results extends Page implements HasTable
                     ->label(fn (Event $record): string => $record->results_count > 0 ? 'Edit results' : 'Declare'),
                 ActionGroup::make([
                     $this->notifyAction(),
+                    IssuedCertificateResource::generateAction(fn (Event $record): Event => $record),
+                    IssuedCertificateResource::archiveAction(fn (Event $record): Event => $record),
                 ]),
             ])
             ->emptyStateIcon(Heroicon::OutlinedTrophy)
