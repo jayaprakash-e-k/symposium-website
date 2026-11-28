@@ -22,7 +22,7 @@ Built with Laravel 13, Filament 5 and Tailwind CSS 4. Licensed under [MIT](LICEN
 ## Quick start (local)
 
 ```bash
-git clone <repository-url> symposium && cd symposium
+git clone https://github.com/jayaprakash-e-k/symposium-website.git symposium && cd symposium
 composer install
 npm install && npm run build
 cp .env.example .env && php artisan key:generate
