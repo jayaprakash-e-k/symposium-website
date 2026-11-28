@@ -8,9 +8,11 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\PaperSubmissionRequest;
 use App\Models\EventRegistration;
 use App\Models\PaperSubmission;
+use App\Services\PdfService;
 use App\Settings\ScheduleSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -86,5 +88,15 @@ class PaperSubmissionController extends Controller
         $extension = pathinfo((string) $paper->original_name, PATHINFO_EXTENSION) ?: 'pdf';
 
         return Storage::disk('local')->download($paper->file_path, Str::slug($paper->title).'.'.$extension);
+    }
+
+    /**
+     * Selection letter PDF for a selected paper (team members only).
+     */
+    public function selectionLetter(PaperSubmission $paper, PdfService $pdf): Response
+    {
+        Gate::authorize('selectionLetter', $paper);
+
+        return $pdf->paperSelectionLetter($paper)->download(PdfService::selectionLetterFilename($paper));
     }
 }

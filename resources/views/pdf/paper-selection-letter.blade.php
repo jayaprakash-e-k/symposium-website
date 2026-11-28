@@ -39,7 +39,7 @@
 
         <table style="margin-bottom: 18px;" class="mono">
             <tr style="font-size: 10px;">
-                <td>{{ __('Ref:') }} {{ strtoupper($symposium->participant_code_prefix) }}/PP/{{ str_pad((string) $paper->getKey(), max(4, $symposium->participant_code_digits), '0', STR_PAD_LEFT) }}</td>
+                <td>{{ __('Ref:') }} {{ \App\Services\PdfService::selectionLetterReference($paper) }}</td>
                 <td style="text-align: right;">{{ __('Date:') }} {{ ($paper->reviewed_at ?? now())->format('d M Y') }}</td>
             </tr>
         </table>
@@ -74,14 +74,28 @@
 
         <p style="margin-top: 18px;">{{ __('We congratulate you and look forward to your presentation.') }}</p>
 
-        <table style="margin-top: 46px;">
-            <tr>
-                <td></td>
-                <td style="width: 220px; text-align: center; border-top: 1px solid #111113; padding-top: 6px;">
-                    {{ __('Organising Committee') }}<br>
-                    <span class="muted">{{ $symposium->fullName() }}</span>
-                </td>
-            </tr>
-        </table>
+        @if (count($signatures ?? []))
+            <table style="margin-top: 26px;">
+                <tr>
+                    @if (count($signatures) === 1)<td></td>@endif
+                    @foreach ($signatures as $signature)
+                        <td style="width: 220px; text-align: center; vertical-align: bottom; padding-left: {{ $loop->first ? 0 : 24 }}px;">
+                            <div style="height: 48px;">@if ($signature['image'])<img src="{{ $signature['image'] }}" alt="" style="max-height: 48px; max-width: 180px;">@endif</div>
+                            <div style="border-top: 1px solid #111113; padding-top: 6px;"><strong>{{ $signature['name'] }}</strong><br><span class="muted">{{ $signature['designation'] }}</span></div>
+                        </td>
+                    @endforeach
+                </tr>
+            </table>
+        @else
+            <table style="margin-top: 46px;">
+                <tr>
+                    <td></td>
+                    <td style="width: 220px; text-align: center; border-top: 1px solid #111113; padding-top: 6px;">
+                        {{ __('Organising Committee') }}<br>
+                        <span class="muted">{{ $symposium->fullName() }}</span>
+                    </td>
+                </tr>
+            </table>
+        @endif
     </div>
 @endsection

@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentPurpose;
 use App\Enums\PaymentStatus;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
@@ -34,6 +36,37 @@ class Payment extends Model
         ];
     }
 
+    /** Unfinished online checkouts are hidden from the participant after this many minutes. */
+    public const ABANDONED_AFTER_MINUTES = 30;
+
+    /** ...and marked as expired by the scheduler after this many hours. */
+    public const EXPIRE_AFTER_HOURS = 24;
+
+    /**
+     * What the participant sees in their payment history: everything except online checkouts that were
+     * opened and closed without paying (recent ones stay visible while the checkout may still complete).
+     */
+    #[Scope]
+    protected function visibleToParticipant(Builder $query): void
+    {
+        $query->whereNot(fn (Builder $q) => $q
+            ->where('method', PaymentMethod::Razorpay)
+            ->where(fn (Builder $q) => $q
+                ->where('status', PaymentStatus::Expired)
+                ->orWhere(fn (Builder $q) => $q->where('status', PaymentStatus::Created)->where('created_at', '<', now()->subMinutes(self::ABANDONED_AFTER_MINUTES)))));
+    }
+
+    /**
+     * Online checkouts still unpaid after EXPIRE_AFTER_HOURS.
+     */
+    #[Scope]
+    protected function abandoned(Builder $query): void
+    {
+        $query->where('method', PaymentMethod::Razorpay)
+            ->where('status', PaymentStatus::Created)
+            ->where('created_at', '<', now()->subHours(self::EXPIRE_AFTER_HOURS));
+    }
+
     public function participant(): BelongsTo
     {
         return $this->belongsTo(Participant::class);
@@ -52,6 +85,14 @@ class Payment extends Model
     public function isPaid(): bool
     {
         return $this->status === PaymentStatus::Paid;
+    }
+
+    /**
+     * Receipt number shown on receipt e-mails and PDFs, e.g. RCPT-000042.
+     */
+    public function receiptNumber(): string
+    {
+        return 'RCPT-'.str_pad((string) $this->getKey(), 6, '0', STR_PAD_LEFT);
     }
 
     public function formattedAmount(): string

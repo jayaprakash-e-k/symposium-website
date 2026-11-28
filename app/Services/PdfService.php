@@ -5,12 +5,16 @@ namespace App\Services;
 use App\Enums\CertificateType;
 use App\Mail\Support\Theme;
 use App\Models\Event;
+use App\Models\EventRegistration;
 use App\Models\EventResult;
 use App\Models\IssuedCertificate;
 use App\Models\PaperSubmission;
 use App\Models\Participant;
+use App\Models\Payment;
 use App\Services\Certificates\CertificateIssuer;
 use App\Services\Certificates\CertificateRenderer;
+use App\Services\Signatures\SignatureImages;
+use App\Settings\SymposiumSettings;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Barryvdh\DomPDF\PDF as PdfDocument;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -84,7 +88,46 @@ class PdfService
             'paper' => $paper,
             'event' => $paper->event,
             'registration' => $paper->registration,
+            'signatures' => app(SignatureImages::class)->forDocument('letter'),
         ], 'a4', 'portrait', 'Selection letter');
+    }
+
+    /**
+     * Reference printed on the selection letter, e.g. TNV/PP/0001.
+     */
+    public static function selectionLetterReference(PaperSubmission $paper): string
+    {
+        $symposium = app(SymposiumSettings::class);
+
+        return strtoupper($symposium->participant_code_prefix).'/PP/'.str_pad((string) $paper->getKey(), max(4, $symposium->participant_code_digits), '0', STR_PAD_LEFT);
+    }
+
+    public static function selectionLetterFilename(PaperSubmission $paper): string
+    {
+        return 'selection-letter-'.str_replace('/', '-', static::selectionLetterReference($paper)).'.pdf';
+    }
+
+    /**
+     * Receipt for a paid payment, signed by the receipt signatory (Settings → Signatures).
+     */
+    public function paymentReceipt(Payment $payment): PdfDocument
+    {
+        abort_unless($payment->isPaid(), 404);
+
+        $payment->loadMissing('participant.user', 'payable', 'recorder');
+        $registration = $payment->payable instanceof EventRegistration ? $payment->payable->loadMissing('event') : null;
+
+        return $this->render('pdf.payment-receipt', [
+            'payment' => $payment,
+            'number' => $payment->receiptNumber(),
+            'event' => $registration?->event,
+            'signature' => app(SignatureImages::class)->forDocument('receipt')[0] ?? null,
+        ], 'a4', 'portrait', 'Receipt '.$payment->receiptNumber());
+    }
+
+    public static function receiptFilename(Payment $payment): string
+    {
+        return 'receipt-'.$payment->receiptNumber().'.pdf';
     }
 
     /**

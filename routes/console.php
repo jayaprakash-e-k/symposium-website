@@ -14,3 +14,9 @@ Schedule::command('activitylog:clean', ['--days' => AuditRetention::days(), '--f
     ->daily()
     ->withoutOverlapping()
     ->onOneServer();
+
+// Online checkouts opened but never paid (SYM-106).
+Schedule::command('payments:expire-abandoned')
+    ->hourly()
+    ->withoutOverlapping()
+    ->onOneServer();

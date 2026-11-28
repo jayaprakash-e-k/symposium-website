@@ -35,7 +35,7 @@
                 <p class="mt-3 text-sm text-slate-500">{{ __('No payments yet.') }}</p>
             @else
                 <table class="mt-4 min-w-full text-sm">
-                    <thead class="text-left text-xs text-slate-500 uppercase"><tr><th class="py-2">{{ __('Date') }}</th><th>{{ __('For') }}</th><th>{{ __('Amount') }}</th><th>{{ __('Method') }}</th><th>{{ __('Status') }}</th></tr></thead>
+                    <thead class="text-left text-xs text-slate-500 uppercase"><tr><th class="py-2">{{ __('Date') }}</th><th>{{ __('For') }}</th><th>{{ __('Amount') }}</th><th>{{ __('Method') }}</th><th>{{ __('Status') }}</th><th><span class="sr-only">{{ __('Receipt') }}</span></th></tr></thead>
                     <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
                         @foreach ($payments as $payment)
                             <tr>
@@ -44,6 +44,11 @@
                                 <td>{{ $payment->formattedAmount() }}</td>
                                 <td>{{ $payment->method->getLabel() }}</td>
                                 <td><x-status-badge :status="$payment->status" /></td>
+                                <td class="text-right">
+                                    @if ($payment->isPaid())
+                                        <a href="{{ route('payments.receipt', $payment) }}" class="link-underline text-sm">{{ __('Receipt') }}</a>
+                                    @endif
+                                </td>
                             </tr>
                         @endforeach
                     </tbody>

@@ -27,7 +27,7 @@ class CertificateTemplate extends Model
     /**
      * @var list<string>
      */
-    protected $fillable = ['name', 'type', 'orientation', 'background', 'fields', 'qr', 'is_default', 'is_active', 'department_id'];
+    protected $fillable = ['name', 'type', 'orientation', 'background', 'fields', 'qr', 'signatures', 'is_default', 'is_active', 'department_id'];
 
     /**
      * @return array<string, string>
@@ -38,6 +38,7 @@ class CertificateTemplate extends Model
             'type' => CertificateType::class,
             'fields' => 'array',
             'qr' => 'array',
+            'signatures' => 'array',
             'is_default' => 'boolean',
             'is_active' => 'boolean',
         ];

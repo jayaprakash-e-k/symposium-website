@@ -156,6 +156,7 @@ return [
         'settings.contacts' => ['group' => 'settings', 'label' => 'Contacts', 'description' => 'Coordinator contacts and social links.'],
         'settings.registration' => ['group' => 'settings', 'label' => 'Registration', 'description' => 'Registration rules, fees and guidelines.'],
         'settings.security' => ['group' => 'settings', 'label' => 'Security', 'description' => 'Two-factor requirements, audit log retention.'],
+        'settings.signatures' => ['group' => 'settings', 'label' => 'Signatures', 'description' => 'Signatories and their signature images for certificates, letters and receipts.'],
         'settings.regional' => ['group' => 'settings', 'label' => 'Regional', 'description' => 'Currency, number format and phone number format.'],
         'settings.payments' => ['group' => 'settings', 'label' => 'Payments', 'description' => 'Online payments and Razorpay keys.'],
         'settings.mail' => ['group' => 'settings', 'label' => 'Mail', 'description' => 'Sender name, address and signature.'],

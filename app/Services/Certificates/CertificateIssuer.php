@@ -84,6 +84,7 @@ class CertificateIssuer
             'recipient_name' => $participant?->user?->name ?? $coordinator?->user?->name ?? '',
             'recipient_email' => $participant?->user?->email ?? $coordinator?->user?->email,
             'data' => $this->snapshot($participant, $event, $result, $coordinator, $issuedAt),
+            'signatory_ids' => app(CertificateRenderer::class)->currentSignatoryIds($template),
             'issued_at' => $issuedAt,
             'issued_by' => $issuer?->getKey(),
         ]);
@@ -262,6 +263,7 @@ class CertificateIssuer
             'recipient_name' => $fresh->recipient_name,
             'recipient_email' => $fresh->recipient_email,
             'data' => $fresh->data,
+            'signatory_ids' => $fresh->signatory_ids,
             'issued_at' => $fresh->issued_at,
             'issued_by' => $fresh->issued_by ?? $existing->issued_by,
             'revoked_at' => null,

@@ -32,6 +32,25 @@
                     color: {{ $box['color'] }}; text-align: {{ $box['align'] }};{{ $outline ? ' outline: 1px dashed rgba(99, 102, 241, .35);' : '' }}">{{ $box['text'] }}</div>
     @endforeach
 
+    @foreach ($signatures ?? [] as $signature)
+        @php $rule = ($signature['show_line'] ?? true) ? 'border-top: 1px solid '.$signature['color'].';' : ''; @endphp
+        <div class="absolute"
+             style="left: {{ $pct($signature['x'], $pageWidth) }}; top: {{ $pct($signature['y'], $pageHeight) }}; width: {{ $pct($signature['width'], $pageWidth) }};
+                    font-family: {{ $signature['css_font'] }}; font-size: {{ $cqw($signature['size']) }}; line-height: 1.25; color: {{ $signature['color'] }}; text-align: {{ $signature['align'] }};{{ $outline ? ' outline: 1px dashed rgba(99, 102, 241, .35);' : '' }}">
+            <div style="height: {{ round($signature['height'] / $pageWidth * 100, 4) }}cqw;">
+                @if (filled($signature['imageUrl'] ?? null))
+                    <img src="{{ $signature['imageUrl'] }}" alt="" loading="lazy" style="display: inline-block; max-height: 100%; max-width: 100%;">
+                @endif
+            </div>
+            @if ($signature['show_name'])
+                <div style="{{ $rule }} padding-top: 0.2cqw; font-weight: 700;">{{ $signature['name'] }}</div>
+            @endif
+            @if ($signature['show_designation'])
+                <div style="{{ $signature['show_name'] ? '' : $rule.' padding-top: 0.2cqw;' }}">{{ $signature['designation'] }}</div>
+            @endif
+        </div>
+    @endforeach
+
     @if ($qrBox)
         <div class="absolute flex items-center justify-center bg-white font-mono text-gray-500 ring-1 ring-gray-400"
              style="left: {{ $pct($qrBox['x'], $pageWidth) }}; top: {{ $pct($qrBox['y'], $pageHeight) }}; width: {{ $pct($qrBox['size'], $pageWidth) }}; aspect-ratio: 1; font-size: 1.2cqw;">QR</div>

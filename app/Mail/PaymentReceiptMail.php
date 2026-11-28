@@ -4,7 +4,9 @@ namespace App\Mail;
 
 use App\Models\EventRegistration;
 use App\Models\Payment;
+use App\Services\PdfService;
 use App\Support\Money;
+use Illuminate\Mail\Mailables\Attachment;
 
 class PaymentReceiptMail extends BrandedMailable
 {
@@ -12,7 +14,7 @@ class PaymentReceiptMail extends BrandedMailable
 
     public static function receiptNumber(Payment $payment): string
     {
-        return 'RCPT-'.str_pad((string) $payment->getKey(), 6, '0', STR_PAD_LEFT);
+        return $payment->receiptNumber();
     }
 
     public function templateKey(): string
@@ -55,6 +57,23 @@ class PaymentReceiptMail extends BrandedMailable
                 __('Transaction ID') => $payment->gateway_payment_id ?: $payment->reference,
                 __('Paid on') => $paidAt,
             ]),
+        ];
+    }
+
+    /**
+     * @return array<int, Attachment>
+     */
+    public function attachments(): array
+    {
+        if (! $this->payment->isPaid()) {
+            return [];
+        }
+
+        $payment = $this->payment;
+
+        return [
+            Attachment::fromData(fn (): string => app(PdfService::class)->paymentReceipt($payment)->output(), PdfService::receiptFilename($payment))
+                ->withMime('application/pdf'),
         ];
     }
 }

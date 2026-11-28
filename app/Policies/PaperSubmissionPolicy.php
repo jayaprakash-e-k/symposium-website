@@ -32,6 +32,18 @@ class PaperSubmissionPolicy
     }
 
     /**
+     * Download the selection letter: only for selected papers, by a team member or staff who manage the event.
+     */
+    public function selectionLetter(User $user, PaperSubmission $paper): bool
+    {
+        if ($paper->status !== PaperStatus::Selected) {
+            return false;
+        }
+
+        return $this->isMember($user, $paper) || ($user->can('papers.view') && $user->canManageEvent($paper->event_id));
+    }
+
+    /**
      * Participant (team leader) edits before review; staff reviews.
      */
     public function update(User $user, PaperSubmission $paper): bool

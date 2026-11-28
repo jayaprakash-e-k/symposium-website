@@ -48,6 +48,16 @@ Every payment marked as paid sends the participant an e-mail receipt with a rece
 `RCPT-000123`), the amount, the method and what it was for. The wording is editable under
 [Communication → Email templates](communication.md#email-templates) ("Payment receipt").
 
+The e-mail has a **receipt PDF** attached, signed by the receipt signatory chosen in
+[Settings → Signatures](settings.md#signatures). Staff with "View payments" can download it again
+from **Finance → Payments → Receipt** on any paid payment, and participants from their
+**Payments** page.
+
+Online checkouts that were opened but never paid are hidden from the participant's payment
+history after 30 minutes and marked **Not completed** after a day (the scheduler runs this every
+hour). They stay in **Finance → Payments**; filter by status to see them. If Razorpay later
+confirms such a payment, it is marked paid as usual.
+
 ## Money in reports
 
 The [Financial report](reports.md#financial) shows collections per day, revenue per event, by

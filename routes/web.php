@@ -24,6 +24,7 @@ use App\Http\Controllers\Participant\TeamMemberController;
 use App\Http\Controllers\PosterController;
 use App\Http\Controllers\RazorpayWebhookController;
 use App\Http\Controllers\SeoController;
+use App\Http\Controllers\SignatureImageController;
 use App\Http\Controllers\TeamController;
 use App\Http\Controllers\VerifyEmailController;
 use Illuminate\Support\Facades\Route;
@@ -63,6 +64,7 @@ Route::middleware(['auth', 'throttle:60,1'])->group(function (): void {
     Route::get('/certificates/events/{event:id}/archive', CertificateArchiveController::class)->name('certificates.archive');
     Route::get('/certificates/templates/{template}/preview', CertificateTemplatePreviewController::class)->name('certificates.templates.preview');
     Route::get('/certificates/designs/{preset}/thumbnail', CertificatePresetImageController::class)->name('certificates.presets.thumbnail');
+    Route::get('/signatures/{signatory}/image', SignatureImageController::class)->withTrashed()->name('signatures.image');
 });
 
 // Razorpay server-to-server webhook (CSRF-exempt, signature verified)
@@ -95,6 +97,7 @@ Route::middleware(['auth', 'participant', 'verified.otp'])->group(function (): v
         Route::get('/registrations/{registration}/paper', [PaperSubmissionController::class, 'edit'])->name('papers.edit');
         Route::put('/registrations/{registration}/paper', [PaperSubmissionController::class, 'update'])->name('papers.update');
         Route::get('/papers/{paper}/download', [PaperSubmissionController::class, 'download'])->name('papers.download');
+        Route::get('/papers/{paper}/selection-letter', [PaperSubmissionController::class, 'selectionLetter'])->name('papers.selection-letter');
 
         Route::get('/feedback', [FeedbackController::class, 'index'])->name('feedback.index');
         Route::post('/feedback/{event}', [FeedbackController::class, 'store'])->name('feedback.store');
@@ -105,6 +108,7 @@ Route::middleware(['auth', 'participant', 'verified.otp'])->group(function (): v
         Route::post('/payments/registration-fee', [PaymentController::class, 'registrationFee'])->name('payments.registration-fee');
         Route::post('/registrations/{registration}/pay', [PaymentController::class, 'eventFee'])->name('payments.event-fee');
         Route::get('/payments/{payment}/checkout', [PaymentController::class, 'checkout'])->name('payments.checkout');
+        Route::get('/payments/{payment}/receipt', [PaymentController::class, 'receipt'])->name('payments.receipt');
         Route::post('/payments/callback', [PaymentController::class, 'callback'])->name('payments.callback');
     });
 });

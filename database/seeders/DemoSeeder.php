@@ -33,11 +33,15 @@ use App\Models\PaperSubmission;
 use App\Models\Participant;
 use App\Models\Payment;
 use App\Models\RegistrationMember;
+use App\Models\Signatory;
 use App\Models\Speaker;
 use App\Models\Sponsor;
 use App\Models\TeamMember;
 use App\Models\User;
 use App\Services\Certificates\CertificateIssuer;
+use App\Services\Certificates\CertificateRenderer;
+use App\Services\Signatures\SignatureDrawing;
+use App\Services\Signatures\SignatureImages;
 use App\Settings\BrandingSettings;
 use App\Settings\ContactSettings;
 use App\Settings\ContentSettings;
@@ -45,6 +49,7 @@ use App\Settings\PaymentSettings;
 use App\Settings\RegistrationSettings;
 use App\Settings\ScheduleSettings;
 use App\Settings\SetupSettings;
+use App\Settings\SignatureSettings;
 use App\Settings\SymposiumSettings;
 use App\Support\Branding;
 use Carbon\CarbonImmutable;
@@ -100,6 +105,7 @@ class DemoSeeder extends Seeder
             $this->payments($participants, $registrations, $staff['admin']);
             $this->papers($events, $registrations, $staff['admin']);
             $this->pastEventActivity($events, $registrations, $staff['coordinator']);
+            $this->signatories();
             $this->certificates($staff['admin']);
             $this->website();
             $this->communication($staff['admin'], $participants);
@@ -613,9 +619,12 @@ class DemoSeeder extends Seeder
             $field('{{ college.name }}', 24, 15, 'serif', true, '#111827'),
             $field('{{ symposium.full_name }} · {{ symposium.dates }}', 32.5, 10, 'sans', false, $primary, true),
         ];
+        $signatures = $this->demoSignatureSlots();
         $footer = [
-            $field('Event Coordinator', 176, 9, 'sans', false, '#4b5563', true, 38, 70),
-            $field('Principal', 176, 9, 'sans', false, '#4b5563', true, 126, 70),
+            ...($signatures === [] ? [
+                $field('Event Coordinator', 176, 9, 'sans', false, '#4b5563', true, 38, 70),
+                $field('Principal', 176, 9, 'sans', false, '#4b5563', true, 126, 70),
+            ] : []),
             $field('{{ certificate.code }}', 174, 7, 'mono', false, '#6b7280', false, 226, 50),
         ];
 
@@ -633,6 +642,7 @@ class DemoSeeder extends Seeder
                 ...$footer,
             ],
             'qr' => ['enabled' => true, 'x_mm' => 240, 'y_mm' => 150, 'size_mm' => 23],
+            'signatures' => $signatures,
             'is_default' => true,
             'is_active' => true,
         ]);
@@ -652,6 +662,7 @@ class DemoSeeder extends Seeder
                 ...$footer,
             ],
             'qr' => ['enabled' => true, 'x_mm' => 240, 'y_mm' => 150, 'size_mm' => 23],
+            'signatures' => $signatures,
             'is_default' => true,
             'is_active' => true,
         ]);
@@ -671,9 +682,65 @@ class DemoSeeder extends Seeder
         $this->command?->info('Certificates: '.IssuedCertificate::query()->count().' issued with "'.$participation->name.'" and "'.$winner->name.'".');
     }
 
+    /*
+    |--------------------------------------------------------------------------
+    | Signatories (signature images for certificates, letters and receipts)
+    |--------------------------------------------------------------------------
+    | Public so it can be applied to existing demo data without reseeding:
+    | php artisan tinker --execute '(new Database\Seeders\DemoSeeder)->signatories(); (new Database\Seeders\DemoSeeder)->certificates();'
+    */
+
+    public function signatories(): void
+    {
+        $people = [
+            ['Dr. R. Kavitha', 'Convenor & HOD – CSE', '#1e3a8a'],
+            ['Dr. S. Anand', 'Principal', '#111827'],
+            ['Prof. M. Lakshmi', 'Treasurer', '#1e40af'],
+        ];
+
+        $ids = [];
+
+        foreach ($people as $i => [$name, $designation, $ink]) {
+            $path = Signatory::DIRECTORY.'/demo-'.Str::slug($name).'.png';
+            Storage::disk(Signatory::DISK)->put($path, SignatureDrawing::png($name, hex: $ink));
+
+            $ids[] = Signatory::query()->updateOrCreate(['name' => $name], [
+                'designation' => $designation, 'signature_path' => $path, 'is_active' => true, 'sort_order' => $i,
+            ])->getKey();
+        }
+
+        $settings = app(SignatureSettings::class);
+        $settings->certificate_signatory_ids = [$ids[0], $ids[1]];
+        $settings->letter_signatory_ids = [$ids[0], $ids[1]];
+        $settings->receipt_signatory_id = $ids[2];
+        $settings->save();
+
+        // Certificates issued before signatures existed now carry them too.
+        $renderer = app(CertificateRenderer::class);
+
+        IssuedCertificate::query()->with('template')->whereNull('signatory_ids')->each(function (IssuedCertificate $certificate) use ($renderer): void {
+            $certificate->forceFill(['signatory_ids' => $renderer->currentSignatoryIds($certificate->template)])->saveQuietly();
+        });
+    }
+
+    /**
+     * Signature slots (each with its own line) for the first two certificate signatories.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function demoSignatureSlots(): array
+    {
+        $ids = app(SignatureImages::class)->configuredIds('certificate');
+
+        return collect([38, 126])->take(count($ids))->values()->map(fn (int $x, int $i): array => [
+            'signatory_id' => $ids[$i], 'x_mm' => $x, 'y_mm' => 147, 'width_mm' => 70, 'height_mm' => 14, 'size_pt' => 8,
+            'font' => 'sans', 'color' => '#374151', 'align' => 'center', 'show_name' => true, 'show_designation' => true, 'show_line' => true,
+        ])->all();
+    }
+
     /**
      * A4 landscape certificate background (150 dpi) drawn with GD: paper tone, guilloche bands,
-     * double border in the brand colours and signature lines.
+     * double border in the brand colours (signature slots draw their own lines).
      */
     private function certificateBackground(string $primary, string $accent): string
     {
@@ -731,12 +798,9 @@ class DemoSeeder extends Seeder
             }
         }
 
-        // Rule under the heading and signature lines.
-        $line = imagecolorallocate($image, 156, 163, 175);
+        // Rule under the heading.
         imagesetthickness($image, 2);
         imageline($image, $px(118), $px(46), $w - $px(118), $px(46), imagecolorallocate($image, $ar, $ag, $ab));
-        imageline($image, $px(48), $px(174), $px(98), $px(174), $line);
-        imageline($image, $px(136), $px(174), $px(186), $px(174), $line);
 
         ob_start();
         imagejpeg($image, null, 88);

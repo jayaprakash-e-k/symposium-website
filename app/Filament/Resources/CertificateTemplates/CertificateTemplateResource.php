@@ -9,6 +9,7 @@ use App\Filament\Resources\CertificateTemplates\Pages\ListCertificateTemplates;
 use App\Filament\Resources\Departments\DepartmentResource;
 use App\Filament\Support\DepartmentScope;
 use App\Models\CertificateTemplate;
+use App\Models\Signatory;
 use App\Services\Certificates\CertificateFonts;
 use App\Services\Certificates\CertificateLayout;
 use App\Services\Certificates\CertificatePresets;
@@ -97,6 +98,22 @@ class CertificateTemplateResource extends Resource
                                 ->itemLabel(fn (array $state): string => Str::limit(trim((string) ($state['content'] ?? '')) ?: 'Empty field', 60))
                                 ->addActionLabel('Add text field'),
                         ]),
+                    Section::make('Signatures')
+                        ->icon(Heroicon::OutlinedPencil)
+                        ->description('Place signature images on the page. Add signatories in Settings → Signatures.')
+                        ->collapsible()
+                        ->schema([
+                            Repeater::make('signatures')
+                                ->hiddenLabel()
+                                ->schema(static::signatureSchema())
+                                ->default([])
+                                ->maxItems(4)
+                                ->reorderable()
+                                ->collapsible()
+                                ->live()
+                                ->itemLabel(fn (array $state): string => Signatory::withTrashed()->find($state['signatory_id'] ?? null)?->label() ?? 'Signature')
+                                ->addActionLabel('Add signature'),
+                        ]),
                     Section::make('Verification QR code')
                         ->icon(Heroicon::OutlinedQrCode)
                         ->description('Links to the public verification page for this certificate.')
@@ -172,6 +189,39 @@ class CertificateTemplateResource extends Resource
     }
 
     /**
+     * @return array<int, mixed>
+     */
+    public static function signatureSchema(): array
+    {
+        return [
+            Grid::make(6)->schema([
+                Select::make('signatory_id')->label('Signatory')->required()->columnSpanFull()
+                    ->options(fn (mixed $state): array => Signatory::options() + (is_numeric($state) && ! array_key_exists((int) $state, Signatory::options()) ? [(int) $state => Signatory::withTrashed()->find($state)?->label().' (inactive)'] : []))
+                    ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
+                        if (! Signatory::withTrashed()->whereKey($value)->exists()) {
+                            $fail('Choose a signatory from Settings → Signatures.');
+                        }
+                    })
+                    ->live(),
+                static::millimetres('x_mm', 'X (mm)', 'width', 30),
+                static::millimetres('y_mm', 'Y (mm)', 'height', 160),
+                static::millimetres('width_mm', 'Width (mm)', 'width', 60)->minValue(10),
+                TextInput::make('height_mm')->label('Image height (mm)')->numeric()->minValue(6)->maxValue(40)->default(16)->required()->live(debounce: 500),
+                TextInput::make('size_pt')->label('Text size (pt)')->numeric()->minValue(5)->maxValue(24)->default(9)->required()->live(debounce: 500),
+                Select::make('font')->options(CertificateFonts::options())->default('instrument')->required()->selectablePlaceholder(false)->live(),
+                ColorPicker::make('color')->hex()->default('#111827')->required()->rule('regex:/^#[0-9a-fA-F]{6}$/')->live(debounce: 500)->columnSpan(2),
+                ToggleButtons::make('align')->options(['left' => 'Left', 'center' => 'Centre', 'right' => 'Right'])
+                    ->icons(['left' => Heroicon::Bars3BottomLeft, 'center' => Heroicon::Bars3, 'right' => Heroicon::Bars3BottomRight])
+                    ->default('center')->inline()->grouped()->required()->live()->columnSpan(2),
+                Toggle::make('show_name')->label('Name')->default(true)->inline(false)->live(),
+                Toggle::make('show_designation')->label('Designation')->default(true)->inline(false)->live(),
+                Toggle::make('show_line')->label('Line')->default(true)->inline(false)->live()
+                    ->helperText('Off when the background already has signature lines.'),
+            ]),
+        ];
+    }
+
+    /**
      * Numeric millimetre input limited to the page size for the chosen orientation.
      *
      * @param  'width'|'height'  $axis
@@ -240,7 +290,29 @@ class CertificateTemplateResource extends Resource
             'hasUnsavedUpload' => $pending,
             'boxes' => $layout->boxes(array_values((array) ($get('fields') ?? [])), app(CertificateVariables::class)->samples(), $orientation),
             'qrBox' => $layout->qr((array) ($get('qr') ?? []), $orientation),
+            'signatures' => static::previewSignatures(array_values((array) ($get('signatures') ?? [])), $orientation),
         ];
+    }
+
+    /**
+     * Signature slots for the browser preview (images through the permission-checked route).
+     *
+     * @param  array<int, mixed>  $slots
+     * @return list<array<string, mixed>>
+     */
+    public static function previewSignatures(array $slots, string $orientation): array
+    {
+        $people = Signatory::withTrashed()->whereKey(collect($slots)->pluck('signatory_id')->filter()->all())->get()->keyBy('id');
+
+        return collect(app(CertificateLayout::class)->signatures($slots, $orientation))
+            ->map(function (array $slot) use ($slots, $people): ?array {
+                $person = $people->get($slots[$slot['index']]['signatory_id'] ?? null);
+
+                return $person ? [...$slot, 'imageUrl' => route('signatures.image', $person), 'name' => $person->name, 'designation' => $person->designation] : null;
+            })
+            ->filter()
+            ->values()
+            ->all();
     }
 
     /**
@@ -286,6 +358,27 @@ class CertificateTemplateResource extends Resource
                 'align' => in_array($field['align'] ?? null, ['left', 'center', 'right'], true) ? $field['align'] : 'left',
                 'uppercase' => (bool) ($field['uppercase'] ?? false),
             ])
+            ->all();
+
+        $data['signatures'] = collect((array) ($data['signatures'] ?? []))
+            ->values()
+            ->filter(fn ($slot): bool => is_array($slot) && is_numeric($slot['signatory_id'] ?? null))
+            ->take(4)
+            ->map(fn (array $slot): array => [
+                'signatory_id' => (int) $slot['signatory_id'],
+                'x_mm' => $number($slot['x_mm'] ?? 0),
+                'y_mm' => $number($slot['y_mm'] ?? 0),
+                'width_mm' => $number($slot['width_mm'] ?? 60, 60),
+                'height_mm' => $number($slot['height_mm'] ?? 16, 16),
+                'size_pt' => $number($slot['size_pt'] ?? 9, 9),
+                'font' => array_key_exists($slot['font'] ?? '', CertificateFonts::FONTS) ? $slot['font'] : 'instrument',
+                'color' => Branding::color($slot['color'] ?? null, '#111827'),
+                'align' => in_array($slot['align'] ?? null, ['left', 'center', 'right'], true) ? $slot['align'] : 'center',
+                'show_name' => (bool) ($slot['show_name'] ?? true),
+                'show_designation' => (bool) ($slot['show_designation'] ?? true),
+                'show_line' => (bool) ($slot['show_line'] ?? true),
+            ])
+            ->values()
             ->all();
 
         $qr = (array) ($data['qr'] ?? []);

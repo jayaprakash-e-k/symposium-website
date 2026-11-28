@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\EventRegistration;
 use App\Models\Payment;
 use App\Services\PaymentService;
+use App\Services\PdfService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
@@ -19,7 +21,7 @@ class PaymentController extends Controller
 
         return view('participant.payments.index', [
             'participant' => $participant,
-            'payments' => $participant->payments()->with('payable')->latest()->get(),
+            'payments' => $participant->payments()->visibleToParticipant()->with('payable')->latest()->get(),
             'registrationFeeDue' => $payments->outstanding($participant),
             'eventDues' => $participant->ledRegistrations()->with('event')->get()
                 ->map(fn (EventRegistration $r) => ['registration' => $r, 'due' => $payments->outstanding($r)])
@@ -69,5 +71,15 @@ class PaymentController extends Controller
         $payment = $payments->confirmCheckout($request->user()->participant, $data['razorpay_order_id'], $data['razorpay_payment_id'], $data['razorpay_signature']);
 
         return redirect()->route('payments.index')->with('status', __('Payment of :amount received. Thank you!', ['amount' => $payment->formattedAmount()]));
+    }
+
+    /**
+     * Receipt PDF for one of the participant's paid payments.
+     */
+    public function receipt(Payment $payment, PdfService $pdf): Response
+    {
+        Gate::authorize('receipt', $payment);
+
+        return $pdf->paymentReceipt($payment)->download(PdfService::receiptFilename($payment));
     }
 }

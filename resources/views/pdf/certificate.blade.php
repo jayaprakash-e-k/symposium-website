@@ -17,9 +17,12 @@
     .title { font-family: 'Space Grotesk', 'DejaVu Sans', sans-serif; font-weight: bold; font-size: 58px; letter-spacing: -2.4px; line-height: 0.98; margin-top: 26px; }
     .name { font-family: 'Space Grotesk', 'DejaVu Sans', sans-serif; font-weight: bold; font-size: 38px; letter-spacing: -1.2px; line-height: 1.05; margin-top: 8px; }
     .text { font-size: 15px; color: #5b5a57; line-height: 1.55; margin-top: 12px; width: 760px; }
-    .signs { position: absolute; bottom: 104px; left: 72px; width: 760px; }
+    .signs { position: absolute; top: 584px; left: 72px; width: 760px; }
     .signs td { padding-right: 26px; vertical-align: top; }
     .line { border-top: 1px solid #111113; padding-top: 6px; }
+    .sig { height: 44px; }
+    .sig img { max-height: 44px; max-width: 150px; }
+    .sig-name { font-size: 11px; font-weight: bold; color: #111113; }
     .verify { position: absolute; bottom: 98px; right: 72px; width: 112px; background: #ffffff; border: 1px solid #111113; border-radius: 10px; padding: 6px; text-align: center; }
     .verify img { width: 98px; height: 98px; }
     .band { position: absolute; left: 0; right: 0; bottom: 0; }
@@ -89,7 +92,19 @@
         <table class="signs">
             <tr>
                 @foreach ($signatories as $signatory)
-                    <td style="width: {{ round(100 / max(1, count($signatories)), 2) }}%"><div class="line eyebrow">{{ $signatory }}</div></td>
+                    <td style="width: {{ round(100 / max(1, count($signatories)), 2) }}%">
+                        @if (filled($signatory['image'] ?? null))
+                            <div class="sig"><img src="{{ $signatory['image'] }}" alt=""></div>
+                        @else
+                            <div class="sig"></div>
+                        @endif
+                        @if (filled($signatory['name'] ?? null))
+                            <div class="line sig-name">{{ $signatory['name'] }}</div>
+                            <div class="eyebrow" style="margin-top: 2px;">{{ $signatory['designation'] }}</div>
+                        @else
+                            <div class="line eyebrow">{{ $signatory['label'] ?? '' }}</div>
+                        @endif
+                    </td>
                 @endforeach
             </tr>
         </table>

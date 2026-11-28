@@ -22,7 +22,7 @@ class IssuedCertificate extends Model
      */
     protected $fillable = [
         'type', 'certificate_template_id', 'participant_id', 'coordinator_id', 'event_id', 'event_result_id',
-        'position', 'recipient_name', 'recipient_email', 'data', 'issued_at', 'issued_by',
+        'position', 'recipient_name', 'recipient_email', 'data', 'signatory_ids', 'issued_at', 'issued_by',
     ];
 
     /**
@@ -33,6 +33,7 @@ class IssuedCertificate extends Model
         return [
             'type' => CertificateType::class,
             'data' => 'array',
+            'signatory_ids' => 'array',
             'position' => 'integer',
             'issued_at' => 'datetime',
             'revoked_at' => 'datetime',

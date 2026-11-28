@@ -43,7 +43,12 @@
                     @else
                         <p class="mt-2 text-sm text-slate-500">{{ __('No paper submitted yet.') }}</p>
                     @endif
-                    <a href="{{ route('papers.edit', $registration) }}" class="btn-secondary mt-4">{{ $registration->paperSubmission ? __('View / update paper') : __('Submit paper') }}</a>
+                    <div class="mt-4 flex flex-wrap gap-2">
+                        <a href="{{ route('papers.edit', $registration) }}" class="btn-secondary">{{ $registration->paperSubmission ? __('View / update paper') : __('Submit paper') }}</a>
+                        @if ($registration->paperSubmission?->status === \App\Enums\PaperStatus::Selected)
+                            <a href="{{ route('papers.selection-letter', $registration->paperSubmission) }}" class="btn-primary">{{ __('Download selection letter') }}</a>
+                        @endif
+                    </div>
                 </section>
             @endif
         </div>

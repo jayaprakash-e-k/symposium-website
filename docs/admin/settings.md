@@ -29,7 +29,8 @@ with your current settings.
   (2–6 letters, e.g. TNV → TNV0001) and **digits** (how many digits follow the prefix; applies
   to new participants), poster, **multi-department symposium**, description and vision.
 - **Certificates**: the labels printed under the signature lines of the built-in certificate
-  (up to four, left to right), e.g. Event Coordinator, Head of the Department, Principal.
+  (up to four, left to right), e.g. Event Coordinator, Head of the Department, Principal. They
+  are used only when no signatures are chosen in [Signatures](#signatures).
 - **When & where**: start and end, venue and the Google Maps embed link.
 
 1. **View poster** opens the generated poster page.
@@ -125,6 +126,29 @@ The tabs cover the landing page:
   says so.)
 - **Audit log → Keep audit log for**: how many days of [audit log](users-and-access.md#audit-log)
   to keep (30 to 3650).
+
+## Signatures
+
+**Settings → Signatures** (permission "Signatures") holds the people who sign documents and their
+signature images.
+
+1. **Add signatory**: name, designation (for example Principal, Convenor & HOD – CSE), department
+   (multi-department symposiums) and the **signature image** (PNG, JPG or WebP up to 2 MB). A
+   transparent PNG cropped close to the signature, about 600 × 200 px, looks best. Signature
+   images are stored privately: they are never on a public web address and only appear inside
+   generated PDFs and on this screen.
+2. **Where signatures are used** chooses who signs what:
+   - **Classic certificate**: up to four signatories, printed left to right in the order chosen
+     (signature, then name and designation under the line). Without any, the built-in
+     certificate prints the labels from [Symposium](#symposium).
+   - **Paper selection letter**: up to two signatories.
+   - **Payment receipts**: one signatory.
+3. Drag rows to reorder. Switch **Active** off to hide someone from the lists; **Remove** hides
+   them too. Either way, certificates, letters and receipts issued earlier keep printing the
+   signature they were issued with.
+
+Designed certificate templates place their own signatures in the
+[designer](symposium.md#the-designer).
 
 ## System & updates
 

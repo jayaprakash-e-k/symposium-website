@@ -86,7 +86,7 @@ Choosing **View** (or a search result) opens the registration.
 ![A registration](../images/admin/registration-detail.webp)
 
 It shows the event, team, leader, status, fee and outstanding amount, the paper submission (with
-**Open paper** and **Download file**), payments, and the result if the team won. The header has
+**Open paper**, **Download file** and, for selected papers, **Selection letter**), payments, and the result if the team won. The header has
 **Record fee** for fees collected at the desk and **Cancel registration**.
 
 The **Members** table at the bottom lists each member with their participant ID and college, and lets staff with
@@ -139,7 +139,9 @@ The codes only work while **On-spot self-registration** is on in
 1. **Actions** on each paper: **View** (title, abstract, team), **Download** the file, and
    **Select** or **Reject** (with **E-mail the team** on or off). Tick several papers to
    **Select papers** or **Reject papers** at once. Selected teams receive a selection letter (PDF)
-   with their e-mail.
+   with their e-mail. **Selection letter** (on selected papers) downloads it again; it is also on
+   the [registration details page](#registration-details). The letter is signed by the signatories
+   chosen in [Settings → Signatures](settings.md#signatures).
 2. **Export abstracts**: a spreadsheet of titles and abstracts for the jury.
 
 Coordinators need "Review papers" to change the status and "Download papers" to open files.
@@ -250,7 +252,16 @@ an image; PDF backgrounds are not supported.
   `{{ issued.date }}`, `{{ certificate.code }}`.
 - **X / Y / width** in millimetres from the top-left corner, **size** in points, **font**,
   **colour**, **alignment**, bold, italic and CAPS.
+- **Signatures**: **Add signature** places a signatory's signature image (from
+  [Settings → Signatures](settings.md#signatures)) on the page, with X / Y / width, image height,
+  the name and designation underneath (each can be switched off), text size, font, colour,
+  alignment and **Line** (turn it off when your background already has signature lines). Up to
+  four per template. Templates made from the gallery get signatures automatically when
+  certificate signatories are chosen.
 - **Verification QR code**: show or hide it, with its position and size.
+
+Each certificate remembers which signatures it was issued with, so changing the template later
+does not change certificates already issued (use **Re-issue** to update one).
 
 A template that already has certificates can't be deleted; turn **Active** off instead. Use
 **Duplicate** to make a variant.

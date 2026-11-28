@@ -7,8 +7,10 @@ use App\Enums\PaymentPurpose;
 use App\Enums\PaymentStatus;
 use App\Filament\Resources\Payments\Pages\ListPayments;
 use App\Models\Payment;
+use App\Services\PdfService;
 use App\Support\Money;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
@@ -18,6 +20,8 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Gate;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use UnitEnum;
 
 class PaymentResource extends Resource
@@ -61,7 +65,22 @@ class PaymentResource extends Resource
                     ->query(fn (Builder $query, array $data): Builder => $query
                         ->when($data['from'] ?? null, fn (Builder $q, $date) => $q->whereDate('paid_at', '>=', $date))
                         ->when($data['until'] ?? null, fn (Builder $q, $date) => $q->whereDate('paid_at', '<=', $date))),
-            ]);
+            ])
+            ->recordActions([static::receiptAction()]);
+    }
+
+    public static function receiptAction(): Action
+    {
+        return Action::make('receipt')
+            ->label('Receipt')
+            ->icon(Heroicon::OutlinedDocumentArrowDown)
+            ->color('gray')
+            ->visible(fn (Payment $record): bool => $record->isPaid() && Gate::allows('receipt', $record))
+            ->action(function (Payment $record, PdfService $pdf): StreamedResponse {
+                Gate::authorize('receipt', $record);
+
+                return response()->streamDownload(fn () => print ($pdf->paymentReceipt($record)->output()), PdfService::receiptFilename($record), ['Content-Type' => 'application/pdf']);
+            });
     }
 
     public static function getPages(): array

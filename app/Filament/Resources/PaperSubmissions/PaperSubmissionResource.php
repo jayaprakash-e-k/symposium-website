@@ -10,6 +10,7 @@ use App\Filament\Resources\Participants\ParticipantResource;
 use App\Filament\Support\DepartmentScope;
 use App\Mail\PaperResultMail;
 use App\Models\PaperSubmission;
+use App\Services\PdfService;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -118,6 +119,7 @@ class PaperSubmissionResource extends Resource
                 ActionGroup::make([
                     ViewAction::make(),
                     static::downloadAction(),
+                    static::selectionLetterAction(),
                     static::reviewAction(PaperStatus::Selected),
                     static::reviewAction(PaperStatus::Rejected),
                 ]),
@@ -154,6 +156,20 @@ class PaperSubmissionResource extends Resource
                 $name = Str::slug($record->registration->leader->code.'-'.$record->title).($extension ? '.'.$extension : '');
 
                 return $disk->download($record->file_path, $name);
+            });
+    }
+
+    public static function selectionLetterAction(): Action
+    {
+        return Action::make('selectionLetter')
+            ->label('Selection letter')
+            ->icon(Heroicon::OutlinedDocumentCheck)
+            ->color('gray')
+            ->visible(fn (PaperSubmission $record): bool => Gate::allows('selectionLetter', $record))
+            ->action(function (PaperSubmission $record, PdfService $pdf): StreamedResponse {
+                Gate::authorize('selectionLetter', $record);
+
+                return response()->streamDownload(fn () => print ($pdf->paperSelectionLetter($record)->output()), PdfService::selectionLetterFilename($record), ['Content-Type' => 'application/pdf']);
             });
     }
 

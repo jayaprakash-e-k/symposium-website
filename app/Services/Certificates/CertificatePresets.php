@@ -4,6 +4,7 @@ namespace App\Services\Certificates;
 
 use App\Enums\CertificateType;
 use App\Models\CertificateTemplate;
+use App\Services\Signatures\SignatureImages;
 use App\Settings\BrandingSettings;
 use App\Settings\SymposiumSettings;
 use App\Support\Branding;
@@ -225,7 +226,7 @@ class CertificatePresets
      *
      * @return list<array<string, mixed>>
      */
-    public function fields(string $key, CertificateType $type, bool $brandColours = false): array
+    public function fields(string $key, CertificateType $type, bool $brandColours = false, bool $signatureLabels = true): array
     {
         $preset = $this->preset($key);
         [$subtitle, $sentence] = self::WORDING[$type->value];
@@ -247,6 +248,10 @@ class CertificatePresets
         $fields = [];
 
         foreach ($preset['slots'] as $slot => $definition) {
+            if (! $signatureLabels && in_array($slot, ['sign_left', 'sign_right'], true)) {
+                continue;
+            }
+
             $fields[] = $this->field($content[$slot], $definition, $preset, $brandColours);
         }
 
@@ -323,17 +328,58 @@ class CertificatePresets
 
         Storage::disk('public')->put($path, $this->background($key, $brandColours), 'public');
 
+        $signatures = $this->signatureSlots($key, $brandColours);
+
         return CertificateTemplate::query()->create([
             'name' => $preset['name'].' — '.$type->getLabel(),
             'type' => $type,
             'orientation' => 'landscape',
             'background' => $path,
-            'fields' => $this->fields($key, $type, $brandColours),
+            'fields' => $this->fields($key, $type, $brandColours, signatureLabels: $signatures === []),
+            'signatures' => $signatures,
             'qr' => $this->qr($key),
             'is_default' => false,
             'is_active' => true,
             ...$attributes,
         ]);
+    }
+
+    /**
+     * Signature slots where the design prints its signature labels, bound to the first two signatories
+     * chosen for certificates in Settings → Signatures (none when no signatories are set up).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function signatureSlots(string $key, bool $brandColours = false): array
+    {
+        $preset = $this->preset($key);
+        $ids = array_slice(app(SignatureImages::class)->configuredIds('certificate'), 0, 2);
+        $slots = [];
+
+        foreach (['sign_left', 'sign_right'] as $i => $slot) {
+            if (! isset($ids[$i], $preset['slots'][$slot])) {
+                continue;
+            }
+
+            $label = $this->field('', $preset['slots'][$slot], $preset, $brandColours);
+
+            $slots[] = [
+                'signatory_id' => $ids[$i],
+                'x_mm' => $label['x_mm'],
+                'y_mm' => max(0, $label['y_mm'] - 17),
+                'width_mm' => $label['width_mm'],
+                'height_mm' => 15,
+                'size_pt' => $label['size_pt'],
+                'font' => $label['font'],
+                'color' => $label['color'],
+                'align' => $label['align'],
+                'show_name' => true,
+                'show_designation' => true,
+                'show_line' => true,
+            ];
+        }
+
+        return $slots;
     }
 
     /**

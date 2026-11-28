@@ -15,6 +15,9 @@ enum PaymentStatus: string implements HasColor, HasLabel
 
     case Refunded = 'refunded';
 
+    /** An online checkout that was opened but never completed. */
+    case Expired = 'expired';
+
     public function getLabel(): string
     {
         return match ($this) {
@@ -22,6 +25,7 @@ enum PaymentStatus: string implements HasColor, HasLabel
             self::Paid => 'Paid',
             self::Failed => 'Failed',
             self::Refunded => 'Refunded',
+            self::Expired => 'Not completed',
         };
     }
 
@@ -32,6 +36,7 @@ enum PaymentStatus: string implements HasColor, HasLabel
             self::Paid => 'success',
             self::Failed => 'danger',
             self::Refunded => 'gray',
+            self::Expired => 'gray',
         };
     }
 }

@@ -93,7 +93,8 @@ registration and chooses **Submit paper** (later **View / update paper**).
 - You can update the submission until the **paper submission deadline**. When you update it,
   leave the file empty to keep the current one.
 - The status changes to **Selected** or **Not selected** after review, and you are e-mailed.
-  Selected teams also get a selection letter.
+  Selected teams also get a selection letter by e-mail. Every team member can download it again
+  from the registration page (**My events** → the event) with **Download selection letter**.
 
 ## Payments
 
@@ -105,6 +106,8 @@ payment history.
 - With online payments on, choose **Pay online** to pay securely through Razorpay (cards, UPI,
   net banking, wallets). You are brought back to the site and e-mailed a receipt.
 - Otherwise, pay at the registration desk on the day; the organisers record it.
+- Every paid payment in the history has a **Receipt** link that downloads the signed receipt
+  (PDF). The same receipt is attached to the e-mail.
 
 ## Feedback
 

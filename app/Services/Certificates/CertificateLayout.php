@@ -57,6 +57,47 @@ class CertificateLayout
     }
 
     /**
+     * Signature slots placed in the designer, clamped to the page. `index` is the slot's position in
+     * the template (issued certificates record one signatory per slot).
+     *
+     * @param  array<int, mixed>  $slots
+     * @return list<array{index: int, x: float, y: float, width: float, height: float, align: string, show_name: bool, show_designation: bool, show_line: bool, size: float, color: string, font: string, pdf_font: string, css_font: string}>
+     */
+    public function signatures(array $slots, string $orientation = 'landscape'): array
+    {
+        [$pageWidth, $pageHeight] = CertificateTemplate::pageSizeFor($orientation);
+        $result = [];
+
+        foreach (array_values($slots) as $index => $slot) {
+            if (! is_array($slot)) {
+                continue;
+            }
+
+            $x = $this->clamp($slot['x_mm'] ?? 0, 0, $pageWidth - 10);
+            $font = (string) ($slot['font'] ?? 'instrument');
+
+            $result[] = [
+                'index' => $index,
+                'x' => $x,
+                'y' => $this->clamp($slot['y_mm'] ?? 0, 0, $pageHeight - 10),
+                'width' => $this->clamp($slot['width_mm'] ?? 60, 10, $pageWidth - $x),
+                'height' => $this->clamp($slot['height_mm'] ?? 16, 6, 40),
+                'align' => in_array($slot['align'] ?? null, ['left', 'center', 'right'], true) ? $slot['align'] : 'center',
+                'show_name' => (bool) ($slot['show_name'] ?? true),
+                'show_designation' => (bool) ($slot['show_designation'] ?? true),
+                'show_line' => (bool) ($slot['show_line'] ?? true),
+                'size' => $this->clamp($slot['size_pt'] ?? 9, 5, 24),
+                'color' => Branding::color(is_string($slot['color'] ?? null) ? $slot['color'] : null, '#111827'),
+                'font' => $font,
+                'pdf_font' => CertificateFonts::pdf($font),
+                'css_font' => CertificateFonts::css($font),
+            ];
+        }
+
+        return $result;
+    }
+
+    /**
      * @param  array<string, mixed>|null  $qr
      * @return array{x: float, y: float, size: float}|null
      */

@@ -20,6 +20,7 @@ use App\Models\PaperSubmission;
 use App\Models\Payment;
 use App\Models\RegistrationMember;
 use App\Services\PaymentService;
+use App\Services\PdfService;
 use App\Support\Money;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -134,6 +135,18 @@ class EventRegistrationResource extends Resource
                             Gate::authorize('download', $paper);
 
                             return static::downloadPaper($paper);
+                        }),
+                    Action::make('selectionLetter')
+                        ->label('Selection letter')
+                        ->icon(Heroicon::OutlinedDocumentCheck)
+                        ->color('gray')
+                        ->visible(fn (EventRegistration $record): bool => $record->paperSubmission !== null && Gate::allows('selectionLetter', $record->paperSubmission))
+                        ->action(function (EventRegistration $record, PdfService $pdf): StreamedResponse {
+                            $paper = $record->paperSubmission;
+                            abort_if($paper === null, 404);
+                            Gate::authorize('selectionLetter', $paper);
+
+                            return response()->streamDownload(fn () => print ($pdf->paperSelectionLetter($paper)->output()), PdfService::selectionLetterFilename($paper), ['Content-Type' => 'application/pdf']);
                         }),
                 ]),
             Section::make('Payments')->icon(Heroicon::OutlinedBanknotes)->columnSpanFull()

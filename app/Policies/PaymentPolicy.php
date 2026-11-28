@@ -18,6 +18,14 @@ class PaymentPolicy
     }
 
     /**
+     * Download the receipt PDF: paid payments only, by the payer or staff who can see payments.
+     */
+    public function receipt(User $user, Payment $payment): bool
+    {
+        return $payment->isPaid() && $this->view($user, $payment);
+    }
+
+    /**
      * Record on-spot / waived payments.
      */
     public function create(User $user): bool
