@@ -260,6 +260,8 @@ an image; PDF backgrounds are not supported.
   certificate signatories are chosen.
 - **Verification QR code**: show or hide it, with its position and size.
 
+![Signature slots in the designer](../images/admin/certificate-designer-signatures.webp)
+
 Each certificate remembers which signatures it was issued with, so changing the template later
 does not change certificates already issued (use **Re-issue** to update one).
 

@@ -179,7 +179,6 @@ class CertificateTemplateResource extends Resource
                 Select::make('font')->options(CertificateFonts::options())->default('instrument')->required()->selectablePlaceholder(false)->live()->columnSpan(2),
                 ColorPicker::make('color')->hex()->default('#111827')->required()->rule('regex:/^#[0-9a-fA-F]{6}$/')->live(debounce: 500)->columnSpan(2),
                 ToggleButtons::make('align')->options(['left' => 'Left', 'center' => 'Centre', 'right' => 'Right'])
-                    ->icons(['left' => Heroicon::Bars3BottomLeft, 'center' => Heroicon::Bars3, 'right' => Heroicon::Bars3BottomRight])
                     ->default('center')->inline()->grouped()->required()->live()->columnSpan(2),
                 Toggle::make('bold')->inline(false)->live(),
                 Toggle::make('italic')->inline(false)->live(),
@@ -211,7 +210,6 @@ class CertificateTemplateResource extends Resource
                 Select::make('font')->options(CertificateFonts::options())->default('instrument')->required()->selectablePlaceholder(false)->live(),
                 ColorPicker::make('color')->hex()->default('#111827')->required()->rule('regex:/^#[0-9a-fA-F]{6}$/')->live(debounce: 500)->columnSpan(2),
                 ToggleButtons::make('align')->options(['left' => 'Left', 'center' => 'Centre', 'right' => 'Right'])
-                    ->icons(['left' => Heroicon::Bars3BottomLeft, 'center' => Heroicon::Bars3, 'right' => Heroicon::Bars3BottomRight])
                     ->default('center')->inline()->grouped()->required()->live()->columnSpan(2),
                 Toggle::make('show_name')->label('Name')->default(true)->inline(false)->live(),
                 Toggle::make('show_designation')->label('Designation')->default(true)->inline(false)->live(),

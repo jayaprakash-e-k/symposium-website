@@ -184,6 +184,10 @@ module.exports = [
     { name: 'admin/settings-content', as: 'admin', url: '/admin/settings/content' },
     { name: 'admin/settings-security', as: 'admin', url: '/admin/settings/security', steps: [{ eval: "document.querySelectorAll('.fi-section-header-description, p, .fi-callout').forEach(el => { if (el.textContent.includes('REQUIRE_TWO_FACTOR_ROLES')) el.remove(); })" }] },
 
+    { name: 'admin/signatures', as: 'admin', url: '/admin/settings/signatures' },
+    { name: 'admin/certificate-designer-signatures', as: 'admin', url: '/admin/certificate-templates/1/edit', steps: [{ scroll: '.fi-section-header-heading:text-is("Signatures")' }, { eval: 'window.scrollBy(0, -80)' }] },
+    { name: 'participant/payments-receipt', as: 'participant', url: '/payments' },
+
     /* ---------------- Super admin & two-factor (docs-only accounts, see DocsAccountsSeeder) ---------------- */
     { name: 'admin/system', as: 'superAdmin', url: '/admin/system', annotate: [
         { target: { role: 'button', name: 'Check now' }, side: 'right' },

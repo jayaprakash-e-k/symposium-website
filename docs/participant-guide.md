@@ -109,6 +109,8 @@ payment history.
 - Every paid payment in the history has a **Receipt** link that downloads the signed receipt
   (PDF). The same receipt is attached to the e-mail.
 
+![Payment history with receipts](images/participant/payments-receipt.webp)
+
 ## Feedback
 
 After an event starts, **Feedback** asks you to rate it (1 to 5 stars) and leave a comment. You

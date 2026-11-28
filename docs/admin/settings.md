@@ -132,6 +132,8 @@ The tabs cover the landing page:
 **Settings → Signatures** (permission "Signatures") holds the people who sign documents and their
 signature images.
 
+![Signatures](../images/admin/signatures.webp)
+
 1. **Add signatory**: name, designation (for example Principal, Convenor & HOD – CSE), department
    (multi-department symposiums) and the **signature image** (PNG, JPG or WebP up to 2 MB). A
    transparent PNG cropped close to the signature, about 600 × 200 px, looks best. Signature
