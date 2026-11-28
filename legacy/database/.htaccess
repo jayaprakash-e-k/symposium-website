@@ -1,2 +1,0 @@
-# Block HTTP access to database dumps (Apache 2.4+). nginx ignores this file.
-Require all denied
