@@ -39,6 +39,7 @@ Want sample data instead? `php artisan migrate:fresh && php artisan db:seed --cl
 
 ## Documentation
 
+- [User guide](docs/README.md) — how to use every page, with screenshots (for organisers and participants)
 - [DEPLOY.md](DEPLOY.md) — production setup, web server, queues, payments, updates
 - [CREDITS.md](CREDITS.md) — third-party packages, fonts and images
 - `config/permissions.php` — every permission and default role
