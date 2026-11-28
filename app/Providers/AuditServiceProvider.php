@@ -98,6 +98,20 @@ class AuditServiceProvider extends ServiceProvider
         DepartmentUser::created(fn (DepartmentUser $pivot) => $assignments->departmentUser($pivot, assigned: true));
         DepartmentUser::deleted(fn (DepartmentUser $pivot) => $assignments->departmentUser($pivot, assigned: false));
 
+        // Deleting an event, coordinator, department or staff member removes its assignments by database
+        // cascade (no pivot events), so record them just before the delete.
+        $logCoordinatorAssignments = fn (string $column, Model $record) => CoordinatorEvent::query()
+            ->where($column, $record->getKey())->get()
+            ->each(fn (CoordinatorEvent $pivot) => $assignments->coordinatorEvent($pivot, assigned: false));
+        $logDepartmentAssignments = fn (string $column, Model $record) => DepartmentUser::query()
+            ->where($column, $record->getKey())->get()
+            ->each(fn (DepartmentUser $pivot) => $assignments->departmentUser($pivot, assigned: false));
+
+        Event::deleting(fn (Event $event) => $logCoordinatorAssignments('event_id', $event));
+        Coordinator::deleting(fn (Coordinator $coordinator) => $logCoordinatorAssignments('coordinator_id', $coordinator));
+        Department::deleting(fn (Department $department) => $logDepartmentAssignments('department_id', $department));
+        User::deleting(fn (User $user) => $logDepartmentAssignments('user_id', $user));
+
         Events::listen(SavingSettings::class, RecordSettingsChange::class);
         Events::subscribe(RecordAuthenticationEvent::class);
         Events::subscribe(RecordAccessChange::class);

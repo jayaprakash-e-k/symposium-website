@@ -63,6 +63,35 @@ class AssignmentAuditTest extends TestCase
         $this->assertSame($coordinator->user->name, $entry->properties['coordinator']);
     }
 
+    public function test_deleting_an_event_coordinator_or_department_records_the_removed_assignments(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+        [$coordinator, $other] = Coordinator::factory()->count(2)->create();
+        [$event, $kept] = Event::factory()->count(2)->create();
+        $coordinator->events()->attach([$event->id, $kept->id]);
+        $other->events()->attach($kept);
+        Activity::query()->delete();
+
+        $event->delete();
+        $other->delete();
+
+        $this->assertSame([
+            ['event' => 'unassigned', 'subject' => $event->id, 'person' => $coordinator->id],
+            ['event' => 'unassigned', 'subject' => $kept->id, 'person' => $other->id],
+        ], $this->assignmentLog());
+
+        $department = Department::factory()->create();
+        $staff = User::factory()->create();
+        $department->users()->attach($staff);
+        Activity::query()->delete();
+
+        $department->delete();
+
+        $this->assertSame([
+            ['event' => 'unassigned', 'subject' => $department->id, 'person' => $staff->id],
+        ], $this->assignmentLog(Department::class));
+    }
+
     public function test_assigning_coordinators_on_the_event_form_is_recorded(): void
     {
         $this->actingAs(User::factory()->admin()->create());
