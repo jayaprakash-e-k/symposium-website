@@ -27,7 +27,7 @@
                 @foreach ($letters as $i => $letter)<span style="--i: {{ $i }}">{!! $letter === ' ' ? '&nbsp;' : e($letter) !!}</span>@endforeach
             </span>
             <span aria-hidden="true" class="mt-1 flex items-end gap-6">
-                <span class="text-outline text-brand" data-reveal style="--reveal-index:3">{{ $symposium->edition }}</span>
+                <span class="text-transparent [-webkit-text-stroke:2px_var(--color-brand)]" data-reveal style="--reveal-index:3">{{ $symposium->edition }}</span>
                 <span class="hidden h-[0.08em] flex-1 translate-y-[-0.3em] bg-ink md:block" data-reveal style="--reveal-index:4"></span>
             </span>
         </h1>
