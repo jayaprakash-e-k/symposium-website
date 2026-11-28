@@ -1,0 +1,37 @@
+<?php
+
+namespace App\Policies;
+
+use App\Models\Payment;
+use App\Models\User;
+
+class PaymentPolicy
+{
+    public function viewAny(User $user): bool
+    {
+        return $user->can('payments.view');
+    }
+
+    public function view(User $user, Payment $payment): bool
+    {
+        return $user->can('payments.view') || $user->participant?->getKey() === $payment->participant_id;
+    }
+
+    /**
+     * Record on-spot / waived payments.
+     */
+    public function create(User $user): bool
+    {
+        return $user->can('payments.record');
+    }
+
+    public function update(User $user, Payment $payment): bool
+    {
+        return false;
+    }
+
+    public function delete(User $user, Payment $payment): bool
+    {
+        return false;
+    }
+}
