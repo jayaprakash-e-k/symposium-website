@@ -138,7 +138,7 @@ class Payment extends Model
      */
     public function receiptNumber(): string
     {
-        return 'RCPT-'.str_pad((string) $this->getKey(), 6, '0', STR_PAD_LEFT);
+        return 'RCPT-'.str_pad((string) $this->id, 6, '0', STR_PAD_LEFT);
     }
 
     public function formattedAmount(): string

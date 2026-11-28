@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\FormData;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -35,7 +36,7 @@ class UpdateChecker
 
     public function currentVersion(): string
     {
-        return (string) config('symposium.version', 'dev');
+        return FormData::textOf(config('symposium.version'), 'dev');
     }
 
     /**
@@ -43,7 +44,7 @@ class UpdateChecker
      */
     public function repository(): ?string
     {
-        $repository = trim((string) config('symposium.update_repository'));
+        $repository = trim(FormData::textOf(config('symposium.update_repository')));
 
         return preg_match('/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/', $repository) === 1 ? $repository : null;
     }
@@ -73,14 +74,14 @@ class UpdateChecker
             return [...$base, 'status' => 'unreachable', 'error' => $response->status() === 404 ? 'No published release found for this repository.' : 'GitHub responded with HTTP '.$response->status().'.'];
         }
 
-        $tag = (string) $response->json('tag_name', '');
+        $tag = FormData::textOf($response->json('tag_name'));
 
         if ($tag === '') {
             return [...$base, 'status' => 'unreachable', 'error' => 'The latest release has no version tag.'];
         }
 
         $latest = self::normalise($tag);
-        $url = (string) $response->json('html_url', '');
+        $url = FormData::textOf($response->json('html_url'));
 
         return [
             ...$base,
@@ -88,7 +89,7 @@ class UpdateChecker
             'latest' => $tag,
             'name' => is_string($response->json('name')) ? $response->json('name') : null,
             'published_at' => is_string($response->json('published_at')) ? $response->json('published_at') : null,
-            'notes_html' => Str::markdown(Str::limit((string) $response->json('body', ''), 20000), ['html_input' => 'escape', 'allow_unsafe_links' => false]),
+            'notes_html' => Str::markdown(Str::limit(FormData::textOf($response->json('body')), 20000), ['html_input' => 'escape', 'allow_unsafe_links' => false]),
             'url' => str_starts_with($url, 'https://github.com/') ? $url : null,
         ];
     }

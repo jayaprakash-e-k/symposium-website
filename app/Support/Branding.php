@@ -19,7 +19,7 @@ class Branding
         }
 
         $url = Storage::disk('public')->url($path);
-        $appUrl = rtrim((string) config('app.url'), '/');
+        $appUrl = rtrim(FormData::textOf(config('app.url')), '/');
 
         // Files on an external disk/CDN keep their own URL.
         if ($appUrl === '' || ! str_starts_with($url, $appUrl)) {

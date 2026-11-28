@@ -30,7 +30,7 @@ class SignatureImages
             return null;
         }
 
-        return $this->dataUris[$signatory->getKey()] ??= $this->read($signatory->signature_path);
+        return $this->dataUris[$signatory->id] ??= $this->read($signatory->signature_path);
     }
 
     /**
@@ -54,7 +54,7 @@ class SignatureImages
             ->map(fn (int $id): ?Signatory => $signatories->get($id))
             ->filter()
             ->map(fn (Signatory $signatory): array => [
-                'id' => $signatory->getKey(),
+                'id' => $signatory->id,
                 'name' => $signatory->name,
                 'designation' => $signatory->designation,
                 'image' => $this->dataUri($signatory),

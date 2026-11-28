@@ -14,6 +14,7 @@ use App\Models\RegistrationMember;
 use App\Services\Payments\PaymentGateway;
 use App\Settings\RegistrationSettings;
 use App\Settings\ScheduleSettings;
+use App\Support\FormData;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -203,7 +204,7 @@ class EventRegistrationService
             ->whereHas('user', fn ($q) => $q->where('is_active', true)->whereNotNull('email_verified_at'))
             ->get();
 
-        $missing = collect(array_diff($codes->all(), $members->pluck('code')->map(fn ($c): string => strtoupper((string) $c))->all()));
+        $missing = collect(array_diff($codes->all(), $members->pluck('code')->map(fn (mixed $c): string => strtoupper(FormData::textOf($c)))->all()));
 
         if ($missing->isNotEmpty()) {
             throw new DomainRuleException('No verified participant found with ID: '.$missing->implode(', '));

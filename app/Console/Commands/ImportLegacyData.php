@@ -23,6 +23,7 @@ use App\Models\RegistrationMember;
 use App\Models\User;
 use App\Settings\ContactSettings;
 use App\Settings\SymposiumSettings;
+use App\Support\FormData;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -168,7 +169,7 @@ class ImportLegacyData extends Command
                 $this->count('Events');
             }
 
-            $this->eventIds[mb_strtoupper($name)] = $event->getKey();
+            $this->eventIds[mb_strtoupper($name)] = $event->id;
         }
     }
 
@@ -187,7 +188,7 @@ class ImportLegacyData extends Command
             $existing = Participant::query()->where('code', $code)->first();
 
             if ($existing !== null) {
-                $this->participantIds[$code] = $existing->getKey();
+                $this->participantIds[$code] = $existing->id;
 
                 continue;
             }
@@ -226,7 +227,7 @@ class ImportLegacyData extends Command
                 $participant->forceFill(['fee_paid_at' => now()])->save();
             }
 
-            $this->participantIds[$code] = $participant->getKey();
+            $this->participantIds[$code] = $participant->id;
             $this->count('Participants');
         }
     }
@@ -443,7 +444,7 @@ class ImportLegacyData extends Command
         }
 
         // Legacy code stored htmlspecialchars()-encoded values.
-        $value = trim(html_entity_decode((string) $value, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        $value = trim(html_entity_decode(FormData::textOf($value), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
 
         return $value === '' ? null : $value;
     }
@@ -458,7 +459,7 @@ class ImportLegacyData extends Command
     private function date(mixed $value): ?CarbonImmutable
     {
         try {
-            return filled($value) ? CarbonImmutable::parse(str_replace('T', ' ', (string) $value)) : null;
+            return is_string($value) && trim($value) !== '' ? CarbonImmutable::parse(str_replace('T', ' ', $value)) : null;
         } catch (Throwable) {
             return null;
         }

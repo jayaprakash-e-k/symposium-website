@@ -14,6 +14,7 @@ use App\Models\IssuedCertificate;
 use App\Models\Participant;
 use App\Models\RegistrationMember;
 use App\Models\User;
+use App\Support\FormData;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -126,7 +127,7 @@ class CertificateIssuer
                 return $fresh;
             }
 
-            $positionChanged = $result !== null && ((int) $existing->position !== (int) $result->position || (int) $existing->event_result_id !== (int) $result->getKey());
+            $positionChanged = $result !== null && ($existing->position !== $result->position || FormData::intOf($existing->event_result_id) !== $result->id);
             $revokedBySystem = $existing->isRevoked() && $existing->revoked_reason === self::RESULTS_CHANGED;
 
             if ($positionChanged || $revokedBySystem) {

@@ -16,6 +16,7 @@ use App\Services\Certificates\CertificatePresets;
 use App\Services\Certificates\CertificateVariables;
 use App\Settings\BrandingSettings;
 use App\Support\Branding;
+use App\Support\FormData;
 use BackedEnum;
 use Closure;
 use Filament\Actions\Action;
@@ -33,6 +34,7 @@ use Filament\Forms\Components\ToggleButtons;
 use Filament\Forms\Components\ViewField;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
@@ -50,6 +52,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Livewire\Component as LivewireComponent;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Throwable;
 use UnitEnum;
@@ -162,7 +165,7 @@ class CertificateTemplateResource extends Resource
     }
 
     /**
-     * @return array<int, mixed>
+     * @return array<int, Component>
      */
     public static function fieldSchema(): array
     {
@@ -188,7 +191,7 @@ class CertificateTemplateResource extends Resource
     }
 
     /**
-     * @return array<int, mixed>
+     * @return array<int, Component>
      */
     public static function signatureSchema(): array
     {
@@ -227,7 +230,7 @@ class CertificateTemplateResource extends Resource
     private static function millimetres(string $name, string $label, string $axis, float $default): TextInput
     {
         $limit = function (Get $get) use ($axis, $name): int {
-            $orientation = str_starts_with($name, 'qr.') ? $get('orientation') : $get('../../orientation');
+            $orientation = FormData::textOf(str_starts_with($name, 'qr.') ? $get('orientation') : $get('../../orientation'), 'landscape');
             [$width, $height] = CertificateTemplate::pageSizeFor($orientation);
 
             return $axis === 'width' ? $width : $height;
@@ -240,7 +243,7 @@ class CertificateTemplateResource extends Resource
     public static function knownVariablesRule(): Closure
     {
         return fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
-            $unknown = app(CertificateVariables::class)->unknown((string) $value);
+            $unknown = app(CertificateVariables::class)->unknown(FormData::textOf($value));
 
             if ($unknown !== []) {
                 $fail('Unknown variable(s): '.implode(', ', $unknown).'. Use the variables listed on the right.');
@@ -286,9 +289,9 @@ class CertificateTemplateResource extends Resource
             'pageHeight' => $height,
             'backgroundUrl' => $backgroundUrl,
             'hasUnsavedUpload' => $pending,
-            'boxes' => $layout->boxes(array_values((array) ($get('fields') ?? [])), app(CertificateVariables::class)->samples(), $orientation),
-            'qrBox' => $layout->qr((array) ($get('qr') ?? []), $orientation),
-            'signatures' => static::previewSignatures(array_values((array) ($get('signatures') ?? [])), $orientation),
+            'boxes' => $layout->boxes(FormData::from($get('fields'))->all(), app(CertificateVariables::class)->samples(), $orientation),
+            'qrBox' => $layout->qr(FormData::from($get('qr'))->all(), $orientation),
+            'signatures' => static::previewSignatures(array_values(FormData::from($get('signatures'))->all()), $orientation),
         ];
     }
 
@@ -300,11 +303,12 @@ class CertificateTemplateResource extends Resource
      */
     public static function previewSignatures(array $slots, string $orientation): array
     {
-        $people = Signatory::withTrashed()->whereKey(collect($slots)->pluck('signatory_id')->filter()->all())->get()->keyBy('id');
+        $ids = array_map(fn (mixed $slot): ?int => FormData::from($slot)->nullableInt('signatory_id'), $slots);
+        $people = Signatory::withTrashed()->whereKey(array_filter($ids))->get()->keyBy('id');
 
         return array_values(collect(app(CertificateLayout::class)->signatures($slots, $orientation))
-            ->map(function (array $slot) use ($slots, $people): ?array {
-                $person = $people->get($slots[$slot['index']]['signatory_id'] ?? null);
+            ->map(function (array $slot) use ($ids, $people): ?array {
+                $person = $people->get($ids[$slot['index']] ?? null);
 
                 return $person ? [...$slot, 'imageUrl' => route('signatures.image', $person), 'name' => $person->name, 'designation' => $person->designation] : null;
             })
@@ -340,50 +344,46 @@ class CertificateTemplateResource extends Resource
     {
         $number = fn (mixed $value, float $default = 0): float => is_numeric($value) ? round((float) $value, 2) : $default;
 
-        $data['fields'] = collect((array) ($data['fields'] ?? []))
-            ->values()
-            ->map(fn (array $field): array => [
-                'content' => trim((string) ($field['content'] ?? '')),
-                'x_mm' => $number($field['x_mm'] ?? 0),
-                'y_mm' => $number($field['y_mm'] ?? 0),
-                'width_mm' => $number($field['width_mm'] ?? 100, 100),
-                'font' => array_key_exists($field['font'] ?? '', CertificateFonts::FONTS) ? $field['font'] : 'sans',
-                'size_pt' => $number($field['size_pt'] ?? 14, 14),
-                'bold' => (bool) ($field['bold'] ?? false),
-                'italic' => (bool) ($field['italic'] ?? false),
-                'color' => Branding::color($field['color'] ?? null, '#111827'),
-                'align' => in_array($field['align'] ?? null, ['left', 'center', 'right'], true) ? $field['align'] : 'left',
-                'uppercase' => (bool) ($field['uppercase'] ?? false),
-            ])
-            ->all();
+        $input = FormData::from($data);
+        $font = fn (FormData $row, string $default): string => array_key_exists($row->string('font'), CertificateFonts::FONTS) ? $row->string('font') : $default;
+        $align = fn (FormData $row, string $default): string => in_array($row->string('align'), ['left', 'center', 'right'], true) ? $row->string('align') : $default;
 
-        $data['signatures'] = collect((array) ($data['signatures'] ?? []))
-            ->values()
-            ->filter(fn ($slot): bool => is_array($slot) && is_numeric($slot['signatory_id'] ?? null))
-            ->take(4)
-            ->map(fn (array $slot): array => [
-                'signatory_id' => (int) $slot['signatory_id'],
-                'x_mm' => $number($slot['x_mm'] ?? 0),
-                'y_mm' => $number($slot['y_mm'] ?? 0),
-                'width_mm' => $number($slot['width_mm'] ?? 60, 60),
-                'height_mm' => $number($slot['height_mm'] ?? 16, 16),
-                'size_pt' => $number($slot['size_pt'] ?? 9, 9),
-                'font' => array_key_exists($slot['font'] ?? '', CertificateFonts::FONTS) ? $slot['font'] : 'instrument',
-                'color' => Branding::color($slot['color'] ?? null, '#111827'),
-                'align' => in_array($slot['align'] ?? null, ['left', 'center', 'right'], true) ? $slot['align'] : 'center',
-                'show_name' => (bool) ($slot['show_name'] ?? true),
-                'show_designation' => (bool) ($slot['show_designation'] ?? true),
-                'show_line' => (bool) ($slot['show_line'] ?? true),
-            ])
-            ->values()
-            ->all();
+        $data['fields'] = array_map(fn (FormData $field): array => [
+            'content' => trim($field->string('content')),
+            'x_mm' => $number($field->get('x_mm') ?? 0),
+            'y_mm' => $number($field->get('y_mm') ?? 0),
+            'width_mm' => $number($field->get('width_mm') ?? 100, 100),
+            'font' => $font($field, 'sans'),
+            'size_pt' => $number($field->get('size_pt') ?? 14, 14),
+            'bold' => $field->bool('bold'),
+            'italic' => $field->bool('italic'),
+            'color' => Branding::color($field->nullableString('color'), '#111827'),
+            'align' => $align($field, 'left'),
+            'uppercase' => $field->bool('uppercase'),
+        ], $input->rows('fields'));
 
-        $qr = (array) ($data['qr'] ?? []);
+        $signatures = array_filter($input->rows('signatures'), fn (FormData $slot): bool => $slot->nullableInt('signatory_id') !== null);
+        $data['signatures'] = array_map(fn (FormData $slot): array => [
+            'signatory_id' => $slot->int('signatory_id'),
+            'x_mm' => $number($slot->get('x_mm') ?? 0),
+            'y_mm' => $number($slot->get('y_mm') ?? 0),
+            'width_mm' => $number($slot->get('width_mm') ?? 60, 60),
+            'height_mm' => $number($slot->get('height_mm') ?? 16, 16),
+            'size_pt' => $number($slot->get('size_pt') ?? 9, 9),
+            'font' => $font($slot, 'instrument'),
+            'color' => Branding::color($slot->nullableString('color'), '#111827'),
+            'align' => $align($slot, 'center'),
+            'show_name' => $slot->bool('show_name', true),
+            'show_designation' => $slot->bool('show_designation', true),
+            'show_line' => $slot->bool('show_line', true),
+        ], array_slice(array_values($signatures), 0, 4));
+
+        $qr = $input->section('qr');
         $data['qr'] = [
-            'enabled' => (bool) ($qr['enabled'] ?? false),
-            'x_mm' => $number($qr['x_mm'] ?? 0),
-            'y_mm' => $number($qr['y_mm'] ?? 0),
-            'size_mm' => $number($qr['size_mm'] ?? 26, 26),
+            'enabled' => $qr->bool('enabled'),
+            'x_mm' => $number($qr->get('x_mm') ?? 0),
+            'y_mm' => $number($qr->get('y_mm') ?? 0),
+            'size_mm' => $number($qr->get('size_mm') ?? 26, 26),
         ];
 
         if (! DepartmentResource::isMultiDepartment()) {
@@ -457,7 +457,7 @@ class CertificateTemplateResource extends Resource
             ->label('Duplicate')
             ->icon(Heroicon::OutlinedDocumentDuplicate)
             ->visible(fn (): bool => Gate::allows('create', CertificateTemplate::class))
-            ->action(function (CertificateTemplate $record, mixed $livewire): void {
+            ->action(function (CertificateTemplate $record, LivewireComponent $livewire): void {
                 $copy = CertificateTemplate::query()->whereKey($record->getKey())->firstOrFail()->replicate(['is_default']);
                 $copy->name = Str::limit($record->name, 110, '').' (copy)';
                 $copy->is_default = false;
@@ -503,7 +503,7 @@ class CertificateTemplateResource extends Resource
                     ->view('filament.certificates.gallery')
                     ->required()
                     ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
-                        if (! app(CertificatePresets::class)->has($value)) {
+                        if (! is_string($value) || ! app(CertificatePresets::class)->has($value)) {
                             $fail('Choose one of the designs.');
                         }
                     })
@@ -512,7 +512,7 @@ class CertificateTemplateResource extends Resource
                         'designs' => static::galleryDesigns(self::certificateType($get('type')), (bool) $get('brand_colours')),
                     ]),
             ])
-            ->action(function (array $data, mixed $livewire): void {
+            ->action(function (array $data, LivewireComponent $livewire): void {
                 $type = self::certificateType($data['type'] ?? null);
                 $template = app(CertificatePresets::class)->createTemplate($data['preset'], $type, (bool) ($data['brand_colours'] ?? false), [
                     'is_default' => (bool) ($data['is_default'] ?? false),
@@ -525,7 +525,7 @@ class CertificateTemplateResource extends Resource
 
     private static function certificateType(mixed $state): CertificateType
     {
-        return $state instanceof CertificateType ? $state : (CertificateType::tryFrom((string) $state) ?? CertificateType::Participation);
+        return $state instanceof CertificateType ? $state : (CertificateType::tryFrom(FormData::textOf($state)) ?? CertificateType::Participation);
     }
 
     /**

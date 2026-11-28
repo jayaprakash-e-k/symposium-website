@@ -3,6 +3,7 @@
 namespace App\Exports\Concerns;
 
 use App\Exports\ExportFormat;
+use App\Support\FormData;
 use BackedEnum;
 use DateTimeInterface;
 use Filament\Support\Contracts\HasLabel;
@@ -66,7 +67,7 @@ trait SanitisesCells
             return $value;
         }
 
-        $value = (string) $value;
+        $value = FormData::textOf($value);
 
         return $this->format === ExportFormat::Csv ? self::neutralise($value) : $value;
     }

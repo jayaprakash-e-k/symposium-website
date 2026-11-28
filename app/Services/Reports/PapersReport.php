@@ -35,12 +35,12 @@ class PapersReport extends Report
         $statuses = PaperStatus::cases();
         $eventRows = $byEvent->map(function ($group, $event) use ($statuses) {
             $counts = $group->pluck('total', 'status');
-            $values = array_map(fn (PaperStatus $s) => (int) ($counts[$s->value] ?? 0), $statuses);
+            $values = array_map(fn (PaperStatus $s) => self::toInt($counts[$s->value] ?? 0), $statuses);
 
             return [$event, array_sum($values), ...$values];
         })->values();
 
-        $totals = array_map(fn (PaperStatus $s) => (int) $eventRows->sum(fn ($r) => $r[2 + array_search($s, $statuses, true)]), $statuses);
+        $totals = array_map(fn (PaperStatus $s) => self::toInt($eventRows->sum(fn ($r) => $r[2 + array_search($s, $statuses, true)])), $statuses);
         $total = array_sum($totals);
 
         // Turnaround in hours (computed in PHP: portable across MySQL and SQLite).
@@ -55,7 +55,7 @@ class PapersReport extends Report
             ->groupBy('users.id', 'users.name', 'paper_submissions.status')
             ->get()
             ->groupBy('reviewer')
-            ->map(fn ($group, $reviewer) => [$reviewer ?: __('Unknown'), (int) $group->sum('total'), (int) $group->firstWhere('status', PaperStatus::Selected->value)?->total, (int) $group->firstWhere('status', PaperStatus::Rejected->value)?->total])
+            ->map(fn ($group, $reviewer) => [$reviewer ?: __('Unknown'), self::toInt($group->sum('total')), self::toInt($group->firstWhere('status', PaperStatus::Selected->value)?->total), self::toInt($group->firstWhere('status', PaperStatus::Rejected->value)?->total)])
             ->sortByDesc(fn ($r) => $r[1])
             ->values();
 
@@ -69,7 +69,7 @@ class PapersReport extends Report
                 $this->stat(__('Average review time'), $avg === null ? '—' : ($avg >= 48 ? round($avg / 24, 1).' '.__('days') : round($avg, 1).' '.__('hours'))),
             ],
             'charts' => [
-                $this->chart(__('Submissions by status'), 'bar', $eventRows->pluck(0)->all(), collect($statuses)->mapWithKeys(fn (PaperStatus $s, $i) => [$s->getLabel() => $eventRows->pluck(2 + $i)->all()])->all()),
+                $this->chart(__('Submissions by status'), 'bar', self::labels($eventRows->pluck(0)), collect($statuses)->mapWithKeys(fn (PaperStatus $s, int $i): array => [$s->getLabel() => self::numbers($eventRows->pluck(2 + $i))])->all()),
             ],
             'tables' => [
                 $this->table(__('By event'), [__('Event'), __('Total'), ...array_map(fn (PaperStatus $s) => $s->getLabel(), $statuses)], $eventRows),

@@ -13,7 +13,7 @@ class ReportSheet extends SpreadsheetExport implements FromArray, WithTitle
 {
     /**
      * @param  list<string>  $columns
-     * @param  iterable<array<int, mixed>>  $rows
+     * @param  iterable<array-key, array<int, mixed>>  $rows
      */
     public function __construct(private string $title, private array $columns, private iterable $rows) {}
 
@@ -22,7 +22,13 @@ class ReportSheet extends SpreadsheetExport implements FromArray, WithTitle
      */
     public function array(): array
     {
-        return array_values(collect($this->rows)->map(fn ($row): array => array_values((array) $row))->all());
+        $rows = [];
+
+        foreach ($this->rows as $row) {
+            $rows[] = array_values($row);
+        }
+
+        return $rows;
     }
 
     /**

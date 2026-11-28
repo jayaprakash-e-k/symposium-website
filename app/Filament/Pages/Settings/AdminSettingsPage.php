@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages\Settings;
 
+use App\Support\FormData;
 use Carbon\CarbonImmutable;
 use Filament\Pages\SettingsPage;
 use UnitEnum;
@@ -50,7 +51,7 @@ abstract class AdminSettingsPage extends SettingsPage
     protected function mutateFormDataBeforeSave(array $data): array
     {
         foreach ($this->dateFields as $field) {
-            $data[$field] = filled($data[$field] ?? null) ? CarbonImmutable::parse($data[$field]) : null;
+            $data[$field] = FormData::dateOf($data[$field] ?? null);
         }
 
         return $data;

@@ -18,7 +18,7 @@ class OnspotRegistrationRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $this->merge(['email' => mb_strtolower(trim((string) $this->input('email')))]);
+        $this->merge(['email' => mb_strtolower(trim($this->string('email')->toString()))]);
     }
 
     /**

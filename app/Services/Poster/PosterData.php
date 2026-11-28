@@ -11,6 +11,7 @@ use App\Settings\RegistrationSettings;
 use App\Settings\ScheduleSettings;
 use App\Settings\SymposiumSettings;
 use App\Support\Branding;
+use App\Support\FormData;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Storage;
@@ -150,6 +151,6 @@ class PosterData
 
     private function local(?\DateTimeInterface $date): ?CarbonImmutable
     {
-        return $date ? CarbonImmutable::instance($date)->setTimezone(config('app.timezone')) : null;
+        return $date ? CarbonImmutable::instance($date)->setTimezone(FormData::textOf(config('app.timezone'), 'UTC')) : null;
     }
 }

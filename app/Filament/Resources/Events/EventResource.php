@@ -18,6 +18,7 @@ use App\Filament\Support\DepartmentScope;
 use App\Models\CertificateTemplate;
 use App\Models\Coordinator;
 use App\Models\Event;
+use App\Models\EventRegistration;
 use App\Models\User;
 use App\Support\Money;
 use BackedEnum;
@@ -285,8 +286,8 @@ class EventResource extends Resource
         return $event->registrations()
             ->with('leader.user')
             ->get()
-            ->mapWithKeys(fn ($registration): array => [
-                $registration->getKey() => trim(($registration->team_name ? $registration->team_name.' – ' : '').$registration->leader->user->name.' ('.$registration->leader->code.')'),
+            ->mapWithKeys(fn (EventRegistration $registration): array => [
+                $registration->id => trim(($registration->team_name ? $registration->team_name.' – ' : '').$registration->leader->user->name.' ('.$registration->leader->code.')'),
             ])
             ->all();
     }

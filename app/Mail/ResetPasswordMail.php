@@ -3,6 +3,7 @@
 namespace App\Mail;
 
 use App\Models\User;
+use App\Support\FormData;
 
 class ResetPasswordMail extends BrandedMailable
 {
@@ -22,7 +23,7 @@ class ResetPasswordMail extends BrandedMailable
     {
         return [
             'action_url' => route('password.reset', ['token' => $this->token, 'email' => $this->user->email]),
-            'expires_minutes' => (string) config('auth.passwords.'.config('auth.defaults.passwords').'.expire', 60),
+            'expires_minutes' => FormData::textOf(config('auth.passwords.'.FormData::textOf(config('auth.defaults.passwords'), 'users').'.expire'), '60'),
         ];
     }
 }

@@ -6,6 +6,7 @@ use App\Filament\Resources\Roles\Pages\CreateRole;
 use App\Filament\Resources\Roles\Pages\EditRole;
 use App\Filament\Resources\Roles\Pages\ListRoles;
 use App\Filament\Resources\Roles\Pages\ViewRole;
+use App\Support\FormData;
 use App\Support\PermissionRegistry;
 use BackedEnum;
 use Filament\Actions\ActionGroup;
@@ -57,7 +58,7 @@ class RoleResource extends Resource
 
     public static function label(Role $role): string
     {
-        return config("permissions.roles.{$role->name}.label") ?? str($role->name)->headline()->toString();
+        return FormData::textOf(config("permissions.roles.{$role->name}.label"), str($role->name)->headline()->toString());
     }
 
     public static function isSuperAdmin(?Role $role): bool
@@ -67,7 +68,7 @@ class RoleResource extends Resource
 
     public static function usersCount(Role $role): int
     {
-        return DB::table(config('permission.table_names.model_has_roles'))->where('role_id', $role->getKey())->count();
+        return DB::table(FormData::textOf(config('permission.table_names.model_has_roles'), 'model_has_roles'))->where('role_id', $role->getKey())->count();
     }
 
     /**

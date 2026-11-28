@@ -35,8 +35,8 @@ class TrendReport extends Report
         $registrations = $this->daily($scope->onEvents(DB::table('event_registrations'), 'event_registrations.event_id'), 'event_registrations.created_at', $from, $until);
 
         $days = collect(CarbonPeriod::create($from, '1 day', $until)->toArray())->map(fn ($d) => $d->toDateString());
-        $signupSeries = $days->map(fn ($d) => (int) ($signups[$d] ?? 0));
-        $registrationSeries = $days->map(fn ($d) => (int) ($registrations[$d] ?? 0));
+        $signupSeries = $days->map(fn ($d) => self::toInt($signups[$d] ?? 0));
+        $registrationSeries = $days->map(fn ($d) => self::toInt($registrations[$d] ?? 0));
 
         $running = 0;
         $cumulative = $signupSeries->map(function (int $n) use (&$running) {
@@ -46,7 +46,7 @@ class TrendReport extends Report
         $peak = $signupSeries->max();
         $peakIndex = $peak === null ? false : $signupSeries->search($peak);
         $peakDay = $peakIndex === false ? null : $days->get($peakIndex);
-        $totalSignups = $signupSeries->sum();
+        $totalSignups = array_sum($signupSeries->all());
 
         $top = $days->map(fn ($d, $i) => [$d, $signupSeries[$i], $registrationSeries[$i]])
             ->sortByDesc(fn ($r) => $r[1] * 1000 + $r[2])
@@ -59,9 +59,9 @@ class TrendReport extends Report
         return [
             'stats' => [
                 $this->stat(__('Sign-ups'), $totalSignups, $from->format('d M').' – '.$until->format('d M Y')),
-                $this->stat(__('Event registrations'), $registrationSeries->sum()),
+                $this->stat(__('Event registrations'), array_sum($registrationSeries->all())),
                 $this->stat(__('Average per day'), number_format($totalSignups / max(1, $days->count()), 1)),
-                $this->stat(__('Busiest day'), $totalSignups > 0 && $peakDay !== null ? CarbonImmutable::parse($peakDay)->format('d M') : '—', $totalSignups > 0 ? $this->text(':n sign-ups', ['n' => (int) $signupSeries->max()]) : null),
+                $this->stat(__('Busiest day'), $totalSignups > 0 && $peakDay !== null ? CarbonImmutable::parse($peakDay)->format('d M') : '—', $totalSignups > 0 ? $this->text(':n sign-ups', ['n' => self::toInt($signupSeries->max())]) : null),
             ],
             'charts' => [
                 $this->chart(__('Daily activity'), 'line', $labels, [__('Sign-ups') => $signupSeries->all(), __('Event registrations') => $registrationSeries->all()]),
@@ -88,7 +88,7 @@ class TrendReport extends Report
             })
             ->groupBy('day')
             ->pluck('total', 'day')
-            ->map(fn ($n) => (int) $n)
+            ->map(fn ($n) => self::toInt($n))
             ->all();
     }
 }

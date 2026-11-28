@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Notifications\ResetPasswordNotification;
 use App\Settings\SecuritySettings;
+use App\Support\PermissionRegistry;
 use Database\Factories\UserFactory;
 use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthentication;
 use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthenticationRecovery;
@@ -23,6 +24,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use SensitiveParameter;
+use Spatie\Permission\Models\Role;
 use Spatie\Permission\Traits\HasRoles;
 
 class User extends Authenticatable implements FilamentUser, HasAppAuthentication, HasAppAuthenticationRecovery, HasEmailAuthentication, HasName
@@ -171,9 +173,27 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         return $roles !== [] && $this->isStaff() && $this->hasAnyRole($roles);
     }
 
+    /**
+     * The names of this user's roles.
+     *
+     * @return list<string>
+     */
+    public function roleNames(): array
+    {
+        $names = [];
+
+        foreach ($this->roles as $role) {
+            if ($role instanceof Role) {
+                $names[] = $role->name;
+            }
+        }
+
+        return $names;
+    }
+
     public function isSuperAdmin(): bool
     {
-        return $this->hasRole(config('permissions.super_admin_role'));
+        return $this->hasRole(app(PermissionRegistry::class)->superAdminRole());
     }
 
     /**
@@ -219,7 +239,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     {
         $ids = $this->managedEventIds();
 
-        return $ids === null || $ids->contains($event instanceof Event ? $event->getKey() : $event);
+        return $ids === null || $ids->contains($event instanceof Event ? $event->id : $event);
     }
 
     public function hasVerifiedEmail(): bool

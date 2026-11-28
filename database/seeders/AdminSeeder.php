@@ -17,7 +17,7 @@ class AdminSeeder extends Seeder
 {
     public function run(): void
     {
-        $config = config('symposium.admin');
+        $config = config()->array('symposium.admin');
 
         if (User::role(Role::SuperAdmin->value)->exists()) {
             $this->command?->info('A super admin already exists; skipping.');
@@ -38,10 +38,12 @@ class AdminSeeder extends Seeder
             throw new RuntimeException('Cannot create the first admin: '.implode(' ', $validator->errors()->all()));
         }
 
+        $admin = $validator->safe();
+
         $user = User::query()->create([
-            'name' => $config['name'],
-            'email' => mb_strtolower($config['email']),
-            'password' => $config['password'],
+            'name' => $admin->string('name')->toString(),
+            'email' => $admin->string('email')->lower()->toString(),
+            'password' => $admin->string('password')->toString(),
         ]);
         $user->forceFill(['email_verified_at' => now()])->save();
         $user->assignRole(Role::SuperAdmin->value);

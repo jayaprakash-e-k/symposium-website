@@ -5,6 +5,7 @@ namespace App\Services\Mail;
 use App\Models\Event;
 use App\Models\User;
 use App\Settings\SymposiumSettings;
+use App\Support\FormData;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
@@ -69,8 +70,26 @@ class BroadcastAudience
         return Event::query()
             ->when($ids !== null, fn (Builder $q) => $q->whereIn('id', $ids))
             ->ordered()
-            ->pluck('name', 'id')
+            ->get(['id', 'name'])
+            ->mapWithKeys(fn (Event $event): array => [$event->id => $event->name])
             ->all();
+    }
+
+    /**
+     * The audience form state (or stored JSON) in the shape query() expects.
+     *
+     * @return array{type: string, events: list<int>, departments: list<int>, roles: list<string>}
+     */
+    public static function normalise(mixed $audience): array
+    {
+        $input = FormData::from($audience);
+
+        return [
+            'type' => $input->string('type'),
+            'events' => $input->ints('events'),
+            'departments' => $input->ints('departments'),
+            'roles' => $input->strings('roles'),
+        ];
     }
 
     /**

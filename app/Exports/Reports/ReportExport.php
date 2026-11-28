@@ -6,6 +6,7 @@ use App\Exports\Concerns\SanitisesCells;
 use App\Exports\ExportFormat;
 use App\Services\Reports\Report;
 use App\Services\Reports\ReportScope;
+use App\Support\FormData;
 use Illuminate\Support\Str;
 use Maatwebsite\Excel\Concerns\Export;
 use Maatwebsite\Excel\Concerns\WithMultipleSheets;
@@ -41,9 +42,10 @@ class ReportExport implements Export, WithMultipleSheets
         $used = [mb_strtolower(__('Summary'))];
 
         foreach ($this->data['tables'] as $table) {
-            $title = self::sheetTitle((string) ($table['title'] ?? __('Table')), $used);
+            $table = FormData::from($table);
+            $title = self::sheetTitle($table->string('title', __('Table')), $used);
             $used[] = mb_strtolower($title);
-            $sheets[] = $this->sheet($title, $table['columns'] ?? [], $table['rows'] ?? []);
+            $sheets[] = $this->sheet($title, $table->strings('columns'), self::rowsOf($table->get('rows')));
         }
 
         return $sheets;
@@ -99,12 +101,13 @@ class ReportExport implements Export, WithMultipleSheets
         $rows = [...$this->summaryRows()];
 
         foreach ($this->data['tables'] as $table) {
+            $table = FormData::from($table);
             $rows[] = [];
-            $rows[] = [$table['title']];
-            $rows[] = $table['columns'];
+            $rows[] = [$table->string('title')];
+            $rows[] = $table->strings('columns');
 
-            foreach ($table['rows'] as $row) {
-                $rows[] = array_values((array) $row);
+            foreach (self::rowsOf($table->get('rows')) as $row) {
+                $rows[] = $row;
             }
         }
 
@@ -112,8 +115,30 @@ class ReportExport implements Export, WithMultipleSheets
     }
 
     /**
+     * Table rows as lists of cell values (anything that isn't a row is skipped).
+     *
+     * @return list<array<int, mixed>>
+     */
+    private static function rowsOf(mixed $rows): array
+    {
+        if (! is_iterable($rows)) {
+            return [];
+        }
+
+        $list = [];
+
+        foreach ($rows as $row) {
+            if (is_array($row)) {
+                $list[] = array_values($row);
+            }
+        }
+
+        return $list;
+    }
+
+    /**
      * @param  list<string>  $columns
-     * @param  iterable<array<int, mixed>>  $rows
+     * @param  iterable<array-key, array<int, mixed>>  $rows
      */
     private function sheet(string $title, array $columns, iterable $rows): ReportSheet
     {

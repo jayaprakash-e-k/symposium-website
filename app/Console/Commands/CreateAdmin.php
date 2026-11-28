@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Enums\Role;
 use App\Models\User;
+use App\Support\FormData;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -16,8 +17,8 @@ class CreateAdmin extends Command
 {
     public function handle(): int
     {
-        $email = mb_strtolower((string) $this->argument('email'));
-        $password = (string) $this->secret('Password (min 12 characters)');
+        $email = mb_strtolower(FormData::textOf($this->argument('email')));
+        $password = FormData::textOf($this->secret('Password (min 12 characters)'));
 
         $validator = Validator::make(['email' => $email, 'password' => $password], [
             'email' => ['required', 'email:rfc'],

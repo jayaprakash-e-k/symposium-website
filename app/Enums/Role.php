@@ -2,6 +2,7 @@
 
 namespace App\Enums;
 
+use App\Support\FormData;
 use Filament\Support\Contracts\HasColor;
 use Filament\Support\Contracts\HasLabel;
 
@@ -24,11 +25,11 @@ enum Role: string implements HasColor, HasLabel
 
     public function getLabel(): string
     {
-        return config("permissions.roles.{$this->value}.label", $this->name);
+        return FormData::textOf(config("permissions.roles.{$this->value}.label"), $this->name);
     }
 
     public function getColor(): string
     {
-        return config("permissions.roles.{$this->value}.color", 'gray');
+        return FormData::textOf(config("permissions.roles.{$this->value}.color"), 'gray');
     }
 }

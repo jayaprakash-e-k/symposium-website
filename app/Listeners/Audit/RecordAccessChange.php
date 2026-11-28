@@ -4,6 +4,7 @@ namespace App\Listeners\Audit;
 
 use App\Support\AuditLogger;
 use App\Support\AuditSubjects;
+use App\Support\FormData;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Events\Dispatcher;
 use Illuminate\Support\Collection;
@@ -123,7 +124,7 @@ class RecordAccessChange
 
     private function key(Model $model, string $kind): string
     {
-        return $model::class.'#'.$model->getKey().'#'.$kind;
+        return $model::class.'#'.FormData::textOf($model->getKey()).'#'.$kind;
     }
 
     /**
@@ -138,7 +139,7 @@ class RecordAccessChange
 
         foreach ($items as $item) {
             if ($item instanceof Model) {
-                $names[] = (string) $item->getAttribute('name');
+                $names[] = FormData::textOf($item->getAttribute('name'));
             } elseif (is_int($item) || (is_string($item) && ctype_digit($item))) {
                 $ids[] = (int) $item;
             } elseif (is_string($item)) {
@@ -147,7 +148,7 @@ class RecordAccessChange
         }
 
         if ($ids !== []) {
-            $names = [...$names, ...$class::query()->whereKey($ids)->pluck('name')->all()];
+            $names = [...$names, ...array_filter($class::query()->whereKey($ids)->pluck('name')->all(), is_string(...))];
         }
 
         sort($names);

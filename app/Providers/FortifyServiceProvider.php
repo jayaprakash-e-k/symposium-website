@@ -11,6 +11,7 @@ use App\Http\Controllers\Auth\TwoFactorChallengeController;
 use App\Http\Responses\LoginResponse;
 use App\Http\Responses\RegisterResponse;
 use App\Models\User;
+use App\Support\FormData;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -53,9 +54,9 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::resetPasswordView(fn (Request $request) => view('auth.reset-password', ['request' => $request]));
 
         Fortify::authenticateUsing(function (Request $request): ?User {
-            $user = User::query()->where('email', mb_strtolower((string) $request->input(Fortify::username())))->first();
+            $user = User::query()->where('email', mb_strtolower($request->string(Fortify::username())->toString()))->first();
 
-            if ($user === null || ! Hash::check((string) $request->input('password'), $user->password)) {
+            if ($user === null || ! Hash::check($request->string('password')->toString(), $user->password)) {
                 return null;
             }
 
@@ -78,7 +79,7 @@ class FortifyServiceProvider extends ServiceProvider
             PrepareAuthenticatedSession::class,
         ]));
 
-        Route::middleware([...(array) config('fortify.middleware', ['web']), 'guest:'.config('fortify.guard', 'web')])->group(function (): void {
+        Route::middleware([...(array) config('fortify.middleware', ['web']), 'guest:'.FormData::textOf(config('fortify.guard'), 'web')])->group(function (): void {
             Route::get('/two-factor-challenge', [TwoFactorChallengeController::class, 'create'])->name('two-factor.login');
             Route::post('/two-factor-challenge', [TwoFactorChallengeController::class, 'store'])
                 ->middleware('throttle:two-factor')
@@ -91,7 +92,7 @@ class FortifyServiceProvider extends ServiceProvider
         RateLimiter::for('two-factor', fn (Request $request): Limit => Limit::perMinute(10)->by('two-factor|'.$request->ip()));
 
         RateLimiter::for('login', function (Request $request) {
-            $throttleKey = Str::transliterate(Str::lower((string) $request->input(Fortify::username())).'|'.$request->ip());
+            $throttleKey = Str::transliterate(Str::lower($request->string(Fortify::username())->toString()).'|'.$request->ip());
 
             return [
                 Limit::perMinute(5)->by($throttleKey),

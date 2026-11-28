@@ -27,7 +27,8 @@ class DepartmentScope
             ->when($user !== null && ! $user->canManageAllEvents() ? $user : null, fn (Builder $q, User $user) => $q->whereIn('id', $user->departments()->select('departments.id')))
             ->orderBy('sort_order')
             ->orderBy('name')
-            ->pluck('name', 'id')
+            ->get(['id', 'name'])
+            ->mapWithKeys(fn (Department $department): array => [$department->id => $department->name])
             ->all();
     }
 

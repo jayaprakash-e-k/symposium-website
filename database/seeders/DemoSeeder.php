@@ -117,7 +117,7 @@ class DemoSeeder extends Seeder
 
         $setup = app(SetupSettings::class);
         $setup->completed_at = $this->opens->subDays(3);
-        $setup->completed_by = User::query()->where('email', 'admin@example.com')->value('id');
+        $setup->completed_by = User::query()->where('email', 'admin@example.com')->first()?->id;
         $setup->save();
 
         $this->command?->info('Demo data ready. Sign in with admin@example.com / '.self::PASSWORD);
@@ -332,7 +332,7 @@ class DemoSeeder extends Seeder
             'fee_mode' => $e[7],
             'accepts_papers' => $e[8],
             'starts_at' => $e[9],
-            'ends_at' => $e[9]->addMinutes(fake()->randomElement([60, 90, 120])),
+            'ends_at' => $e[9]->addMinutes([60, 90, 120][fake()->numberBetween(0, 2)]),
             'venue' => $e[10],
             'is_featured' => $e[11],
             'capacity' => $e[3] ? 40 : 120,
@@ -714,7 +714,7 @@ class DemoSeeder extends Seeder
 
             $ids[] = Signatory::query()->updateOrCreate(['name' => $name], [
                 'designation' => $designation, 'signature_path' => $path, 'is_active' => true, 'sort_order' => $i,
-            ])->getKey();
+            ])->id;
         }
 
         $settings = app(SignatureSettings::class);
@@ -1087,8 +1087,10 @@ class DemoSeeder extends Seeder
         $credit = null;
 
         try {
-            $info = Http::timeout(10)->get("https://picsum.photos/id/{$picsumId}/info")->json();
-            $credit = isset($info['author'], $info['url']) ? "- {$path}: photo by {$info['author']} ({$info['url']}), Unsplash License" : null;
+            $info = Http::timeout(10)->get("https://picsum.photos/id/{$picsumId}/info");
+            $author = $info->json('author');
+            $url = $info->json('url');
+            $credit = is_string($author) && is_string($url) ? "- {$path}: photo by {$author} ({$url}), Unsplash License" : null;
         } catch (Throwable) {
             // No credit line when offline (the generated image needs none).
         }

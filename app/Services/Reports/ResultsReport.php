@@ -52,6 +52,10 @@ class ResultsReport extends Report
 
         foreach ($results as $result) {
             foreach ($result->registration->members->pluck('participant.college')->filter()->unique() as $college) {
+                if (! is_string($college)) {
+                    continue;
+                }
+
                 $points[$college] = ($points[$college] ?? 0) + (self::POINTS[$result->position] ?? 0);
                 $medals[$college][$result->position] = ($medals[$college][$result->position] ?? 0) + 1;
             }
@@ -71,8 +75,8 @@ class ResultsReport extends Report
                 $medals[$college][1] ?? 0,
                 $medals[$college][2] ?? 0,
                 $medals[$college][3] ?? 0,
-                (int) ($participation[$college]->people ?? 0),
-                (int) ($participation[$college]->entries ?? 0),
+                self::toInt($participation[$college]->people ?? 0),
+                self::toInt($participation[$college]->entries ?? 0),
             ])
             ->sortBy(fn ($r) => [-$r[1], -$r[2], -$r[5], $r[0]])
             ->values()
@@ -88,7 +92,7 @@ class ResultsReport extends Report
                 $this->stat(__('Leading college'), $leader && $leader[2] > 0 ? $leader[1] : '—', $leader && $leader[2] > 0 ? $this->text(':n points', ['n' => $leader[2]]) : null),
             ],
             'charts' => [
-                $this->chart(__('Top colleges by points'), 'bar', $leaderboard->take(10)->pluck(1)->all(), [__('Points') => $leaderboard->take(10)->pluck(2)->all()]),
+                $this->chart(__('Top colleges by points'), 'bar', self::labels($leaderboard->take(10)->pluck(1)), [__('Points') => self::numbers($leaderboard->take(10)->pluck(2))]),
             ],
             'tables' => [
                 $this->table(__('College leaderboard'), [__('Rank'), __('College'), __('Points'), __('1st'), __('2nd'), __('3rd'), __('Participants'), __('Entries')], $leaderboard),

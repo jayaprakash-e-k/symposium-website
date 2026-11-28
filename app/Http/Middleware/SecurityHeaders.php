@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\FormData;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -37,7 +38,7 @@ class SecurityHeaders
         $dev = app()->isLocal() ? ' http://localhost:5173 ws://localhost:5173 http://127.0.0.1:5173 ws://127.0.0.1:5173' : '';
 
         // The app's own canonical origin (APP_URL), e.g. Filament upload previews use absolute storage URLs.
-        $appOrigin = ($parts = parse_url((string) config('app.url'))) && isset($parts['scheme'], $parts['host'])
+        $appOrigin = ($parts = parse_url(FormData::textOf(config('app.url')))) && isset($parts['scheme'], $parts['host'])
             ? ' '.$parts['scheme'].'://'.$parts['host'].(isset($parts['port']) ? ':'.$parts['port'] : '')
             : '';
 

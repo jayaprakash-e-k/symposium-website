@@ -23,7 +23,14 @@ class PermissionRegistry
      */
     public function permissions(): array
     {
-        return config('permissions.permissions', []);
+        $permissions = [];
+
+        foreach (config()->array('permissions.permissions', []) as $name => $definition) {
+            $row = FormData::from($definition);
+            $permissions[(string) $name] = ['group' => $row->string('group'), 'label' => $row->string('label'), 'description' => $row->string('description')];
+        }
+
+        return $permissions;
     }
 
     /**
@@ -31,7 +38,14 @@ class PermissionRegistry
      */
     public function groups(): array
     {
-        return config('permissions.groups', []);
+        $groups = [];
+
+        foreach (config()->array('permissions.groups', []) as $key => $definition) {
+            $row = FormData::from($definition);
+            $groups[(string) $key] = ['label' => $row->string('label'), 'icon' => $row->string('icon'), 'description' => $row->string('description')];
+        }
+
+        return $groups;
     }
 
     /**
@@ -39,12 +53,25 @@ class PermissionRegistry
      */
     public function roles(): array
     {
-        return config('permissions.roles', []);
+        $roles = [];
+
+        foreach (config()->array('permissions.roles', []) as $name => $definition) {
+            $row = FormData::from($definition);
+            $permissions = $row->get('permissions');
+            $roles[(string) $name] = [
+                'label' => $row->string('label'),
+                'description' => $row->string('description'),
+                'color' => $row->string('color', 'gray'),
+                'permissions' => is_string($permissions) ? $permissions : $row->strings('permissions'),
+            ];
+        }
+
+        return $roles;
     }
 
     public function superAdminRole(): string
     {
-        return (string) config('permissions.super_admin_role', 'super-admin');
+        return config()->string('permissions.super_admin_role', 'super-admin');
     }
 
     public function isSystemRole(string $name): bool
@@ -112,7 +139,7 @@ class PermissionRegistry
      * Create missing permissions and roles. Existing role permissions are only
      * reset when requested, so admin changes in the UI survive deploys.
      *
-     * @return array{permissions_created: int, roles_created: int, roles_reset: int, permissions_removed: int}
+     * @return array{permissions_created: int, roles_created: int, roles_reset: int, new_defaults_granted: int, permissions_removed: int}
      */
     public function sync(bool $resetRoles = false, bool $prune = false): array
     {
@@ -127,10 +154,11 @@ class PermissionRegistry
         }
 
         if ($prune) {
-            $stats['permissions_removed'] = Permission::query()
+            $removed = Permission::query()
                 ->where('guard_name', self::GUARD)
                 ->whereNotIn('name', array_keys($this->permissions()))
                 ->delete();
+            $stats['permissions_removed'] = is_int($removed) ? $removed : 0;
         }
 
         foreach ($this->roles() as $name => $definition) {
@@ -173,7 +201,7 @@ class PermissionRegistry
             return [];
         }
 
-        return array_values(DB::table('role_default_permissions')->where('role', $role)->pluck('permission')->all());
+        return array_values(array_filter(DB::table('role_default_permissions')->where('role', $role)->pluck('permission')->all(), is_string(...)));
     }
 
     /**

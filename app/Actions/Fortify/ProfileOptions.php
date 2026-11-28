@@ -3,6 +3,7 @@
 namespace App\Actions\Fortify;
 
 use App\Settings\RegistrationSettings;
+use App\Support\FormData;
 
 /**
  * Allowed values for participant academic details (configured in Settings → Registration).
@@ -53,6 +54,6 @@ final class ProfileOptions
      */
     private function clean(array $values): array
     {
-        return array_values(array_unique(array_filter(array_map(fn ($value): string => trim((string) $value), $values), fn (string $value): bool => $value !== '')));
+        return array_values(array_unique(array_filter(array_map(fn (mixed $value): string => trim(FormData::textOf($value)), $values), fn (string $value): bool => $value !== '')));
     }
 }

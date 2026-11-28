@@ -47,7 +47,7 @@ class ParticipantsImport extends StringValueBinder implements ToCollection, With
                 return;
             }
 
-            $this->importer->importRow($row->all(), $this->line, $this->sendInvites, $this->result);
+            $this->importer->importRow(self::cells($row), $this->line, $this->sendInvites, $this->result);
         }
     }
 
@@ -62,5 +62,21 @@ class ParticipantsImport extends StringValueBinder implements ToCollection, With
     public function result(): array
     {
         return $this->result;
+    }
+
+    /**
+     * A sheet row keyed by heading (rows that aren't arrays or collections come back empty).
+     *
+     * @return array<string, mixed>
+     */
+    private static function cells(mixed $row): array
+    {
+        $cells = [];
+
+        foreach ($row instanceof Collection ? $row->all() : (is_array($row) ? $row : []) as $heading => $value) {
+            $cells[(string) $heading] = $value;
+        }
+
+        return $cells;
     }
 }

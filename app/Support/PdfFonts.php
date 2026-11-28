@@ -40,7 +40,7 @@ final class PdfFonts
      */
     public static function pdfCss(iterable $families = self::THEME): string
     {
-        File::ensureDirectoryExists((string) config('dompdf.options.font_dir', storage_path('fonts')));
+        File::ensureDirectoryExists(FormData::textOf(config('dompdf.options.font_dir'), storage_path('fonts')));
 
         return self::css($families, fn (string $file): string => public_path(self::DIRECTORY.'/'.$file));
     }

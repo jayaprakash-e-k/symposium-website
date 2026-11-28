@@ -4,6 +4,7 @@ namespace App\Filament\Pages\Settings;
 
 use App\Services\Poster\PosterGenerator;
 use App\Settings\SymposiumSettings;
+use App\Support\FormData;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DateTimePicker;
@@ -96,9 +97,9 @@ class ManageSymposium extends AdminSettingsPage
 
     protected function mutateFormDataBeforeSave(array $data): array
     {
-        $data['participant_code_digits'] = (int) $data['participant_code_digits'];
-        $data['certificate_signatories'] = collect((array) ($data['certificate_signatories'] ?? []))
-            ->map(fn ($label): string => trim((string) $label))->filter()->take(4)->values()->all();
+        $input = FormData::from($data);
+        $data['participant_code_digits'] = $input->int('participant_code_digits', 4);
+        $data['certificate_signatories'] = array_slice(array_map(trim(...), $input->strings('certificate_signatories')), 0, 4);
 
         return parent::mutateFormDataBeforeSave($data);
     }

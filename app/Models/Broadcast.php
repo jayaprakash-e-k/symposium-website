@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\FormData;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -59,8 +60,8 @@ class Broadcast extends Model
         $counts = $this->recipients()->toBase()->selectRaw('status, COUNT(*) as aggregate')->groupBy('status')->pluck('aggregate', 'status');
 
         $this->forceFill([
-            'sent_count' => (int) ($counts[BroadcastRecipient::SENT] ?? 0),
-            'failed_count' => (int) ($counts[BroadcastRecipient::FAILED] ?? 0),
+            'sent_count' => FormData::from($counts->all())->int(BroadcastRecipient::SENT),
+            'failed_count' => FormData::from($counts->all())->int(BroadcastRecipient::FAILED),
         ])->save();
     }
 }

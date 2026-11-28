@@ -8,6 +8,7 @@ use App\Exceptions\DomainRuleException;
 use App\Mail\CoordinatorInvitationMail;
 use App\Models\Coordinator;
 use App\Models\User;
+use App\Support\FormData;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Password;
@@ -27,18 +28,18 @@ class InviteCoordinator
      */
     public static function input(array $validated): array
     {
-        $optional = fn (string $key): ?string => filled($validated[$key] ?? null) ? (string) $validated[$key] : null;
-        $position = $validated['position'] ?? '';
+        $input = FormData::from($validated);
+        $position = $input->get('position');
 
         return [
-            'name' => (string) ($validated['name'] ?? ''),
-            'email' => (string) ($validated['email'] ?? ''),
-            'phone' => $optional('phone'),
-            'identifier' => $optional('identifier'),
-            'department' => $optional('department'),
-            'position' => $position instanceof CoordinatorPosition ? $position : (string) $position,
-            'role' => $optional('role'),
-            'events' => array_values(array_map('intval', (array) ($validated['events'] ?? []))),
+            'name' => $input->string('name'),
+            'email' => $input->string('email'),
+            'phone' => $input->nullableString('phone'),
+            'identifier' => $input->nullableString('identifier'),
+            'department' => $input->nullableString('department'),
+            'position' => $position instanceof CoordinatorPosition ? $position : $input->string('position'),
+            'role' => $input->nullableString('role'),
+            'events' => $input->ints('events'),
         ];
     }
 

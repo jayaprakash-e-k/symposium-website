@@ -7,6 +7,7 @@ use App\Filament\Resources\Coordinators\CoordinatorResource;
 use App\Filament\Support\StaffRoles;
 use App\Models\Coordinator;
 use App\Support\CurrentUser;
+use App\Support\FormData;
 use Filament\Actions\DeleteAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
@@ -47,7 +48,7 @@ class EditCoordinator extends EditRecord
      */
     protected function mutateFormDataBeforeSave(array $data): array
     {
-        $this->pendingRole = $data['role'] ?? null;
+        $this->pendingRole = FormData::from($data)->nullableString('role');
         unset($data['role']);
 
         return $data;

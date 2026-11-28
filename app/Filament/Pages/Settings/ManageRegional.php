@@ -4,6 +4,7 @@ namespace App\Filament\Pages\Settings;
 
 use App\Enums\PhoneFormat;
 use App\Settings\RegionalSettings;
+use App\Support\FormData;
 use App\Support\Money;
 use BackedEnum;
 use Filament\Forms\Components\Select;
@@ -72,7 +73,7 @@ class ManageRegional extends AdminSettingsPage
 
     protected function mutateFormDataBeforeSave(array $data): array
     {
-        $data['phone_format'] = $data['phone_format'] instanceof PhoneFormat ? $data['phone_format']->value : (string) $data['phone_format'];
+        $data['phone_format'] = FormData::from($data)->string('phone_format', PhoneFormat::IndianMobile->value);
 
         return parent::mutateFormDataBeforeSave($data);
     }

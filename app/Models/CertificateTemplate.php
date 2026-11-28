@@ -49,7 +49,7 @@ class CertificateTemplate extends Model
         static::updated(function (CertificateTemplate $template): void {
             $original = $template->getOriginal('background');
 
-            if ($template->wasChanged('background') && filled($original)) {
+            if ($template->wasChanged('background') && is_string($original) && $original !== '') {
                 Storage::disk('public')->delete($original);
             }
         });

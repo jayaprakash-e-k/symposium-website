@@ -18,6 +18,10 @@ use InvalidArgumentException;
  *
  * Backgrounds are 256-colour PNGs, so a design's key colour can be swapped for the college's brand
  * colour by rewriting the palette (no image library beyond GD needed).
+ *
+ * @phpstan-type SlotDefinition array{0: float|int, 1: float|int, 2: float|int, 3: float|int, 4: string, 5: string, 6: string, 7: string}
+ * @phpstan-type ExtraDefinition array{0: string, 1: float|int, 2: float|int, 3: float|int, 4: float|int, 5: string, 6: string, 7: string, 8: string}
+ * @phpstan-type PresetField array{content: string, x_mm: float|int, y_mm: float|int, width_mm: float|int, font: string, size_pt: float|int, bold: bool, italic: bool, color: string, align: string, uppercase: bool}
  */
 class CertificatePresets
 {
@@ -50,7 +54,7 @@ class CertificatePresets
      * Each slot is [x mm, y mm, width mm, size pt, font, colour, align, style], where colour may be
      * the token "key" or "accent" and style is any of b (bold), i (italic), u (uppercase).
      *
-     * @return array<string, array{name: string, description: string, key: ?string, accent: ?string, paper: string, qr: array{0: float|int, 1: float|int, 2: float|int}, slots: array<string, array<int, mixed>>, extras?: list<array<int, mixed>>}>
+     * @return array<string, array{name: string, description: string, key: ?string, accent: ?string, paper: string, qr: array{0: float|int, 1: float|int, 2: float|int}, slots: array<string, SlotDefinition>, extras?: list<ExtraDefinition>}>
      */
     public function all(): array
     {
@@ -255,8 +259,8 @@ class CertificatePresets
             $fields[] = $this->field($content[$slot], $definition, $preset, $brandColours);
         }
 
-        foreach ($preset['extras'] ?? [] as $extra) {
-            $fields[] = $this->field((string) array_shift($extra), $extra, $preset, $brandColours);
+        foreach ($preset['extras'] ?? [] as [$text, $x, $y, $width, $size, $font, $colour, $align, $style]) {
+            $fields[] = $this->field($text, [$x, $y, $width, $size, $font, $colour, $align, $style], $preset, $brandColours);
         }
 
         return $fields;
@@ -383,7 +387,7 @@ class CertificatePresets
     }
 
     /**
-     * @return array{name: string, description: string, key: ?string, accent: ?string, paper: string, qr: array{0: float|int, 1: float|int, 2: float|int}, slots: array<string, array<int, mixed>>, extras?: list<array<int, mixed>>}
+     * @return array{name: string, description: string, key: ?string, accent: ?string, paper: string, qr: array{0: float|int, 1: float|int, 2: float|int}, slots: array<string, SlotDefinition>, extras?: list<ExtraDefinition>}
      */
     private function preset(string $key): array
     {
@@ -391,16 +395,16 @@ class CertificatePresets
     }
 
     /**
-     * @param  array<int, mixed>  $definition
-     * @param  array<string, mixed>  $preset
-     * @return array<string, mixed>
+     * @param  SlotDefinition  $definition
+     * @param  array{key: ?string, accent: ?string}  $preset
+     * @return PresetField
      */
     private function field(string $content, array $definition, array $preset, bool $brandColours): array
     {
         [$x, $y, $width, $size, $font, $colour, $align, $style] = $definition;
 
         if (in_array($colour, ['key', 'accent'], true)) {
-            $colour = $brandColours ? $this->readable($this->brandColour($colour)) : $preset[$colour];
+            $colour = $brandColours ? $this->readable($this->brandColour($colour)) : ($preset[$colour] ?? self::INK);
         }
 
         return [

@@ -4,6 +4,7 @@ namespace App\Filament\Pages\Settings;
 
 use App\Settings\SecuritySettings;
 use App\Support\AuditRetention;
+use App\Support\FormData;
 use BackedEnum;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\TextInput;
@@ -64,20 +65,23 @@ class ManageSecurity extends AdminSettingsPage
      */
     public static function staffRoles(): array
     {
-        $participant = (string) config('permissions.participant_role', 'participant');
+        $participant = FormData::textOf(config('permissions.participant_role'), 'participant');
+        $roles = [];
 
-        return Role::query()
-            ->where('name', '!=', $participant)
-            ->orderBy('name')
-            ->pluck('name')
-            ->mapWithKeys(fn (string $name): array => [$name => (string) config("permissions.roles.{$name}.label", str($name)->headline())])
-            ->all();
+        foreach (Role::query()->where('name', '!=', $participant)->orderBy('name')->pluck('name') as $name) {
+            if (is_string($name)) {
+                $roles[$name] = FormData::textOf(config("permissions.roles.{$name}.label"), str($name)->headline()->toString());
+            }
+        }
+
+        return $roles;
     }
 
     protected function mutateFormDataBeforeSave(array $data): array
     {
-        $data['two_factor_required_roles'] = array_values(array_intersect((array) ($data['two_factor_required_roles'] ?? []), array_keys(self::staffRoles())));
-        $data['activity_log_retention_days'] = (int) $data['activity_log_retention_days'];
+        $input = FormData::from($data);
+        $data['two_factor_required_roles'] = array_values(array_intersect($input->strings('two_factor_required_roles'), array_keys(self::staffRoles())));
+        $data['activity_log_retention_days'] = $input->int('activity_log_retention_days');
 
         return parent::mutateFormDataBeforeSave($data);
     }

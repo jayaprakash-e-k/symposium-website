@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -11,14 +12,12 @@ return new class extends Migration
      */
     public function up(): void
     {
-        $teams = config('permission.teams');
-        $tableNames = config('permission.table_names');
-        $columnNames = config('permission.column_names');
-        $pivotRole = $columnNames['role_pivot_key'] ?? 'role_id';
-        $pivotPermission = $columnNames['permission_pivot_key'] ?? 'permission_id';
-
-        throw_if(empty($tableNames), 'Error: config/permission.php not loaded. Run [php artisan config:clear] and try again.');
-        throw_if($teams && empty($columnNames['team_foreign_key'] ?? null), 'Error: team_foreign_key on config/permission.php not loaded. Run [php artisan config:clear] and try again.');
+        $teams = config()->boolean('permission.teams');
+        $testing = config('permission.testing') === true;
+        $tableNames = $this->tableNames();
+        $columnNames = $this->columnNames();
+        $pivotRole = $columnNames['role_pivot_key'];
+        $pivotPermission = $columnNames['permission_pivot_key'];
 
         /**
          * See `docs/prerequisites.md` for suggested lengths on 'name' and 'guard_name' if "1071 Specified key was too long" errors are encountered.
@@ -35,16 +34,16 @@ return new class extends Migration
         /**
          * See `docs/prerequisites.md` for suggested lengths on 'name' and 'guard_name' if "1071 Specified key was too long" errors are encountered.
          */
-        Schema::create($tableNames['roles'], static function (Blueprint $table) use ($teams, $columnNames) {
+        Schema::create($tableNames['roles'], static function (Blueprint $table) use ($teams, $testing, $columnNames) {
             $table->id(); // role id
-            if ($teams || config('permission.testing')) { // permission.testing is a fix for sqlite testing
+            if ($teams || $testing) { // permission.testing is a fix for sqlite testing
                 $table->unsignedBigInteger($columnNames['team_foreign_key'])->nullable();
                 $table->index($columnNames['team_foreign_key'], 'roles_team_foreign_key_index');
             }
             $table->string('name');
             $table->string('guard_name');
             $table->timestamps();
-            if ($teams || config('permission.testing')) {
+            if ($teams || $testing) {
                 $table->unique([$columnNames['team_foreign_key'], 'name', 'guard_name']);
             } else {
                 $table->unique(['name', 'guard_name']);
@@ -114,9 +113,10 @@ return new class extends Migration
             $table->primary([$pivotPermission, $pivotRole], 'role_has_permissions_permission_id_role_id_primary');
         });
 
-        app('cache')
-            ->store(config('permission.cache.store') != 'default' ? config('permission.cache.store') : null)
-            ->forget(config('permission.cache.key'));
+        $store = config()->string('permission.cache.store', 'default');
+
+        Cache::store($store !== 'default' ? $store : null)
+            ->forget(config()->string('permission.cache.key'));
     }
 
     /**
@@ -124,14 +124,51 @@ return new class extends Migration
      */
     public function down(): void
     {
-        $tableNames = config('permission.table_names');
-
-        throw_if(empty($tableNames), 'Error: config/permission.php not found and defaults could not be merged. Please publish the package configuration before proceeding, or drop the tables manually.');
+        $tableNames = $this->tableNames();
 
         Schema::dropIfExists($tableNames['role_has_permissions']);
         Schema::dropIfExists($tableNames['model_has_roles']);
         Schema::dropIfExists($tableNames['model_has_permissions']);
         Schema::dropIfExists($tableNames['roles']);
         Schema::dropIfExists($tableNames['permissions']);
+    }
+
+    /**
+     * Table names from config/permission.php (throws when the config isn't loaded).
+     *
+     * @return array{permissions: string, roles: string, model_has_permissions: string, model_has_roles: string, role_has_permissions: string}
+     */
+    private function tableNames(): array
+    {
+        return [
+            'permissions' => config()->string('permission.table_names.permissions'),
+            'roles' => config()->string('permission.table_names.roles'),
+            'model_has_permissions' => config()->string('permission.table_names.model_has_permissions'),
+            'model_has_roles' => config()->string('permission.table_names.model_has_roles'),
+            'role_has_permissions' => config()->string('permission.table_names.role_has_permissions'),
+        ];
+    }
+
+    /**
+     * @return array{role_pivot_key: string, permission_pivot_key: string, model_morph_key: string, team_foreign_key: string}
+     */
+    private function columnNames(): array
+    {
+        return [
+            'role_pivot_key' => $this->stringOrDefault('permission.column_names.role_pivot_key', 'role_id'),
+            'permission_pivot_key' => $this->stringOrDefault('permission.column_names.permission_pivot_key', 'permission_id'),
+            'model_morph_key' => $this->stringOrDefault('permission.column_names.model_morph_key', 'model_id'),
+            'team_foreign_key' => $this->stringOrDefault('permission.column_names.team_foreign_key', 'team_id'),
+        ];
+    }
+
+    /**
+     * A config string, or the default when it is missing, null or empty (the package config uses null for "default").
+     */
+    private function stringOrDefault(string $key, string $default): string
+    {
+        $value = config($key);
+
+        return is_string($value) && $value !== '' ? $value : $default;
     }
 };

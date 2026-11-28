@@ -14,6 +14,7 @@ use App\Settings\RegistrationSettings;
 use App\Settings\ScheduleSettings;
 use App\Settings\SymposiumSettings;
 use App\Support\Seo;
+use Countable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 
@@ -59,20 +60,20 @@ class HomeController extends Controller
     }
 
     /**
-     * @param  array<string, mixed>  $data
+     * @param  array{events: Countable, departments: Countable, speakers: Countable, sponsors: Countable, gallery: Countable, stats: array{participants: int, colleges: int, events: int}|null, agenda: Countable}  $data
      */
     private function hasContent(string $section, array $data, ContentSettings $content, SymposiumSettings $symposium, ScheduleSettings $schedule): bool
     {
         return match ($section) {
             'hero', 'contact' => true,
-            'ticker', 'events' => $data['events']->isNotEmpty(),
+            'ticker', 'events' => count($data['events']) > 0,
             'about' => filled($content->about_text) || filled($symposium->description) || filled($symposium->vision),
             'stats' => ($data['stats'] !== null && array_sum($data['stats']) > 0) || count($content->highlights) > 0,
-            'departments' => $data['departments']->isNotEmpty(),
-            'agenda' => $data['agenda']->isNotEmpty() || $schedule->registration_opens_at !== null || count($schedule->milestones) > 0,
-            'speakers' => $data['speakers']->isNotEmpty(),
-            'sponsors' => $data['sponsors']->isNotEmpty(),
-            'gallery' => $data['gallery']->isNotEmpty(),
+            'departments' => count($data['departments']) > 0,
+            'agenda' => count($data['agenda']) > 0 || $schedule->registration_opens_at !== null || count($schedule->milestones) > 0,
+            'speakers' => count($data['speakers']) > 0,
+            'sponsors' => count($data['sponsors']) > 0,
+            'gallery' => count($data['gallery']) > 0,
             'prizes' => count($content->prizes) > 0,
             'faq' => count($content->faqs) > 0,
             'venue' => filled($symposium->venue) || filled($symposium->map_embed_url) || filled($content->travel_info),

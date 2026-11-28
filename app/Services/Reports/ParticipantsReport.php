@@ -45,7 +45,7 @@ class ParticipantsReport extends Report
             ->orderByDesc('total')
             ->orderBy('label')
             ->pluck('total', 'label')
-            ->map(fn ($n) => (int) $n)
+            ->map(fn ($n) => self::toInt($n))
             ->all();
 
         $colleges = $breakdown('college');

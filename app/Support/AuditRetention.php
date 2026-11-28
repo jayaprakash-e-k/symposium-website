@@ -19,7 +19,7 @@ class AuditRetention
         try {
             $days = app(SecuritySettings::class)->activity_log_retention_days;
         } catch (Throwable) {
-            $days = (int) config('activitylog.delete_records_older_than_days', 365);
+            $days = FormData::intOf(config('activitylog.delete_records_older_than_days'), 365);
         }
 
         return max(self::MIN_DAYS, min(self::MAX_DAYS, $days));

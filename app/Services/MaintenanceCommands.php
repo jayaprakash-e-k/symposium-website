@@ -51,7 +51,7 @@ class MaintenanceCommands
             throw new RuntimeException('You are not allowed to run maintenance commands.');
         }
 
-        $limiterKey = 'maintenance-commands|'.$user->getKey();
+        $limiterKey = 'maintenance-commands|'.$user->id;
 
         if (RateLimiter::tooManyAttempts($limiterKey, self::RATE_LIMIT_PER_MINUTE)) {
             throw new RuntimeException('Too many commands. Try again in '.RateLimiter::availableIn($limiterKey).' seconds.');

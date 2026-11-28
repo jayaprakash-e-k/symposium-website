@@ -7,6 +7,7 @@ use App\Mail\TwoFactorCodeMail;
 use App\Models\User;
 use App\Services\OneTimeCodeService;
 use App\Support\AuditLogger;
+use App\Support\FormData;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Facades\Filament;
 use Illuminate\Http\RedirectResponse;
@@ -93,7 +94,7 @@ class TwoFactorChallengeController extends Controller
             return redirect()->route('two-factor.login');
         }
 
-        $throttleKey = 'two-factor-email|'.$user->getKey();
+        $throttleKey = 'two-factor-email|'.$user->id;
 
         if (RateLimiter::tooManyAttempts($throttleKey, 1)) {
             return redirect()->route('two-factor.login')->withErrors(['email_code' => __('A code was just sent. You can ask for another in :seconds seconds.', ['seconds' => RateLimiter::availableIn($throttleKey)])]);
@@ -141,7 +142,7 @@ class TwoFactorChallengeController extends Controller
             throw ValidationException::withMessages(['code' => __('Enter the 6-digit code from your authenticator app.')]);
         }
 
-        $throttleKey = 'two-factor-challenge|'.$user->getKey();
+        $throttleKey = 'two-factor-challenge|'.$user->id;
 
         if (RateLimiter::tooManyAttempts($throttleKey, self::MAX_ATTEMPTS)) {
             throw ValidationException::withMessages([$field => __('Too many attempts. Try again in :seconds seconds.', ['seconds' => RateLimiter::availableIn($throttleKey)])]);
@@ -180,9 +181,9 @@ class TwoFactorChallengeController extends Controller
             AuditLogger::log(AuditLogger::LOG_SECURITY, 'recovery_code_used', 'Signed in with a recovery code', $user, [], $user);
         }
 
-        $pending = $request->session()->pull(self::SESSION_KEY);
+        $pending = FormData::from($request->session()->pull(self::SESSION_KEY));
 
-        Auth::guard((string) config('fortify.guard', 'web'))->login($user, (bool) ($pending['remember'] ?? false));
+        Auth::guard(FormData::textOf(config('fortify.guard'), 'web'))->login($user, $pending->bool('remember'));
         $request->session()->regenerate();
         $user->forceFill(['last_login_at' => now()])->saveQuietly();
 
@@ -191,7 +192,7 @@ class TwoFactorChallengeController extends Controller
 
     private function sendEmailCode(Request $request, User $user): void
     {
-        RateLimiter::hit('two-factor-email|'.$user->getKey(), self::EMAIL_RESEND_SECONDS);
+        RateLimiter::hit('two-factor-email|'.$user->id, self::EMAIL_RESEND_SECONDS);
 
         $code = app(OneTimeCodeService::class)->issue($user, self::EMAIL_CODE_PURPOSE);
         Mail::to($user->email, $user->name)->send(new TwoFactorCodeMail($user, $code));

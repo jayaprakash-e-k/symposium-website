@@ -7,6 +7,7 @@ use App\Enums\ParticipantSource;
 use App\Imports\ParticipantsImport;
 use App\Models\User;
 use App\Settings\RegionalSettings;
+use App\Support\FormData;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -53,7 +54,7 @@ class ImportParticipants
             return [...$result, 'errors' => ['Could not read the uploaded file.']];
         }
 
-        $headings = array_map(fn ($heading): string => Str::of((string) $heading)->trim()->lower()->snake()->toString(), $headings);
+        $headings = array_map(fn (mixed $heading): string => Str::of(FormData::textOf($heading))->trim()->lower()->snake()->toString(), $headings);
 
         if (array_diff(self::REQUIRED_HEADERS, $headings) !== []) {
             return [...$result, 'errors' => ['Missing columns. Expected: '.implode(', ', self::HEADERS)]];
@@ -172,7 +173,7 @@ class ImportParticipants
             return sprintf('%.0f', $value);
         }
 
-        return trim((string) $value);
+        return trim(FormData::textOf($value));
     }
 
     /**

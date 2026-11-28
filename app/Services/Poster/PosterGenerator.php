@@ -3,6 +3,7 @@
 namespace App\Services\Poster;
 
 use App\Settings\SymposiumSettings;
+use App\Support\FormData;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -38,7 +39,7 @@ class PosterGenerator
 
     public function browser(): ?string
     {
-        $configured = (string) config('symposium.poster_browser');
+        $configured = FormData::textOf(config('symposium.poster_browser'));
 
         if ($configured !== '') {
             return is_file($configured) && is_executable($configured) ? $configured : null;

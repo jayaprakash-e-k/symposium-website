@@ -51,7 +51,7 @@ class AppServiceProvider extends ServiceProvider
             });
         }
 
-        if (str_starts_with((string) config('app.url'), 'https://')) {
+        if (str_starts_with(config()->string('app.url', ''), 'https://')) {
             URL::forceScheme('https');
         }
 
@@ -104,20 +104,30 @@ class AppServiceProvider extends ServiceProvider
 
         // Heavy renders (poster HTML with inlined fonts, pass PDF, certificate ZIPs) get their own counters.
         RateLimiter::for('poster', fn (Request $request): Limit => Limit::perMinute(20)->by('poster|'.$request->ip()));
-        RateLimiter::for('pass', fn (Request $request): Limit => Limit::perMinute(10)->by('pass|'.($request->user()?->getKey() ?? $request->ip())));
-        RateLimiter::for('certificate-archive', fn (Request $request): Limit => Limit::perMinute(3)->by('certificate-archive|'.($request->user()?->getKey() ?? $request->ip())));
+        RateLimiter::for('pass', fn (Request $request): Limit => Limit::perMinute(10)->by('pass|'.self::requester($request)));
+        RateLimiter::for('certificate-archive', fn (Request $request): Limit => Limit::perMinute(3)->by('certificate-archive|'.self::requester($request)));
 
-        RateLimiter::for('otp-verify', fn (Request $request): Limit => Limit::perMinute(6)->by('otp|'.($request->user()?->getKey() ?? $request->ip())));
+        RateLimiter::for('otp-verify', fn (Request $request): Limit => Limit::perMinute(6)->by('otp|'.self::requester($request)));
 
         RateLimiter::for('otp-resend', fn (Request $request): array => [
-            Limit::perMinute(1)->by('otp-resend-min|'.($request->user()?->getKey() ?? $request->ip())),
-            Limit::perHour(6)->by('otp-resend-hour|'.($request->user()?->getKey() ?? $request->ip())),
+            Limit::perMinute(1)->by('otp-resend-min|'.self::requester($request)),
+            Limit::perHour(6)->by('otp-resend-hour|'.self::requester($request)),
         ]);
 
-        RateLimiter::for('payments', fn (Request $request): Limit => Limit::perMinute(10)->by('payments|'.($request->user()?->getKey() ?? $request->ip())));
+        RateLimiter::for('payments', fn (Request $request): Limit => Limit::perMinute(10)->by('payments|'.self::requester($request)));
 
         RateLimiter::for('webhooks', fn (Request $request): Limit => Limit::perMinute(120)->by('webhooks|'.$request->ip()));
 
-        RateLimiter::for('participant-actions', fn (Request $request): Limit => Limit::perMinute(30)->by('actions|'.($request->user()?->getKey() ?? $request->ip())));
+        RateLimiter::for('participant-actions', fn (Request $request): Limit => Limit::perMinute(30)->by('actions|'.self::requester($request)));
+    }
+
+    /**
+     * Rate-limit key part: the signed-in user's id, otherwise the client IP.
+     */
+    private static function requester(Request $request): string
+    {
+        $user = $request->user();
+
+        return $user instanceof User ? (string) $user->id : ($request->ip() ?? '');
     }
 }

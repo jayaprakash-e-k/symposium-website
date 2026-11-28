@@ -14,6 +14,7 @@ use App\Models\Payment;
 use App\Models\User;
 use App\Services\Payments\PaymentGateway;
 use App\Settings\RegistrationSettings;
+use App\Support\FormData;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -91,21 +92,22 @@ class PaymentService
     }
 
     /**
-     * Handle a verified Razorpay webhook payload.
+     * Handle a verified Razorpay webhook payload (decoded JSON).
      *
-     * @param  array<string, mixed>  $payload
+     * @param  array<array-key, mixed>  $payload
      */
     public function handleWebhook(array $payload): void
     {
-        $event = (string) data_get($payload, 'event');
+        $input = FormData::from($payload);
+        $event = $input->string('event');
 
         if (! in_array($event, ['payment.captured', 'order.paid'], true)) {
             return;
         }
 
-        $orderId = (string) data_get($payload, 'payload.payment.entity.order_id');
-        $paymentId = (string) data_get($payload, 'payload.payment.entity.id');
-        $amount = (int) data_get($payload, 'payload.payment.entity.amount');
+        $orderId = $input->string('payload.payment.entity.order_id');
+        $paymentId = $input->string('payload.payment.entity.id');
+        $amount = $input->int('payload.payment.entity.amount');
 
         $payment = Payment::query()->where('gateway_order_id', $orderId)->first();
 
@@ -213,8 +215,8 @@ class PaymentService
         $payment->payable()->associate($payable);
         $payment->forceFill(['status' => PaymentStatus::Created])->save();
 
-        $order = $this->gateway->createOrder($amount, 'payment_'.$payment->getKey(), [
-            'payment_id' => (string) $payment->getKey(),
+        $order = $this->gateway->createOrder($amount, 'payment_'.$payment->id, [
+            'payment_id' => (string) $payment->id,
             'participant' => (string) $participant->code,
             'purpose' => $purpose->value,
         ], $payment->currency);

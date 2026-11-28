@@ -13,6 +13,7 @@ use App\Notifications\TwoFactorCodeNotification;
 use App\Settings\BrandingSettings;
 use App\Settings\SymposiumSettings;
 use App\Support\Branding;
+use App\Support\FormData;
 use Filament\Auth\Http\Responses\Contracts\LogoutResponse as LogoutResponseContract;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Auth\MultiFactor\Email\EmailAuthentication;
@@ -130,7 +131,7 @@ class AdminPanelProvider extends PanelProvider
         try {
             return app(SymposiumSettings::class)->fullName();
         } catch (Throwable) {
-            return (string) config('app.name');
+            return FormData::textOf(config('app.name'));
         }
     }
 
@@ -162,7 +163,7 @@ class AdminPanelProvider extends PanelProvider
         try {
             $path = app()->call($resolver);
 
-            return filled($path) ? Branding::url($path) : null;
+            return is_string($path) && $path !== '' ? Branding::url($path) : null;
         } catch (Throwable) {
             return null;
         }

@@ -72,7 +72,7 @@ class Seo
     /**
      * The symposium as a schema.org Event (with events as sub-events on the home page).
      *
-     * @param  iterable<Event>  $subEvents
+     * @param  iterable<array-key, Event>  $subEvents
      * @return array<string, mixed>
      */
     public function symposiumEvent(iterable $subEvents = []): array

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\OneTimeCode;
 use App\Models\User;
+use App\Support\FormData;
 
 /**
  * Issues and checks short numeric codes (e-mail verification).
@@ -70,6 +71,6 @@ class OneTimeCodeService
 
     private function hash(string $code): string
     {
-        return hash_hmac('sha256', $code, (string) config('app.key'));
+        return hash_hmac('sha256', $code, FormData::textOf(config('app.key')));
     }
 }

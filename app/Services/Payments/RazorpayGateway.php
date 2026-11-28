@@ -3,6 +3,7 @@
 namespace App\Services\Payments;
 
 use App\Settings\PaymentSettings;
+use App\Support\FormData;
 use Razorpay\Api\Api;
 use RuntimeException;
 
@@ -76,16 +77,16 @@ class RazorpayGateway implements PaymentGateway
 
     private function keyId(): ?string
     {
-        return $this->settings->razorpay_key_id ?: config('services.razorpay.key_id');
+        return $this->settings->razorpay_key_id ?: FormData::nullableTextOf(config('services.razorpay.key_id'));
     }
 
     private function keySecret(): ?string
     {
-        return $this->settings->razorpay_key_secret ?: config('services.razorpay.key_secret');
+        return $this->settings->razorpay_key_secret ?: FormData::nullableTextOf(config('services.razorpay.key_secret'));
     }
 
     private function webhookSecret(): ?string
     {
-        return $this->settings->razorpay_webhook_secret ?: config('services.razorpay.webhook_secret');
+        return $this->settings->razorpay_webhook_secret ?: FormData::nullableTextOf(config('services.razorpay.webhook_secret'));
     }
 }

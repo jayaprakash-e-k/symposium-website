@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Services\MaintenanceCommands;
 use App\Services\UpdateChecker;
 use App\Support\CurrentUser;
+use App\Support\FormData;
 use Composer\InstalledVersions;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
@@ -80,8 +81,8 @@ class System extends Page
             ['label' => 'Filament', 'value' => $this->packageVersion('filament/filament')],
             ['label' => 'Environment', 'value' => app()->environment()],
             ['label' => 'Debug mode', 'value' => $debug ? 'On' : 'Off', 'warning' => $debug && $production],
-            ['label' => 'Queue', 'value' => (string) config('queue.default')],
-            ['label' => 'Mail transport', 'value' => (string) config('mail.default')],
+            ['label' => 'Queue', 'value' => FormData::textOf(config('queue.default'))],
+            ['label' => 'Mail transport', 'value' => FormData::textOf(config('mail.default'))],
             ['label' => 'Public storage link', 'value' => File::exists(public_path('storage')) ? 'Present' : 'Missing', 'warning' => ! File::exists(public_path('storage'))],
             $this->writableFoldersRow(),
             ['label' => 'Scheduler', 'value' => 'Not tracked — make sure cron runs `php artisan schedule:run` every minute'],

@@ -2,6 +2,7 @@
 
 namespace App\Settings;
 
+use App\Support\FormData;
 use Spatie\LaravelSettings\Settings;
 use Throwable;
 
@@ -29,7 +30,7 @@ class SecuritySettings extends Settings
         $override = config('symposium.require_two_factor_roles');
 
         if (is_array($override)) {
-            return array_values($override);
+            return FormData::from(['roles' => $override])->strings('roles');
         }
 
         try {

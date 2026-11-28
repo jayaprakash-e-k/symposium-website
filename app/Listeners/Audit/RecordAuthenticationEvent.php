@@ -3,6 +3,7 @@
 namespace App\Listeners\Audit;
 
 use App\Support\AuditLogger;
+use App\Support\FormData;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Auth\Events\Login;
@@ -47,7 +48,7 @@ class RecordAuthenticationEvent
     public function lockout(Lockout $event): void
     {
         AuditLogger::log(AuditLogger::LOG_AUTH, 'lockout', 'Too many sign-in attempts', null, [
-            'email' => Str::limit(mb_strtolower(trim((string) $event->request->input('email', ''))), 150, ''),
+            'email' => Str::limit(mb_strtolower(trim(FormData::textOf($event->request->input('email')))), 150, ''),
         ]);
     }
 

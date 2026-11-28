@@ -12,6 +12,7 @@ use App\Settings\RegistrationSettings;
 use App\Settings\ScheduleSettings;
 use App\Settings\SetupSettings;
 use App\Settings\SymposiumSettings;
+use App\Support\FormData;
 use App\Support\Money;
 use BackedEnum;
 use Carbon\CarbonImmutable;
@@ -229,22 +230,23 @@ class Setup extends Page
                     ->columns(2)
                     ->schema([
                         TextEntry::make('review_college')->label('College')
-                            ->state(fn (Get $get): string => trim(($get('branding.college_name') ?? '—').' ('.($get('branding.college_short_name') ?? '').')')),
+                            ->state(fn (Get $get): string => trim(FormData::textOf($get('branding.college_name'), '—').' ('.FormData::textOf($get('branding.college_short_name')).')')),
                         TextEntry::make('review_symposium')->label('Symposium')
-                            ->state(fn (Get $get): string => trim(($get('symposium.name') ?? '—').' '.($get('symposium.edition') ?? ''))),
+                            ->state(fn (Get $get): string => trim(FormData::textOf($get('symposium.name'), '—').' '.FormData::textOf($get('symposium.edition')))),
                         TextEntry::make('review_when')->label('When')
-                            ->state(fn (Get $get): string => filled($get('symposium.starts_at')) ? CarbonImmutable::parse($get('symposium.starts_at'))->format('l, j F Y · g:i A') : 'Not set'),
-                        TextEntry::make('review_venue')->label('Venue')->state(fn (Get $get): string => $get('symposium.venue') ?: 'Not set'),
+                            ->state(fn (Get $get): string => FormData::dateOf($get('symposium.starts_at'))?->format('l, j F Y · g:i A') ?? 'Not set'),
+                        TextEntry::make('review_venue')->label('Venue')->state(fn (Get $get): string => FormData::textOf($get('symposium.venue')) ?: 'Not set'),
                         TextEntry::make('review_departments')->label('Departments')
-                            ->state(fn (Get $get): string => $get('symposium.multi_department')
-                                ? (collect((array) ($get('departments') ?? []))->pluck('short_name')->filter()->implode(', ') ?: 'None yet')
+                            ->state(fn (Get $get): string => FormData::boolOf($get('symposium.multi_department'))
+                                ? (collect(FormData::from(['departments' => $get('departments')])->rows('departments'))
+                                    ->map(fn (FormData $department): string => $department->string('short_name'))->filter()->implode(', ') ?: 'None yet')
                                 : 'Single department'),
                         TextEntry::make('review_fee')->label('Registration fee')
-                            ->state(fn (Get $get): string => ((float) $get('registration.registration_fee')) > 0
-                                ? Money::format(Money::toPaise($get('registration.registration_fee'))).($get('payments.online_payments_enabled') ? ' · online + desk' : ' · at the desk')
+                            ->state(fn (Get $get): string => FormData::numberOf($get('registration.registration_fee')) > 0
+                                ? Money::format(Money::toPaise(FormData::numberOf($get('registration.registration_fee')))).(FormData::boolOf($get('payments.online_payments_enabled')) ? ' · online + desk' : ' · at the desk')
                                 : 'Free'),
                         TextEntry::make('review_registration')->label('Registration')
-                            ->state(fn (Get $get): string => $get('registration.registration_enabled') ? 'Open online' : 'Closed online'),
+                            ->state(fn (Get $get): string => FormData::boolOf($get('registration.registration_enabled')) ? 'Open online' : 'Closed online'),
                         TextEntry::make('review_note')->hiddenLabel()->columnSpanFull()
                             ->state('Next: add events, invite coordinators and fill in the website content. The dashboard will guide you.'),
                     ]),
@@ -272,19 +274,19 @@ class Setup extends Page
     {
         abort_unless(static::canAccess(), 403);
 
-        $data = $this->form->getState();
+        $data = FormData::from($this->form->getState());
 
         DB::transaction(function () use ($data): void {
-            $this->saveBranding($data['branding'] ?? []);
-            $this->saveSymposium($data['symposium'] ?? []);
+            $this->saveBranding($data->section('branding'));
+            $this->saveSymposium($data->section('symposium'));
 
-            if ((bool) ($data['symposium']['multi_department'] ?? false)) {
-                $this->saveDepartments($data['departments'] ?? []);
+            if ($data->bool('symposium.multi_department')) {
+                $this->saveDepartments($data->rows('departments'));
             }
 
-            $this->saveSchedule($data['schedule'] ?? []);
-            $this->saveRegistration($data['registration'] ?? [], $data['payments'] ?? []);
-            $this->saveContacts($data['contact'] ?? []);
+            $this->saveSchedule($data->section('schedule'));
+            $this->saveRegistration($data->section('registration'), $data->section('payments'));
+            $this->saveContacts($data->section('contact'));
 
             $setup = app(SetupSettings::class);
             $setup->completed_at = CarbonImmutable::now();
@@ -341,61 +343,68 @@ class Setup extends Page
         ];
     }
 
-    /**
-     * @param  array<string, mixed>  $data
-     */
-    private function saveBranding(array $data): void
+    private function saveBranding(FormData $data): void
     {
         $settings = app(BrandingSettings::class);
 
-        foreach (['college_name', 'college_short_name', 'college_tagline', 'college_website', 'college_address', 'college_logo', 'accreditation_logo', 'symposium_logo', 'favicon', 'primary_color', 'secondary_color', 'accent_color'] as $key) {
-            if (array_key_exists($key, $data)) {
-                $settings->{$key} = $data[$key];
+        foreach (['college_name', 'college_short_name', 'primary_color', 'secondary_color', 'accent_color'] as $key) {
+            if ($data->has($key)) {
+                $settings->{$key} = $data->string($key);
+            }
+        }
+
+        foreach (['college_tagline', 'college_website', 'college_address', 'college_logo', 'accreditation_logo', 'symposium_logo', 'favicon'] as $key) {
+            if ($data->has($key)) {
+                $settings->{$key} = $data->nullableString($key);
             }
         }
 
         $settings->save();
     }
 
-    /**
-     * @param  array<string, mixed>  $data
-     */
-    private function saveSymposium(array $data): void
+    private function saveSymposium(FormData $data): void
     {
         $settings = app(SymposiumSettings::class);
 
-        foreach (['name', 'edition', 'tagline', 'organizing_departments', 'description', 'venue', 'map_embed_url'] as $key) {
-            if (array_key_exists($key, $data)) {
-                $settings->{$key} = $data[$key];
+        foreach (['name', 'edition'] as $key) {
+            if ($data->has($key)) {
+                $settings->{$key} = $data->string($key);
             }
         }
 
-        $settings->participant_code_prefix = strtoupper((string) $data['participant_code_prefix']);
-        $settings->starts_at = filled($data['starts_at'] ?? null) ? CarbonImmutable::parse($data['starts_at']) : null;
-        $settings->ends_at = filled($data['ends_at'] ?? null) ? CarbonImmutable::parse($data['ends_at']) : null;
-        $settings->multi_department = (bool) ($data['multi_department'] ?? false);
+        foreach (['tagline', 'organizing_departments', 'description', 'venue', 'map_embed_url'] as $key) {
+            if ($data->has($key)) {
+                $settings->{$key} = $data->nullableString($key);
+            }
+        }
+
+        $settings->participant_code_prefix = strtoupper($data->string('participant_code_prefix'));
+        $settings->starts_at = $data->date('starts_at');
+        $settings->ends_at = $data->date('ends_at');
+        $settings->multi_department = $data->bool('multi_department');
         $settings->save();
     }
 
     /**
      * Create or update departments (never deletes: events may belong to them).
      *
-     * @param  array<int, array<string, mixed>>  $rows
+     * @param  list<FormData>  $rows
      */
     private function saveDepartments(array $rows): void
     {
-        foreach (array_values($rows) as $index => $row) {
+        foreach ($rows as $index => $row) {
             $attributes = [
-                'name' => $row['name'],
-                'short_name' => strtoupper((string) $row['short_name']),
-                'color' => $row['color'] ?? null,
-                'head_name' => $row['head_name'] ?? null,
-                'contact_email' => $row['contact_email'] ?? null,
-                'contact_phone' => $row['contact_phone'] ?? null,
+                'name' => $row->string('name'),
+                'short_name' => strtoupper($row->string('short_name')),
+                'color' => $row->nullableString('color'),
+                'head_name' => $row->nullableString('head_name'),
+                'contact_email' => $row->nullableString('contact_email'),
+                'contact_phone' => $row->nullableString('contact_phone'),
                 'sort_order' => $index,
             ];
 
-            $department = filled($row['id'] ?? null) ? Department::query()->whereKey($row['id'])->first() : null;
+            $id = $row->nullableInt('id');
+            $department = $id !== null ? Department::query()->whereKey($id)->first() : null;
 
             if ($department !== null) {
                 $department->update($attributes);
@@ -405,59 +414,69 @@ class Setup extends Page
         }
     }
 
-    /**
-     * @param  array<string, mixed>  $data
-     */
-    private function saveSchedule(array $data): void
+    private function saveSchedule(FormData $data): void
     {
         $settings = app(ScheduleSettings::class);
 
-        foreach ($data as $key => $value) {
-            $settings->{$key} = filled($value) ? CarbonImmutable::parse($value) : null;
+        foreach (['registration_opens_at', 'registration_closes_at', 'paper_submission_deadline', 'feedback_opens_at', 'results_announced_at'] as $key) {
+            if ($data->has($key)) {
+                $settings->{$key} = $data->date($key);
+            }
         }
 
         $settings->save();
     }
 
-    /**
-     * @param  array<string, mixed>  $data
-     * @param  array<string, mixed>  $payments
-     */
-    private function saveRegistration(array $data, array $payments): void
+    private function saveRegistration(FormData $data, FormData $payments): void
     {
         $settings = app(RegistrationSettings::class);
-        $settings->registration_enabled = (bool) ($data['registration_enabled'] ?? false);
-        $settings->mode = $data['mode'] instanceof RegistrationMode ? $data['mode']->value : (string) $data['mode'];
-        $settings->registration_fee = Money::toPaise($data['registration_fee'] ?? 0);
-        $settings->require_fee_before_event_registration = (bool) ($data['require_fee_before_event_registration'] ?? false);
-        $settings->onspot_self_registration = (bool) ($data['onspot_self_registration'] ?? false);
+        $settings->registration_enabled = $data->bool('registration_enabled');
+        $settings->mode = $data->string('mode', RegistrationMode::Online->value);
+        $settings->registration_fee = Money::toPaise($data->number('registration_fee'));
+        $settings->require_fee_before_event_registration = $data->bool('require_fee_before_event_registration');
+        $settings->onspot_self_registration = $data->bool('onspot_self_registration');
         $settings->save();
 
         $paymentSettings = app(PaymentSettings::class);
-        $paymentSettings->online_payments_enabled = (bool) ($payments['online_payments_enabled'] ?? false);
+        $paymentSettings->online_payments_enabled = $payments->bool('online_payments_enabled');
 
         if ($paymentSettings->online_payments_enabled) {
-            $paymentSettings->razorpay_key_id = filled($payments['razorpay_key_id'] ?? null) ? $payments['razorpay_key_id'] : $paymentSettings->razorpay_key_id;
+            $paymentSettings->razorpay_key_id = $payments->nullableString('razorpay_key_id') ?? $paymentSettings->razorpay_key_id;
 
-            if (filled($payments['razorpay_key_secret'] ?? null)) {
-                $paymentSettings->razorpay_key_secret = $payments['razorpay_key_secret'];
+            $secret = $payments->nullableString('razorpay_key_secret');
+
+            if ($secret !== null) {
+                $paymentSettings->razorpay_key_secret = $secret;
             }
         }
 
         $paymentSettings->save();
     }
 
-    /**
-     * @param  array<string, mixed>  $data
-     */
-    private function saveContacts(array $data): void
+    private function saveContacts(FormData $data): void
     {
         $settings = app(ContactSettings::class);
-        $settings->email = $data['email'] ?? null;
-        $settings->phone = $data['phone'] ?? null;
-        $settings->faculty_coordinators = array_values($data['faculty_coordinators'] ?? []);
-        $settings->student_coordinators = array_values($data['student_coordinators'] ?? []);
-        $settings->social_links = array_values($data['social_links'] ?? []);
+        $settings->email = $data->nullableString('email');
+        $settings->phone = $data->nullableString('phone');
+        $settings->faculty_coordinators = self::contactRows($data->rows('faculty_coordinators'));
+        $settings->student_coordinators = self::contactRows($data->rows('student_coordinators'));
+        $settings->social_links = array_map(fn (FormData $link): array => [
+            'platform' => $link->string('platform'),
+            'url' => $link->string('url'),
+        ], $data->rows('social_links'));
         $settings->save();
+    }
+
+    /**
+     * @param  list<FormData>  $rows
+     * @return list<array{name: string, phone: ?string, role: ?string}>
+     */
+    private static function contactRows(array $rows): array
+    {
+        return array_map(fn (FormData $person): array => [
+            'name' => $person->string('name'),
+            'phone' => $person->nullableString('phone'),
+            'role' => $person->nullableString('role'),
+        ], $rows);
     }
 }

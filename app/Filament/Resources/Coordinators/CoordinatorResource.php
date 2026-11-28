@@ -10,6 +10,7 @@ use App\Filament\Resources\Coordinators\Pages\ListCoordinators;
 use App\Filament\Support\StaffRoles;
 use App\Models\Coordinator;
 use App\Models\User;
+use App\Support\PermissionRegistry;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -70,7 +71,7 @@ class CoordinatorResource extends Resource
         return Select::make('role')
             ->label('Role')
             ->options(fn (): array => collect(app(StaffRoles::class)->options(auth()->user()))
-                ->except(config('permissions.super_admin_role'))
+                ->except(app(PermissionRegistry::class)->superAdminRole())
                 ->all())
             ->default('coordinator')
             ->required()
@@ -114,7 +115,7 @@ class CoordinatorResource extends Resource
                     ->description(fn (Coordinator $record): string => $record->user->email),
                 TextColumn::make('user.phone')->label('Phone')->toggleable(),
                 TextColumn::make('role')->label('Role')->badge()
-                    ->state(fn (Coordinator $record): array => $record->user->roles->pluck('name')->map(fn (string $r): string => app(StaffRoles::class)->label($r))->all()),
+                    ->state(fn (Coordinator $record): array => array_map(fn (string $role): string => app(StaffRoles::class)->label($role), $record->user->roleNames())),
                 TextColumn::make('position')->badge(),
                 TextColumn::make('events.name')->label('Events')->badge()->color('gray')->separator(',')->limitList(3)
                     ->placeholder(fn (Coordinator $record): string => $record->user->can('events.manage_all') ? 'All events' : '—'),
@@ -162,7 +163,7 @@ class CoordinatorResource extends Resource
 
     public static function currentRole(User $user): ?string
     {
-        return $user->roles->pluck('name')->first();
+        return $user->roleNames()[0] ?? null;
     }
 
     public static function getPages(): array

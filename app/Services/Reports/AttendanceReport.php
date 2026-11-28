@@ -3,7 +3,6 @@
 namespace App\Services\Reports;
 
 use App\Enums\Attendance;
-use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -34,9 +33,9 @@ class AttendanceReport extends Report
 
         $rows = $events->map(function ($event) use ($counts) {
             $byStatus = ($counts[$event->id] ?? collect())->pluck('total', 'attendance');
-            $present = (int) ($byStatus[Attendance::Present->value] ?? 0);
-            $absent = (int) ($byStatus[Attendance::Absent->value] ?? 0);
-            $unmarked = (int) ($byStatus[''] ?? 0); // NULL attendance is keyed as '' by pluck()
+            $present = self::toInt($byStatus[Attendance::Present->value] ?? 0);
+            $absent = self::toInt($byStatus[Attendance::Absent->value] ?? 0);
+            $unmarked = self::toInt($byStatus[''] ?? 0); // NULL attendance is keyed as '' by pluck()
             $total = $present + $absent + $unmarked;
 
             return [$event->name, $event->starts_at?->format('d M, H:i') ?? '—', $total, $present, $absent, $unmarked, $this->percent($present, $present + $absent)];
@@ -53,9 +52,9 @@ class AttendanceReport extends Report
             ->get();
 
         $participantsInScope = $scope->onParticipants(DB::table('participants'))->count();
-        $checkedIn = (int) $byDay->sum();
-        $present = (int) $rows->sum(fn ($r) => $r[3]);
-        $absent = (int) $rows->sum(fn ($r) => $r[4]);
+        $checkedIn = self::toInt($byDay->sum());
+        $present = self::toInt($rows->sum(fn ($r) => $r[3]));
+        $absent = self::toInt($rows->sum(fn ($r) => $r[4]));
 
         return [
             'stats' => [
@@ -65,12 +64,12 @@ class AttendanceReport extends Report
                 $this->stat(__('Attendance rate'), $this->percent($present, $present + $absent), __('of members marked')),
             ],
             'charts' => [
-                $this->chart(__('Attendance per event'), 'bar', $rows->pluck(0)->all(), [__('Present') => $rows->pluck(3)->all(), __('Absent') => $rows->pluck(4)->all(), __('Unmarked') => $rows->pluck(5)->all()]),
-                $this->chart(__('Check-ins per day'), 'line', $byDay->keys()->map(fn ($d) => CarbonImmutable::parse($d)->format('d M'))->all(), [__('Check-ins') => $byDay->values()->map(fn ($n) => (int) $n)->all()]),
+                $this->chart(__('Attendance per event'), 'bar', self::labels($rows->pluck(0)), [__('Present') => self::numbers($rows->pluck(3)), __('Absent') => self::numbers($rows->pluck(4)), __('Unmarked') => self::numbers($rows->pluck(5))]),
+                $this->chart(__('Check-ins per day'), 'line', self::dayLabels($byDay->keys()), [__('Check-ins') => self::numbers($byDay->values())]),
             ],
             'tables' => [
                 $this->table(__('By event'), [__('Event'), __('Starts'), __('Members'), __('Present'), __('Absent'), __('Unmarked'), __('Attendance')], $rows),
-                $this->table(__('Check-ins by staff member'), [__('Staff member'), __('Check-ins')], $byStaff->map(fn ($r) => [$r->staff ?? __('Unknown'), (int) $r->total])),
+                $this->table(__('Check-ins by staff member'), [__('Staff member'), __('Check-ins')], $byStaff->map(fn ($r) => [$r->staff ?? __('Unknown'), self::toInt($r->total)])),
             ],
         ];
     }

@@ -3,6 +3,7 @@
 namespace App\Filament\Pages\Settings;
 
 use App\Settings\ContentSettings;
+use App\Support\FormData;
 use BackedEnum;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
@@ -141,15 +142,21 @@ class ManageContent extends AdminSettingsPage
      */
     protected function mutateFormDataBeforeFill(array $data): array
     {
-        $sections = collect((array) ($data['sections'] ?? []))->filter(fn ($s) => isset(static::SECTIONS[$s['key'] ?? '']))->unique('key')->values();
+        $sections = [];
 
-        foreach (array_keys(static::SECTIONS) as $key) {
-            if (! $sections->contains('key', $key)) {
-                $sections->push(['key' => $key, 'enabled' => true]);
+        foreach (FormData::from($data)->rows('sections') as $row) {
+            $key = $row->string('key');
+
+            if (isset(static::SECTIONS[$key]) && ! isset($sections[$key])) {
+                $sections[$key] = ['key' => $key, 'enabled' => $row->bool('enabled', true)];
             }
         }
 
-        $data['sections'] = $sections->all();
+        foreach (array_keys(static::SECTIONS) as $key) {
+            $sections[$key] ??= ['key' => $key, 'enabled' => true];
+        }
+
+        $data['sections'] = array_values($sections);
 
         return parent::mutateFormDataBeforeFill($data);
     }
@@ -160,13 +167,14 @@ class ManageContent extends AdminSettingsPage
      */
     protected function mutateFormDataBeforeSave(array $data): array
     {
-        $data['sections'] = collect((array) ($data['sections'] ?? []))
-            ->map(fn (array $s): array => ['key' => (string) $s['key'], 'enabled' => (bool) ($s['enabled'] ?? false)])
-            ->filter(fn (array $s): bool => isset(static::SECTIONS[$s['key']]))
-            ->values()->all();
+        $input = FormData::from($data);
+        $data['sections'] = array_values(array_filter(
+            array_map(fn (FormData $s): array => ['key' => $s->string('key'), 'enabled' => $s->bool('enabled')], $input->rows('sections')),
+            fn (array $s): bool => isset(static::SECTIONS[$s['key']]),
+        ));
 
         foreach (['highlights', 'prizes', 'faqs'] as $list) {
-            $data[$list] = array_values($data[$list] ?? []);
+            $data[$list] = array_values($input->section($list)->all());
         }
 
         return parent::mutateFormDataBeforeSave($data);

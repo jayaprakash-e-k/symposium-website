@@ -42,8 +42,8 @@ class FinancialReport extends Report
         $paid = fn (): Builder => $this->payments($scope)->where('payments.status', PaymentStatus::Paid->value)->tap(fn (Builder $q) => $scope->onDates($q, 'payments.paid_at'));
 
         $totals = $paid()->selectRaw('COUNT(*) as count, COALESCE(SUM(amount), 0) as amount')->first();
-        $collected = (int) ($totals->amount ?? 0);
-        $collectedCount = (int) ($totals->count ?? 0);
+        $collected = self::toInt($totals->amount ?? 0);
+        $collectedCount = self::toInt($totals->count ?? 0);
         $byMethod = $paid()->selectRaw('method, COUNT(*) as count, COALESCE(SUM(amount), 0) as amount')->groupBy('method')->get();
         $byPurpose = $paid()->selectRaw('purpose, COUNT(*) as count, COALESCE(SUM(amount), 0) as amount')->groupBy('purpose')->get();
         $byDay = $paid()->selectRaw('DATE(paid_at) as day, COALESCE(SUM(amount), 0) as amount')->groupBy('day')->orderBy('day')->pluck('amount', 'day');
@@ -81,10 +81,10 @@ class FinancialReport extends Report
             ->get();
         $pendingDue = $pending->sum(fn (EventRegistration $r) => $r->event->fee_mode === FeeMode::PerMember ? $r->event->fee * $r->members_count : $r->event->fee);
 
-        $methodRows = $byMethod->map(fn ($r) => [PaymentMethod::tryFrom($r->method)?->getLabel() ?? $r->method, (int) $r->count, Money::format((int) $r->amount)]);
-        $purposeRows = $byPurpose->map(fn ($r) => [PaymentPurpose::tryFrom($r->purpose)?->getLabel() ?? $r->purpose, (int) $r->count, Money::format((int) $r->amount)]);
-        $online = (int) $byMethod->firstWhere('method', PaymentMethod::Razorpay->value)?->amount;
-        $onspot = (int) $byMethod->firstWhere('method', PaymentMethod::Onspot->value)?->amount;
+        $methodRows = $byMethod->map(fn ($r) => [PaymentMethod::tryFrom($r->method)?->getLabel() ?? $r->method, self::toInt($r->count), Money::format(self::toInt($r->amount))]);
+        $purposeRows = $byPurpose->map(fn ($r) => [PaymentPurpose::tryFrom($r->purpose)?->getLabel() ?? $r->purpose, self::toInt($r->count), Money::format(self::toInt($r->amount))]);
+        $online = self::toInt($byMethod->firstWhere('method', PaymentMethod::Razorpay->value)?->amount);
+        $onspot = self::toInt($byMethod->firstWhere('method', PaymentMethod::Onspot->value)?->amount);
 
         return [
             'stats' => [
@@ -94,14 +94,14 @@ class FinancialReport extends Report
                 $this->stat(__('Failed payments'), $failed),
             ],
             'charts' => [
-                $this->chart(__('Collections per day'), 'line', $byDay->keys()->map(fn ($d) => CarbonImmutable::parse($d)->format('d M'))->all(), [__('Collected') => $byDay->values()->map(fn ($v) => round($v / 100, 2))->all()], money: true),
-                $this->chart(__('Revenue per event'), 'bar', $perEvent->pluck('event')->all(), [__('Collected') => $perEvent->map(fn ($r) => round($r->amount / 100, 2))->all()], money: true),
+                $this->chart(__('Collections per day'), 'line', self::dayLabels($byDay->keys()), [__('Collected') => array_map(fn (int|float $v): float => round($v / 100, 2), self::numbers($byDay->values()))], money: true),
+                $this->chart(__('Revenue per event'), 'bar', self::labels($perEvent->pluck('event')), [__('Collected') => array_map(fn (int|float $v): float => round($v / 100, 2), self::numbers($perEvent->pluck('amount')))], money: true),
             ],
             'tables' => [
                 $this->table(__('By payment method'), [__('Method'), __('Payments'), __('Amount')], $methodRows),
                 $this->table(__('By purpose'), [__('Purpose'), __('Payments'), __('Amount')], $purposeRows),
-                $this->table(__('Revenue per event'), [__('Event'), __('Payments'), __('Amount')], $perEvent->map(fn ($r) => [$r->event, (int) $r->count, Money::format((int) $r->amount)])),
-                $this->table(__('Collections per day'), [__('Day'), __('Amount')], $byDay->map(fn ($v, $d) => [CarbonImmutable::parse($d)->format('d M Y'), Money::format((int) $v)])->reverse()->values()),
+                $this->table(__('Revenue per event'), [__('Event'), __('Payments'), __('Amount')], $perEvent->map(fn ($r) => [$r->event, self::toInt($r->count), Money::format(self::toInt($r->amount))])),
+                $this->table(__('Collections per day'), [__('Day'), __('Amount')], $byDay->map(fn ($v, $d) => [CarbonImmutable::parse($d)->format('d M Y'), Money::format(self::toInt($v))])->reverse()->values()),
                 $this->table(
                     __('Unpaid registration fees (:n)', ['n' => number_format($unpaidCount)]),
                     [__('ID'), __('Name'), __('College'), __('Mobile'), __('Email'), __('Due')],

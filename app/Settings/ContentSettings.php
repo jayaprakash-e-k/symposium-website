@@ -2,6 +2,7 @@
 
 namespace App\Settings;
 
+use App\Support\FormData;
 use Carbon\CarbonImmutable;
 use Spatie\LaravelSettings\Settings;
 
@@ -64,7 +65,15 @@ class ContentSettings extends Settings
      */
     public function enabledSections(): array
     {
-        return array_values(collect($this->sections)->filter(fn (array $s): bool => $s['enabled'])->pluck('key')->all());
+        $keys = [];
+
+        foreach (FormData::from(['sections' => $this->sections])->rows('sections') as $section) {
+            if ($section->bool('enabled')) {
+                $keys[] = $section->string('key');
+            }
+        }
+
+        return $keys;
     }
 
     public function announcementIsActive(): bool

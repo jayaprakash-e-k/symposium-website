@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Providers\AuditServiceProvider;
 use App\Support\AuditLogger;
 use App\Support\AuditSubjects;
+use App\Support\FormData;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
@@ -101,7 +102,7 @@ class ActivityLogResource extends Resource
                     ->description(fn (Activity $record): string => $record->created_at?->diffForHumans() ?? ''),
                 TextColumn::make('causer.name')->label('By')
                     ->placeholder('System / guest')
-                    ->description(fn (Activity $record): ?string => $record->getExtraProperty('ip')),
+                    ->description(fn (Activity $record): ?string => FormData::from(['v' => $record->getExtraProperty('ip')])->nullableString('v')),
                 TextColumn::make('log_name')->label('Area')->badge()
                     ->formatStateUsing(fn (?string $state): string => self::AREAS[$state] ?? Str::headline((string) $state))
                     ->color(fn (?string $state): string => match ($state) {
@@ -122,8 +123,7 @@ class ActivityLogResource extends Resource
             ->filters([
                 SelectFilter::make('log_name')->label('Area')->options(self::AREAS),
                 SelectFilter::make('event')->label('Action')
-                    ->options(fn (): array => Activity::query()->whereNotNull('event')->distinct()->orderBy('event')->pluck('event')
-                        ->mapWithKeys(fn (string $event): array => [$event => Str::headline($event)])->all()),
+                    ->options(fn (): array => self::eventOptions()),
                 SelectFilter::make('subject_type')->label('Record type')
                     ->options(function (): array {
                         $options = [];
@@ -230,7 +230,13 @@ class ActivityLogResource extends Resource
 
     private static function subjectLabel(Activity $record): ?string
     {
-        return $record->subject !== null ? AuditSubjects::label($record->subject) : ($record->properties['label'] ?? ($record->subject_id ? '#'.$record->subject_id.' (deleted)' : null));
+        if ($record->subject !== null) {
+            return AuditSubjects::label($record->subject);
+        }
+
+        $label = FormData::from($record->properties?->all())->nullableString('label');
+
+        return $label ?? ($record->subject_id ? '#'.FormData::textOf($record->subject_id).' (deleted)' : null);
     }
 
     public static function getPages(): array
@@ -238,5 +244,21 @@ class ActivityLogResource extends Resource
         return [
             'index' => ListActivityLogs::route('/'),
         ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private static function eventOptions(): array
+    {
+        $options = [];
+
+        foreach (Activity::query()->whereNotNull('event')->distinct()->orderBy('event')->pluck('event') as $event) {
+            if (is_string($event)) {
+                $options[$event] = Str::headline($event);
+            }
+        }
+
+        return $options;
     }
 }

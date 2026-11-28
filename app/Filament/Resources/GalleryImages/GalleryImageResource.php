@@ -76,7 +76,7 @@ class GalleryImageResource extends Resource
                 EditAction::make()->after(function (GalleryImage $record): void {
                     $original = $record->getOriginal('path');
 
-                    if ($record->wasChanged('path') && filled($original)) {
+                    if ($record->wasChanged('path') && is_string($original) && $original !== '') {
                         Storage::disk('public')->delete($original);
                     }
                 }),

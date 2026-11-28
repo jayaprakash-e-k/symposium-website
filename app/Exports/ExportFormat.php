@@ -2,6 +2,7 @@
 
 namespace App\Exports;
 
+use App\Support\FormData;
 use Maatwebsite\Excel\Excel;
 
 /**
@@ -41,7 +42,7 @@ enum ExportFormat: string
     {
         $format = $data['format'] ?? null;
 
-        return $format instanceof self ? $format : (self::tryFrom((string) $format) ?? self::Xlsx);
+        return $format instanceof self ? $format : (self::tryFrom(FormData::textOf($format)) ?? self::Xlsx);
     }
 
     /**

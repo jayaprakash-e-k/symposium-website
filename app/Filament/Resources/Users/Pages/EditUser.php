@@ -7,6 +7,7 @@ use App\Filament\Resources\Users\UserResource;
 use App\Filament\Support\StaffRoles;
 use App\Models\User;
 use App\Support\CurrentUser;
+use App\Support\FormData;
 use Filament\Actions\DeleteAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
@@ -61,7 +62,7 @@ class EditUser extends EditRecord
             $data['is_active'] = true;
         }
 
-        $data['email'] = mb_strtolower((string) $data['email']);
+        $data['email'] = mb_strtolower(FormData::from($data)->string('email'));
 
         return $data;
     }

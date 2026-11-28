@@ -47,7 +47,7 @@ class OverviewReport extends Report
             $e->getAttribute('confirmed'),
             $e->getAttribute('pending'),
             $e->capacity ?? '—',
-            $e->capacity ? $this->percent($e->getAttribute('teams'), $e->capacity) : '—',
+            $e->capacity ? $this->percent(self::toInt($e->getAttribute('teams')), $e->capacity) : '—',
         ]);
 
         $departments = $events->groupBy(fn (Event $e) => $e->departmentLabel() ?? __('Unassigned'))
@@ -60,12 +60,12 @@ class OverviewReport extends Report
         return [
             'stats' => [
                 $this->stat(__('Events'), $events->count()),
-                $this->stat(__('Teams / entries'), (int) $events->sum('teams')),
-                $this->stat(__('Unique participants'), $distinctParticipants, __(':n seats taken', ['n' => number_format($events->sum('participants'))])),
-                $this->stat(__('Awaiting payment'), (int) $events->sum('pending')),
+                $this->stat(__('Teams / entries'), self::toInt($events->sum('teams'))),
+                $this->stat(__('Unique participants'), $distinctParticipants, __(':n seats taken', ['n' => number_format(self::toInt($events->sum('participants')))])),
+                $this->stat(__('Awaiting payment'), self::toInt($events->sum('pending'))),
             ],
             'charts' => [
-                $this->chart(__('Participants per event'), 'bar', $events->pluck('name')->all(), [__('Participants') => $events->pluck('participants')->all(), __('Teams') => $events->pluck('teams')->all()]),
+                $this->chart(__('Participants per event'), 'bar', self::labels($events->pluck('name')), [__('Participants') => self::numbers($events->pluck('participants')), __('Teams') => self::numbers($events->pluck('teams'))]),
             ],
             'tables' => [
                 $this->table(__('By event'), [__('Event'), __('Department'), __('Category'), __('Teams'), __('Participants'), __('Confirmed'), __('Awaiting payment'), __('Capacity'), __('Filled')], $rows),

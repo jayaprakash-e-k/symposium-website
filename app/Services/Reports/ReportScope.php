@@ -5,6 +5,7 @@ namespace App\Services\Reports;
 use App\Enums\EventCategory;
 use App\Models\Event;
 use App\Models\User;
+use App\Support\FormData;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -37,11 +38,12 @@ class ReportScope
      */
     public function __construct(public readonly ?User $user, array $filters = [])
     {
-        $this->from = self::date($filters['from'] ?? null)?->startOfDay();
-        $this->until = self::date($filters['until'] ?? null)?->endOfDay();
-        $this->departmentId = filled($filters['department'] ?? null) ? (int) $filters['department'] : null;
-        $this->eventId = filled($filters['event'] ?? null) ? (int) $filters['event'] : null;
-        $this->category = EventCategory::tryFrom((string) ($filters['category'] ?? ''));
+        $input = FormData::from($filters);
+        $this->from = self::date($input->get('from'))?->startOfDay();
+        $this->until = self::date($input->get('until'))?->endOfDay();
+        $this->departmentId = $input->nullableInt('department');
+        $this->eventId = $input->nullableInt('event');
+        $this->category = EventCategory::tryFrom($input->string('category'));
     }
 
     /**
@@ -69,7 +71,7 @@ class ReportScope
     {
         if (! $this->resolved) {
             $restricted = $this->user?->managedEventIds() !== null || $this->departmentId || $this->eventId || $this->category;
-            $this->eventIdsCache = $restricted ? array_values($this->events()->pluck('events.id')->map(fn ($id): int => (int) $id)->all()) : null;
+            $this->eventIdsCache = $restricted ? array_values($this->events()->pluck('events.id')->map(fn (mixed $id): int => is_numeric($id) ? (int) $id : 0)->all()) : null;
             $this->resolved = true;
         }
 
@@ -162,7 +164,7 @@ class ReportScope
         }
 
         try {
-            return CarbonImmutable::parse((string) $value);
+            return is_string($value) || $value instanceof \DateTimeInterface ? CarbonImmutable::parse($value) : null;
         } catch (Throwable) {
             return null;
         }

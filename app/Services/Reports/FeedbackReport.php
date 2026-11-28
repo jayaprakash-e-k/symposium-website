@@ -35,14 +35,14 @@ class FeedbackReport extends Report
 
         $rows = $byEvent->map(function ($group, $event) {
             $dist = $group->pluck('total', 'rating');
-            $count = (int) $group->sum('total');
+            $count = self::toInt($group->sum('total'));
             $sum = $group->sum(fn ($r) => $r->rating * $r->total);
 
-            return [$event, $count, $count ? number_format($sum / $count, 2) : '—', ...array_map(fn ($star) => (int) ($dist[$star] ?? 0), [5, 4, 3, 2, 1])];
+            return [$event, $count, $count ? number_format($sum / $count, 2) : '—', ...array_map(fn ($star) => self::toInt($dist[$star] ?? 0), [5, 4, 3, 2, 1])];
         })->sortByDesc(fn ($r) => (float) $r[2])->values();
 
         $overall = $feedback()->selectRaw('COUNT(*) as total, AVG(rating) as average')->first();
-        $total = (int) ($overall->total ?? 0);
+        $total = self::toInt($overall->total ?? 0);
         $average = (float) ($overall->average ?? 0);
         $distribution = $feedback()->selectRaw('rating, COUNT(*) as total')->groupBy('rating')->pluck('total', 'rating');
 
@@ -58,11 +58,11 @@ class FeedbackReport extends Report
             'stats' => [
                 $this->stat(__('Responses'), $total),
                 $this->stat(__('Average rating'), $total > 0 ? number_format($average, 2).' / 5' : '—'),
-                $this->stat(__('5-star share'), $this->percent((int) ($distribution[5] ?? 0), $total)),
+                $this->stat(__('5-star share'), $this->percent(self::toInt($distribution[5] ?? 0), $total)),
                 $this->stat(__('Top rated'), $best[0] ?? '—', $best ? $this->text(':r from :n responses', ['r' => $best[2], 'n' => $best[1]]) : null),
             ],
             'charts' => [
-                $this->chart(__('Rating distribution'), 'bar', ['5 ★', '4 ★', '3 ★', '2 ★', '1 ★'], [__('Responses') => array_map(fn ($s) => (int) ($distribution[$s] ?? 0), [5, 4, 3, 2, 1])]),
+                $this->chart(__('Rating distribution'), 'bar', ['5 ★', '4 ★', '3 ★', '2 ★', '1 ★'], [__('Responses') => array_map(fn ($s) => self::toInt($distribution[$s] ?? 0), [5, 4, 3, 2, 1])]),
             ],
             'tables' => [
                 $this->table(__('By event'), [__('Event'), __('Responses'), __('Average'), '5 ★', '4 ★', '3 ★', '2 ★', '1 ★'], $rows),

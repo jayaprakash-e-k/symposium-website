@@ -90,7 +90,7 @@ class SpeakerResource extends Resource
     {
         $original = $record->getOriginal($attribute);
 
-        if ($record->wasChanged($attribute) && filled($original)) {
+        if ($record->wasChanged($attribute) && is_string($original) && $original !== '') {
             Storage::disk('public')->delete($original);
         }
     }

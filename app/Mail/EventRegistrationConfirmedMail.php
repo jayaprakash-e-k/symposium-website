@@ -48,7 +48,7 @@ class EventRegistrationConfirmedMail extends BrandedMailable
             'team.name' => $registration->team_name,
             'team.leader' => $registration->leader->user->name,
             'team.members' => $members->map(fn ($m) => $m->participant->user->name)->implode(', '),
-            'registration.number' => '#'.$registration->getKey(),
+            'registration.number' => '#'.$registration->id,
             'registration.status' => $registration->status->getLabel(),
             'amount_due' => $balance > 0 ? Money::format($balance) : null,
             'intro' => $isLeader
@@ -60,7 +60,7 @@ class EventRegistrationConfirmedMail extends BrandedMailable
                 __('Date & time') => $this->dateTime($event->starts_at),
                 __('Venue') => $event->venue,
                 __('Team name') => $registration->team_name,
-                __('Registration no.') => '#'.$registration->getKey(),
+                __('Registration no.') => '#'.$registration->id,
                 __('Status') => $registration->status->getLabel(),
             ]),
             'team_table' => $members->count() > 1

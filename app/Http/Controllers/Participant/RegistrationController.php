@@ -8,6 +8,7 @@ use App\Models\Event;
 use App\Models\EventRegistration;
 use App\Services\EventRegistrationService;
 use App\Services\PaymentService;
+use App\Support\FormData;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -35,8 +36,8 @@ class RegistrationController extends Controller
         $registration = $service->register(
             $this->currentParticipant($request),
             $event,
-            $request->validated('team_name'),
-            array_values(array_filter((array) $request->validated('members', []))),
+            FormData::from($request->validated())->nullableString('team_name'),
+            FormData::from($request->validated())->strings('members'),
         );
 
         return redirect()->route('registrations.show', $registration)->with('status', __('You are registered for :event.', ['event' => $event->name]));

@@ -76,7 +76,7 @@ class Event extends Model
     {
         static::saving(function (Event $event): void {
             if (blank($event->slug) || $event->isDirty('name') && ! $event->isDirty('slug')) {
-                $event->slug = static::uniqueSlug($event->name, $event->getKey());
+                $event->slug = static::uniqueSlug($event->name, $event->exists ? $event->id : null);
             }
 
             if (! $event->is_team) {

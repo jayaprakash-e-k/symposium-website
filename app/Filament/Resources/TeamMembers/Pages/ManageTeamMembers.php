@@ -7,6 +7,7 @@ use App\Enums\TeamGroup;
 use App\Filament\Resources\TeamMembers\TeamMemberResource;
 use App\Models\TeamMember;
 use App\Models\User;
+use App\Support\FormData;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Forms\Components\CheckboxList;
@@ -89,7 +90,7 @@ class ManageTeamMembers extends ManageRecords
     public static function import(array $userIds, ?TeamGroup $group = null): int
     {
         $allowed = static::importCandidates()->keyBy('id');
-        $nextOrder = (int) TeamMember::query()->max('sort_order');
+        $nextOrder = FormData::from(['v' => TeamMember::query()->max('sort_order')])->int('v');
 
         return DB::transaction(function () use ($userIds, $group, $allowed, &$nextOrder): int {
             $created = 0;
@@ -132,7 +133,7 @@ class ManageTeamMembers extends ManageRecords
     {
         $events = $user->coordinator?->events->pluck('name')->take(2)->implode(', ');
         $role = $user->roles->pluck('name')
-            ->map(fn (string $name): string => config("permissions.roles.{$name}.label") ?? str($name)->headline()->toString())
+            ->map(fn (mixed $name): string => FormData::textOf(config('permissions.roles.'.FormData::textOf($name).'.label'), str(FormData::textOf($name))->headline()->toString()))
             ->first() ?? 'Organiser';
 
         return filled($events) ? "Coordinator · {$events}" : $role;

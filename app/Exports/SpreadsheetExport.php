@@ -70,7 +70,7 @@ abstract class SpreadsheetExport extends DefaultValueBinder implements ShouldAut
         $values = $this->row($row);
 
         if ($values !== [] && is_array($values[array_key_first($values)])) {
-            return array_map(fn (array $line): array => $this->prepare($line), array_values($values));
+            return array_map(fn (mixed $line): array => $this->prepare(is_array($line) ? array_values($line) : [$line]), array_values($values));
         }
 
         return $this->prepare($values);

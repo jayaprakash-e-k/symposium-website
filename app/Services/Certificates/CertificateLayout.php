@@ -4,6 +4,7 @@ namespace App\Services\Certificates;
 
 use App\Models\CertificateTemplate;
 use App\Support\Branding;
+use App\Support\FormData;
 
 /**
  * Turns a template's stored fields into sanitised, positioned text boxes for the PDF and the preview.
@@ -27,14 +28,14 @@ class CertificateLayout
                 continue;
             }
 
-            $text = trim($this->variables->fill((string) ($field['content'] ?? ''), $values));
+            $text = trim($this->variables->fill(FormData::from($field)->string('content'), $values));
 
             if ($text === '') {
                 continue;
             }
 
             $x = $this->clamp($field['x_mm'] ?? 0, 0, $pageWidth);
-            $font = (string) ($field['font'] ?? 'sans');
+            $font = FormData::from($field)->string('font', 'sans');
 
             $boxes[] = [
                 'text' => ($field['uppercase'] ?? false) ? mb_strtoupper($text) : $text,
@@ -74,7 +75,7 @@ class CertificateLayout
             }
 
             $x = $this->clamp($slot['x_mm'] ?? 0, 0, $pageWidth - 10);
-            $font = (string) ($slot['font'] ?? 'instrument');
+            $font = FormData::from($slot)->string('font', 'instrument');
 
             $result[] = [
                 'index' => $index,
@@ -119,6 +120,6 @@ class CertificateLayout
 
     private function clamp(mixed $value, float $min, float $max): float
     {
-        return round(max($min, min($max, (float) $value)), 2);
+        return round(max($min, min($max, FormData::numberOf($value))), 2);
     }
 }

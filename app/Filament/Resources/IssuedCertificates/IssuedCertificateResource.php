@@ -10,6 +10,7 @@ use App\Models\IssuedCertificate;
 use App\Models\Participant;
 use App\Models\User;
 use App\Services\Certificates\CertificateIssuer;
+use App\Support\FormData;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -31,6 +32,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\Gate;
+use Livewire\Component as LivewireComponent;
 use UnitEnum;
 
 /**
@@ -85,7 +87,8 @@ class IssuedCertificateResource extends Resource
         return Event::query()
             ->when($ids, fn (Builder $q, SupportCollection $ids) => $q->whereIn('id', $ids->all()))
             ->orderBy('starts_at')
-            ->pluck('name', 'id')
+            ->get(['id', 'name'])
+            ->mapWithKeys(fn (Event $event): array => [$event->id => $event->name])
             ->all();
     }
 
@@ -157,11 +160,11 @@ class IssuedCertificateResource extends Resource
     /**
      * Bulk "Generate certificates" for one event (Events table, Results page).
      *
-     * @param  (\Closure(mixed): ?Event)|null  $event  resolves the event from the record; null asks for it in the form
+     * @param  (\Closure(Event): ?Event)|null  $event  resolves the event from the record; null asks for it in the form
      */
     public static function generateAction(?\Closure $event = null, string $name = 'generateCertificates'): Action
     {
-        $resolve = $event ?? fn (): ?Event => null;
+        $resolve = fn (mixed $record): ?Event => $event !== null && $record instanceof Event ? $event($record) : null;
 
         return Action::make($name)
             ->label('Generate certificates')
@@ -244,7 +247,7 @@ class IssuedCertificateResource extends Resource
                         ->where(fn (Builder $q) => $q->where('participants.code', 'like', '%'.$search.'%')->orWhere('users.name', 'like', '%'.$search.'%'))
                         ->limit(25)
                         ->get(['participants.id', 'participants.code', 'users.name'])
-                        ->mapWithKeys(fn (Participant $p): array => [$p->id => $p->code.' — '.$p->getAttribute('name')])
+                        ->mapWithKeys(fn (Participant $p): array => [$p->id => $p->code.' — '.FormData::textOf($p->getAttribute('name'))])
                         ->all())
                     ->getOptionLabelsUsing(fn (array $values): array => Participant::query()->with('user')->whereKey($values)->get()
                         ->mapWithKeys(fn (Participant $p): array => [$p->id => $p->code.' — '.$p->user->name])->all()),
@@ -292,7 +295,7 @@ class IssuedCertificateResource extends Resource
      */
     public static function archiveAction(?\Closure $event = null): Action
     {
-        $resolve = $event ?? fn (): ?Event => null;
+        $resolve = fn (mixed $record): ?Event => $event !== null && $record instanceof Event ? $event($record) : null;
 
         return Action::make('downloadArchive')
             ->label('Download ZIP')
@@ -307,7 +310,7 @@ class IssuedCertificateResource extends Resource
             ])))
             ->modalSubmitActionLabel('Download')
             ->modalDescription('All valid certificates of the event as one ZIP of PDFs (up to 500).')
-            ->action(function (array $data, mixed $livewire, mixed $record = null) use ($resolve): void {
+            ->action(function (array $data, LivewireComponent $livewire, mixed $record = null) use ($resolve): void {
                 $event = $resolve($record) ?? Event::query()->whereKey($data['event_id'] ?? null)->firstOrFail();
                 $type = $data['type'] ?? null;
 

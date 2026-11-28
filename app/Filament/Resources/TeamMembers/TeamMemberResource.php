@@ -118,7 +118,7 @@ class TeamMemberResource extends Resource
     {
         $original = $record->getOriginal('photo');
 
-        if ($record->wasChanged('photo') && filled($original)) {
+        if ($record->wasChanged('photo') && is_string($original) && $original !== '') {
             Storage::disk('public')->delete($original);
         }
     }

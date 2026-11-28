@@ -7,6 +7,7 @@ use App\Filament\Resources\Users\UserResource;
 use App\Filament\Support\StaffRoles;
 use App\Models\User;
 use App\Support\CurrentUser;
+use App\Support\FormData;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
 use Filament\Support\Exceptions\Halt;
@@ -32,7 +33,7 @@ class CreateUser extends CreateRecord
 
         $user = User::query()->create([
             'name' => $data['name'],
-            'email' => mb_strtolower($data['email']),
+            'email' => mb_strtolower(FormData::from($data)->string('email')),
             'phone' => $data['phone'] ?? null,
             'is_active' => (bool) ($data['is_active'] ?? true),
             'password' => Str::password(32),

@@ -33,7 +33,7 @@ class ParticipantFactory extends Factory
     {
         return $this->afterCreating(function (Participant $participant): void {
             $participant->user->assignRole(Role::Participant->value);
-            $participant->forceFill(['code' => 'TST'.str_pad((string) $participant->getKey(), 4, '0', STR_PAD_LEFT)])->save();
+            $participant->forceFill(['code' => 'TST'.str_pad((string) $participant->id, 4, '0', STR_PAD_LEFT)])->save();
         });
     }
 

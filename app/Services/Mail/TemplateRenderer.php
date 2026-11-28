@@ -52,7 +52,7 @@ class TemplateRenderer
         $subject = (string) preg_replace_callback(self::TOKEN, function (array $m) use ($values): string {
             $value = $values[$m[1]] ?? '';
 
-            return $value instanceof Htmlable ? trim(strip_tags($value->toHtml())) : (string) $value;
+            return $value instanceof Htmlable ? trim(strip_tags($value->toHtml())) : self::text($value);
         }, strip_tags($subject));
 
         return trim((string) preg_replace('/\s+/', ' ', html_entity_decode($subject, ENT_QUOTES | ENT_HTML5, 'UTF-8')));
@@ -119,11 +119,11 @@ class TemplateRenderer
         $html = (string) preg_replace_callback(self::TOKEN, function (array $m) use ($values): string {
             $value = $values[$m[1]] ?? '';
 
-            return $value instanceof Htmlable ? $value->toHtml() : e((string) $value);
+            return $value instanceof Htmlable ? $value->toHtml() : e(self::text($value));
         }, $html);
 
         return (string) preg_replace_callback('#'.preg_quote(self::HREF_PLACEHOLDER, '#').'([a-z0-9_.]+)#i', function (array $m) use ($values): string {
-            $url = (string) ($values[$m[1]] ?? '');
+            $url = self::text($values[$m[1]] ?? '');
 
             return $this->isSafeUrl($url) ? e($url) : '#';
         }, $html);
@@ -131,7 +131,7 @@ class TemplateRenderer
 
     private function button(string $label, mixed $url): string
     {
-        $url = (string) $url;
+        $url = self::text($url);
 
         if (! $this->isSafeUrl($url)) {
             return '';
@@ -248,5 +248,13 @@ class TemplateRenderer
         $text = (string) preg_replace('/^ +| +$/m', '', $text);
 
         return trim((string) preg_replace("/\n{3,}/", "\n\n", $text));
+    }
+
+    /**
+     * A variable value as text: scalars and Stringable objects as PHP would cast them, anything else empty.
+     */
+    private static function text(mixed $value): string
+    {
+        return is_scalar($value) || $value instanceof \Stringable ? (string) $value : '';
     }
 }

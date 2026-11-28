@@ -15,7 +15,8 @@ class DepartmentFactory extends Factory
      */
     public function definition(): array
     {
-        $name = fake()->unique()->randomElement(['Computer Science and Engineering', 'Information Technology', 'Electronics and Communication Engineering', 'Mechanical Engineering', 'Artificial Intelligence and Data Science', 'Civil Engineering']);
+        $names = ['Computer Science and Engineering', 'Information Technology', 'Electronics and Communication Engineering', 'Mechanical Engineering', 'Artificial Intelligence and Data Science', 'Civil Engineering'];
+        $name = $names[fake()->unique()->numberBetween(0, count($names) - 1)];
 
         return [
             'name' => $name,

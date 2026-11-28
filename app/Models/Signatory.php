@@ -72,7 +72,7 @@ class Signatory extends Model
     public static function options(): array
     {
         return static::query()->active()->ordered()->get()
-            ->mapWithKeys(fn (Signatory $signatory): array => [$signatory->getKey() => $signatory->label()])
+            ->mapWithKeys(fn (Signatory $signatory): array => [$signatory->id => $signatory->label()])
             ->all();
     }
 }

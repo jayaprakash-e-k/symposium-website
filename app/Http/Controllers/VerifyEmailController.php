@@ -29,7 +29,7 @@ class VerifyEmailController extends Controller
             return redirect()->route('dashboard');
         }
 
-        $message = match ($verification->verify($this->currentUser($request), (string) $request->input('code'))) {
+        $message = match ($verification->verify($this->currentUser($request), $request->string('code')->toString())) {
             'valid' => null,
             'invalid' => __('That code is incorrect. Please try again.'),
             'expired' => __('That code has expired. Request a new one.'),

@@ -4,6 +4,7 @@ namespace App\Filament\Pages\Settings;
 
 use App\Enums\RegistrationMode;
 use App\Settings\RegistrationSettings;
+use App\Support\FormData;
 use App\Support\Money;
 use BackedEnum;
 use Filament\Forms\Components\FileUpload;
@@ -62,28 +63,31 @@ class ManageRegistration extends AdminSettingsPage
 
     protected function mutateFormDataBeforeFill(array $data): array
     {
-        $data['registration_fee'] = ((int) $data['registration_fee']) / 100;
+        $data['registration_fee'] = FormData::from($data)->int('registration_fee') / 100;
 
         return parent::mutateFormDataBeforeFill($data);
     }
 
     protected function mutateFormDataBeforeSave(array $data): array
     {
-        $data['registration_fee'] = Money::toPaise($data['registration_fee'] ?? 0);
-        $data['max_events_per_participant'] = filled($data['max_events_per_participant'] ?? null) ? (int) $data['max_events_per_participant'] : null;
-        $data['degree_options'] = $this->cleanOptions($data['degree_options'] ?? []);
-        $data['year_options'] = $this->cleanOptions($data['year_options'] ?? []);
-        $data['mode'] = $data['mode'] instanceof RegistrationMode ? $data['mode']->value : (string) $data['mode'];
+        $input = FormData::from($data);
+        $data['registration_fee'] = Money::toPaise($input->number('registration_fee'));
+        $data['max_events_per_participant'] = $input->nullableInt('max_events_per_participant');
+        $data['degree_options'] = $this->cleanOptions($input->strings('degree_options'));
+        $data['year_options'] = $this->cleanOptions($input->strings('year_options'));
+        $data['mode'] = $input->string('mode', RegistrationMode::Online->value);
 
         return parent::mutateFormDataBeforeSave($data);
     }
 
     /**
-     * @param  array<int, mixed>  $options
+     * Trimmed, without duplicates, in the order entered.
+     *
+     * @param  list<string>  $options
      * @return list<string>
      */
     private function cleanOptions(array $options): array
     {
-        return array_values(array_unique(array_filter(array_map(fn ($option): string => trim((string) $option), $options), fn (string $option): bool => $option !== '')));
+        return array_values(array_unique(array_map(trim(...), $options)));
     }
 }

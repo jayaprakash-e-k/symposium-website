@@ -172,8 +172,8 @@ class EmailTemplateResource extends Resource
             ->recordActions([
                 ActionGroup::make([
                     EditAction::make(),
-                    static::previewAction(fn (EmailTemplate $record): array => ['subject' => $record->subject, 'body' => $record->body, 'record' => $record]),
-                    static::sendTestAction(fn (EmailTemplate $record): array => ['subject' => $record->subject, 'body' => $record->body, 'record' => $record]),
+                    static::previewAction(fn (mixed $record): array => self::recordContent($record)),
+                    static::sendTestAction(fn (mixed $record): array => self::recordContent($record)),
                     static::resetAction(),
                     DeleteAction::make()->visible(fn (EmailTemplate $record): bool => Gate::allows('delete', $record)),
                 ]),
@@ -296,5 +296,17 @@ class EmailTemplateResource extends Resource
             'create' => CreateEmailTemplate::route('/create'),
             'edit' => EditEmailTemplate::route('/{record}/edit'),
         ];
+    }
+
+    /**
+     * Preview / test-mail content of a saved template (table row actions).
+     *
+     * @return array{subject: string, body: string, record: ?EmailTemplate}
+     */
+    private static function recordContent(mixed $record): array
+    {
+        return $record instanceof EmailTemplate
+            ? ['subject' => $record->subject, 'body' => $record->body, 'record' => $record]
+            : ['subject' => '', 'body' => '', 'record' => null];
     }
 }

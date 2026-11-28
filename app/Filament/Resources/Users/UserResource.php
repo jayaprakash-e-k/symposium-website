@@ -11,6 +11,7 @@ use App\Http\Controllers\Auth\TwoFactorChallengeController;
 use App\Mail\TwoFactorResetMail;
 use App\Models\User;
 use App\Support\AuditLogger;
+use App\Support\FormData;
 use BackedEnum;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
@@ -91,7 +92,7 @@ class UserResource extends Resource
                         ->hiddenLabel()
                         ->options(fn (): array => app(StaffRoles::class)->options(auth()->user()))
                         ->descriptions(fn (): array => collect(app(StaffRoles::class)->options(auth()->user()))
-                            ->map(fn (string $label, string $name): ?string => config("permissions.roles.{$name}.description"))
+                            ->map(fn (string $label, string $name): ?string => FormData::from(['v' => config("permissions.roles.{$name}.description")])->nullableString('v'))
                             ->filter()->all())
                         ->columns(2)
                         ->required()
@@ -123,7 +124,7 @@ class UserResource extends Resource
                     ->description(fn (User $record): string => $record->email),
                 TextColumn::make('roles.name')->label('Roles')->badge()
                     ->formatStateUsing(fn (string $state): string => app(StaffRoles::class)->label($state))
-                    ->color(fn (string $state): string => config("permissions.roles.{$state}.color", 'gray')),
+                    ->color(fn (string $state): string => FormData::textOf(config("permissions.roles.{$state}.color"), 'gray')),
                 TextColumn::make('phone')->toggleable(),
                 IconColumn::make('is_active')->label('Active')->boolean(),
                 IconColumn::make('two_factor')->label('2FA')->boolean()
@@ -201,7 +202,7 @@ class UserResource extends Resource
                 $record->oneTimeCodes()->where('purpose', TwoFactorChallengeController::EMAIL_CODE_PURPOSE)->delete();
 
                 if (config('session.driver') === 'database') {
-                    DB::table((string) config('session.table', 'sessions'))->where('user_id', $record->getKey())->delete();
+                    DB::table(FormData::textOf(config('session.table'), 'sessions'))->where('user_id', $record->getKey())->delete();
                 }
 
                 AuditLogger::log(AuditLogger::LOG_SECURITY, 'two_factor_reset', 'Two-factor reset by an administrator', $record, [

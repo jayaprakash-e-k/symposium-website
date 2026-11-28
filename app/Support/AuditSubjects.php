@@ -87,7 +87,7 @@ class AuditSubjects
             }
         }
 
-        return '#'.$model->getKey();
+        return '#'.FormData::textOf($model->getKey());
     }
 
     /**

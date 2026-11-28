@@ -15,6 +15,7 @@ use App\Services\Certificates\CertificateIssuer;
 use App\Services\Certificates\CertificateRenderer;
 use App\Services\Signatures\SignatureImages;
 use App\Settings\SymposiumSettings;
+use App\Support\FormData;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Barryvdh\DomPDF\PDF as PdfDocument;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -47,7 +48,7 @@ class PdfService
     {
         return URL::temporarySignedRoute(
             'checkin.link',
-            now()->addDays((int) config('symposium.checkin_link_days', 120)),
+            now()->addDays(FormData::intOf(config('symposium.checkin_link_days'), 120)),
             ['participant' => $participant->code],
         );
     }
@@ -99,7 +100,7 @@ class PdfService
     {
         $symposium = app(SymposiumSettings::class);
 
-        return strtoupper($symposium->participant_code_prefix).'/PP/'.str_pad((string) $paper->getKey(), max(4, $symposium->participant_code_digits), '0', STR_PAD_LEFT);
+        return strtoupper($symposium->participant_code_prefix).'/PP/'.str_pad((string) $paper->id, max(4, $symposium->participant_code_digits), '0', STR_PAD_LEFT);
     }
 
     public static function selectionLetterFilename(PaperSubmission $paper): string

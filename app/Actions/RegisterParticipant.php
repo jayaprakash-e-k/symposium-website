@@ -7,6 +7,7 @@ use App\Enums\Role;
 use App\Models\Participant;
 use App\Models\User;
 use App\Settings\SymposiumSettings;
+use App\Support\FormData;
 use Illuminate\Support\Facades\DB;
 
 class RegisterParticipant
@@ -21,18 +22,18 @@ class RegisterParticipant
      */
     public static function input(array $validated): array
     {
-        $optional = fn (string $key): ?string => filled($validated[$key] ?? null) ? (string) $validated[$key] : null;
+        $input = FormData::from($validated);
 
         return [
-            'name' => (string) ($validated['name'] ?? ''),
-            'email' => (string) ($validated['email'] ?? ''),
-            'phone' => $optional('phone'),
-            'password' => (string) ($validated['password'] ?? ''),
-            'college' => (string) ($validated['college'] ?? ''),
-            'department' => (string) ($validated['department'] ?? ''),
-            'degree' => (string) ($validated['degree'] ?? ''),
-            'year_of_study' => (string) ($validated['year_of_study'] ?? ''),
-            'college_roll_no' => $optional('college_roll_no'),
+            'name' => $input->string('name'),
+            'email' => $input->string('email'),
+            'phone' => $input->nullableString('phone'),
+            'password' => $input->string('password'),
+            'college' => $input->string('college'),
+            'department' => $input->string('department'),
+            'degree' => $input->string('degree'),
+            'year_of_study' => $input->string('year_of_study'),
+            'college_roll_no' => $input->nullableString('college_roll_no'),
         ];
     }
 
@@ -66,7 +67,7 @@ class RegisterParticipant
 
             // Derived from the auto-increment key: unique and race-free.
             $participant->forceFill([
-                'code' => $this->symposium->participantCode($participant->getKey()),
+                'code' => $this->symposium->participantCode($participant->id),
             ])->save();
 
             return $participant->setRelation('user', $user);

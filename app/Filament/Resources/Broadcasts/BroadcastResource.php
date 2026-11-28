@@ -146,14 +146,14 @@ class BroadcastResource extends Resource
                             ->required(fn (Get $get): bool => $get('audience.type') === BroadcastAudience::STAFF)
                             ->visible(fn (Get $get): bool => $get('audience.type') === BroadcastAudience::STAFF)
                             ->live(),
-                        Text::make(fn (Get $get): HtmlString => static::recipientSummary((array) $get('audience'))),
+                        Text::make(fn (Get $get): HtmlString => static::recipientSummary(BroadcastAudience::normalise($get('audience')))),
                     ]),
             ]),
         ]);
     }
 
     /**
-     * @param  array<string, mixed>  $audience
+     * @param  array{type: string, events: list<int>, departments: list<int>, roles: list<string>}  $audience
      */
     public static function recipientSummary(array $audience): HtmlString
     {

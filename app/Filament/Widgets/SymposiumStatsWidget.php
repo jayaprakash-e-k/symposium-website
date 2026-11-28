@@ -94,7 +94,7 @@ class SymposiumStatsWidget extends StatsOverviewWidget
             ->groupBy('day')
             ->pluck('aggregate', 'day');
 
-        return $this->series($from, $rows->all());
+        return $this->series($from, self::aggregates($rows->all()));
     }
 
     /**
@@ -112,7 +112,7 @@ class SymposiumStatsWidget extends StatsOverviewWidget
             ->groupBy('day')
             ->pluck('aggregate', 'day');
 
-        return $this->series($from, $rows->all());
+        return $this->series($from, self::aggregates($rows->all()));
     }
 
     /**
@@ -134,5 +134,24 @@ class SymposiumStatsWidget extends StatsOverviewWidget
         $lastWeek = array_sum(array_slice($series, 7));
 
         return number_format($lastWeek).' '.$verb.' in the last 7 days';
+    }
+
+    /**
+     * Per-day aggregates keyed by date (drivers return the values as ints or numeric strings).
+     *
+     * @param  array<array-key, mixed>  $rows
+     * @return array<string, int|string>
+     */
+    private static function aggregates(array $rows): array
+    {
+        $values = [];
+
+        foreach ($rows as $day => $value) {
+            if (is_int($value) || is_string($value)) {
+                $values[(string) $day] = $value;
+            }
+        }
+
+        return $values;
     }
 }

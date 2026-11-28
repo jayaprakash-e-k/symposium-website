@@ -6,6 +6,7 @@ use App\Enums\EventCategory;
 use App\Exports\ExportFormat;
 use App\Exports\SpreadsheetExportAction;
 use App\Filament\Support\DepartmentScope;
+use App\Models\Event;
 use App\Models\User;
 use App\Services\Reports\Report;
 use App\Services\Reports\ReportCache;
@@ -157,7 +158,7 @@ abstract class ReportPage extends Page
         $user = auth()->user();
 
         return (new ReportScope($user, ['department' => $this->departmentFilterEnabled() ? $this->department : null, 'category' => $this->category]))
-            ->events()->ordered()->pluck('name', 'events.id')->all();
+            ->events()->ordered()->get(['events.id', 'events.name'])->mapWithKeys(fn (Event $event): array => [$event->id => $event->name])->all();
     }
 
     /**

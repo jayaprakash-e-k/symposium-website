@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Roles\Concerns;
 
 use App\Filament\Resources\Roles\RoleResource;
+use App\Support\FormData;
 use App\Support\PermissionRegistry;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
@@ -21,7 +22,7 @@ trait SyncsGroupedPermissions
      */
     protected function fillGroupedPermissions(array $data, Role $role): array
     {
-        $granted = $role->permissions()->pluck('name')->all();
+        $granted = array_filter($role->permissions()->pluck('name')->all(), is_string(...));
 
         foreach (app(PermissionRegistry::class)->grouped() as $key => $group) {
             $data[RoleResource::groupField($key)] = array_values(array_intersect(array_keys($group['permissions']), $granted));
@@ -43,7 +44,7 @@ trait SyncsGroupedPermissions
 
         foreach ($registry->grouped()->keys() as $key) {
             $field = RoleResource::groupField($key);
-            array_push($selected, ...((array) ($data[$field] ?? [])));
+            array_push($selected, ...FormData::from($data)->strings($field));
             unset($data[$field]);
         }
 

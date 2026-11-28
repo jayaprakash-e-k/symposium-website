@@ -4,6 +4,7 @@ namespace App\Filament\Support;
 
 use App\Exceptions\DomainRuleException;
 use App\Models\User;
+use App\Support\FormData;
 use App\Support\PermissionRegistry;
 use Illuminate\Contracts\Support\Arrayable;
 use Illuminate\Support\Facades\DB;
@@ -32,14 +33,14 @@ class StaffRoles
             ->where('name', '!=', config('permissions.participant_role'))
             ->when(! $actor?->isSuperAdmin(), fn ($q) => $q->where('name', '!=', $superAdmin))
             ->orderBy('name')
-            ->pluck('name')
-            ->mapWithKeys(fn (string $name): array => [$name => $this->label($name)])
+            ->get(['name'])
+            ->mapWithKeys(fn (Role $role): array => [$role->name => $this->label($role->name)])
             ->all();
     }
 
     public function label(string $role): string
     {
-        return config("permissions.roles.{$role}.label") ?? str($role)->headline()->toString();
+        return FormData::textOf(config("permissions.roles.{$role}.label"), str($role)->headline()->toString());
     }
 
     /**

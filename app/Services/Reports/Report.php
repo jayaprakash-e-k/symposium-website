@@ -2,6 +2,9 @@
 
 namespace App\Services\Reports;
 
+use App\Support\FormData;
+use Carbon\CarbonImmutable;
+
 /**
  * A report produces display-ready stats, charts and tables for a scope.
  *
@@ -30,6 +33,70 @@ abstract class Report
     }
 
     /**
+     * A count or sum from an aggregate query (database drivers return strings, ints or null).
+     */
+    protected static function toInt(mixed $value): int
+    {
+        return is_numeric($value) ? (int) $value : 0;
+    }
+
+    protected static function toFloat(mixed $value): float
+    {
+        return is_numeric($value) ? (float) $value : 0.0;
+    }
+
+    /**
+     * Chart labels from query values.
+     *
+     * @param  iterable<mixed>  $values
+     * @return list<string>
+     */
+    protected static function labels(iterable $values): array
+    {
+        $labels = [];
+
+        foreach ($values as $value) {
+            $labels[] = FormData::textOf($value);
+        }
+
+        return $labels;
+    }
+
+    /**
+     * "d M" labels from DATE() values of a per-day query.
+     *
+     * @param  iterable<mixed>  $days
+     * @return list<string>
+     */
+    protected static function dayLabels(iterable $days): array
+    {
+        $labels = [];
+
+        foreach ($days as $day) {
+            $labels[] = is_string($day) ? CarbonImmutable::parse($day)->format('d M') : FormData::textOf($day);
+        }
+
+        return $labels;
+    }
+
+    /**
+     * Chart values from query values.
+     *
+     * @param  iterable<mixed>  $values
+     * @return list<int|float>
+     */
+    protected static function numbers(iterable $values): array
+    {
+        $numbers = [];
+
+        foreach ($values as $value) {
+            $numbers[] = is_int($value) || is_float($value) ? $value : (is_numeric($value) ? $value + 0 : 0);
+        }
+
+        return $numbers;
+    }
+
+    /**
      * @return array{label: string, value: string, hint: string|null}
      */
     protected function stat(string $label, string|int|float $value, ?string $hint = null): array
@@ -39,7 +106,7 @@ abstract class Report
 
     /**
      * @param  list<string>  $columns
-     * @param  iterable<array<array-key, string|int|float|null>>  $rows  each row's values in column order (keys are dropped)
+     * @param  iterable<array-key, array<array-key, string|int|float|null>>  $rows  each row's values in column order (keys are dropped)
      * @return array{title: string, columns: list<string>, rows: list<list<string|int|float|null>>, empty: string}
      */
     protected function table(string $title, array $columns, iterable $rows, ?string $empty = null): array
