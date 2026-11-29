@@ -152,6 +152,33 @@ signature images.
 Designed certificate templates place their own signatures in the
 [designer](symposium.md#the-designer).
 
+## Backups
+
+**Settings → Backups** (permissions "View backups" and "Manage backups") keeps copies of the
+database and the uploaded files (paper submissions, signatures, photos, logos).
+
+- The cards at the top show the **last backup**, its **health** (a backup newer than a day on every
+  destination) and the **schedule**. Anything wrong is listed under **Problems**.
+- The table lists every backup with its date, destination and size. **Download** saves the ZIP;
+  **Delete** removes it from its destination.
+- **Back up now** makes a backup straight away (a few minutes on a large site).
+- **Test destinations** writes and removes a small test file on each destination.
+- **Settings**:
+  - **Automatic daily backups** and the **time of day** (needs the server's scheduler, see
+    DEPLOY.md).
+  - **E-mail problems to**: who hears about failed or missing backups (defaults to the contact
+    e-mail).
+  - **Archive password**: encrypts the ZIP files. Without it a backup can't be opened, so store it
+    safely.
+  - **Keep**: daily backups for some days, then one a week, then one a month.
+  - **Destinations**: this server (default), Amazon S3 or an S3-compatible service (Cloudflare R2,
+    Backblaze B2, MinIO), and Google Drive. Google Drive is greyed out until the server
+    administrator installs its extra package (see DEPLOY.md). Secret fields left empty keep the saved
+    value.
+
+Downloading and deleting backups and every backup run are recorded in the
+[audit log](users-and-access.md#audit-log). How to restore a backup is in DEPLOY.md.
+
 ## System & updates
 
 **Super Admin only** (permission "System & updates"), at the bottom of the Settings group.
@@ -168,5 +195,24 @@ Designed certificate templates place their own signatures in the
 - **Maintenance**: one-click tasks, each logged with your account: Clear all caches, Optimise,
   Clear compiled views, Run database migrations (back up first), Sync roles & permissions,
   Create storage link, Restart queue workers.
+
+### Health
+
+With the permission "View system health" (Administrator and Super Admin), the top of this page and
+a **System health** card on the dashboard show the same checks an uptime monitor sees at `/health`:
+
+| Check | Warns or fails when |
+|---|---|
+| Database | it can't be reached (fails) or answers slower than 0.5 s |
+| Cache | a value can't be written and read back |
+| Writable folders | `storage/` or `bootstrap/cache` isn't writable by the web server |
+| Public storage link | `public/storage` is missing (uploaded images won't show) |
+| Disk space | less than 1 GB or 10 % free |
+| Queue | jobs wait over 15 minutes, or jobs failed in the last 24 hours (not with the sync queue) |
+| Scheduler | cron hasn't run `schedule:run` in the last 5 minutes |
+| Mail | no mailer or sender address is set |
+| Backups | the last successful backup is older than 26 hours |
+
+The dashboard card lists only what needs attention, with links to fix it.
 
 Next: [User guide](../README.md)

@@ -129,6 +129,13 @@ make these folders world-writable (`777`).
 - Run `npm run build` and don't leave the Vite dev server (`npm run dev`) running on a live site;
   delete `public/hot` if it exists.
 
+### Monitoring
+
+`/health` reports `{"status": "ok" | "degraded" | "down"}` (HTTP 503 when down) for uptime monitors
+such as UptimeRobot or Better Stack. Set a long random `HEALTH_CHECK_TOKEN` in `.env` to see every
+check: `https://your-site/health?token=…` (keep that URL private). The scheduler check needs the cron
+entry below; without it the status stays "degraded".
+
 ## Mail and queues
 
 | Hosting | `.env` | What else |
@@ -166,6 +173,46 @@ To enable online payments:
 3. Set the registration fee (Settings → Registration) and per-event fees (Events).
 
 Keys may alternatively be supplied via `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`.
+
+## Backups
+
+Every day (02:30 by default) the database and the uploaded files (paper submissions, signatures,
+logos, photos, certificate backgrounds) are zipped and copied to the destinations chosen in
+**Admin → Settings → Backups**. Resized image copies and the generated poster are left out (they
+are recreated automatically); code, `vendor/` and `.env` are never included. Old backups are thinned
+out (daily, then weekly, then monthly; the newest is always kept) and problems are e-mailed.
+
+Requirements:
+
+- the scheduler cron entry (`* * * * * php artisan schedule:run`, see above);
+- `mysqldump` on the server (`sudo apt install mysql-client`; most cPanel hosts have it);
+- enough free disk space for a few archives in `storage/app/backups`.
+
+Destinations:
+
+- **This server** (default): `storage/app/backups`. Protects against mistakes, not against losing
+  the server, so add an off-site destination as well.
+- **S3 or S3-compatible**: Amazon S3, Cloudflare R2, Backblaze B2, MinIO. Create a private bucket
+  and an access key limited to it, then enter key, secret, region (`auto` for R2) and bucket; for
+  R2/B2/MinIO also the endpoint URL. Use **Test destinations** on the Backups page.
+- **Google Drive** (optional): needs one extra package, installed once on the server:
+  `composer require masbug/flysystem-google-drive-ext`. Then create a Google Cloud service account,
+  download its JSON key, share a Drive folder with the service account's e-mail address, and enter
+  the key and the folder ID in the settings.
+
+Set an **archive password** to encrypt the ZIP files (AES-256); keep it safe, as backups can't be
+opened without it. Run a backup by hand with `php artisan backup:run`, check their health with
+`php artisan backup:monitor`.
+
+### Restoring a backup
+
+1. Download the ZIP from **Settings → Backups** (or copy it from the destination) and unzip it
+   (`unzip 2026-12-04-02-30-00.zip`, entering the archive password if one is set).
+2. Put the site in maintenance mode: `php artisan down`.
+3. Restore the database (this replaces its contents):
+   `mysql -u <user> -p <database> < db-dumps/mysql-<database>.sql`
+4. Restore the files: copy `public/` to `storage/app/public/` and `private/` to `storage/app/private/`.
+5. `php artisan migrate --force && php artisan optimize:clear && php artisan up`.
 
 ## Migrating from the old PHP site
 

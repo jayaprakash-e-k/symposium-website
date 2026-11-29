@@ -38,6 +38,15 @@ return [
             'report' => false,
         ],
 
+        // Local backup archives (Settings → Backups). Private: never served over the web.
+        'backups' => [
+            'driver' => 'local',
+            'root' => storage_path('app/backups'),
+            'serve' => false,
+            'throw' => false,
+            'report' => false,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

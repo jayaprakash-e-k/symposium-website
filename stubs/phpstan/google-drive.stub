@@ -1,0 +1,31 @@
+<?php
+
+// Symbols of the OPTIONAL Google Drive backup driver (composer require masbug/flysystem-google-drive-ext).
+// Scanned by PHPStan only (scanFiles) so the guarded driver code is type-checked without the package.
+
+namespace Google {
+    class Client
+    {
+        /** @param array<string, mixed>|string $config */
+        public function setAuthConfig(array|string $config): void {}
+
+        public function addScope(string $scope): void {}
+    }
+}
+
+namespace Google\Service {
+    class Drive
+    {
+        public const DRIVE = 'https://www.googleapis.com/auth/drive';
+
+        public function __construct(\Google\Client $client) {}
+    }
+}
+
+namespace Masbug\Flysystem {
+    class GoogleDriveAdapter implements \League\Flysystem\FilesystemAdapter
+    {
+        /** @param array<string, mixed> $options */
+        public function __construct(\Google\Service\Drive $service, ?string $root = null, array $options = []) {}
+    }
+}

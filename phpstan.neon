@@ -20,3 +20,7 @@ parameters:
     # PHPDoc for third-party classes that rely on magic (see each stub).
     stubFiles:
         - stubs/phpstan/razorpay.stub
+
+    # Optional packages that may not be installed (declared for analysis only).
+    scanFiles:
+        - stubs/phpstan/google-drive.stub
