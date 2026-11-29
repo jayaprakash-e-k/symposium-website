@@ -41,6 +41,12 @@
     @if ($favicon = Branding::url($branding->favicon))
         <link rel="icon" href="{{ $favicon }}">
     @endif
+    {{-- Installable participant app --}}
+    <link rel="manifest" href="{{ route('pwa.manifest') }}">
+    <link rel="apple-touch-icon" href="{{ app(\App\Services\Pwa\PwaIcons::class)->url('apple-touch-180') }}">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="{{ $symposium->name }}">
+    <meta name="sw-url" content="{{ route('pwa.sw') }}">
     <style>
         :root {
             --brand-primary: {{ Branding::color($branding->primary_color, '#4f46e5') }};

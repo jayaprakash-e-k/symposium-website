@@ -2,6 +2,8 @@
 
 namespace App\Filament\Pages;
 
+use App\Services\Health\HealthCheck;
+use App\Services\Health\HealthChecker;
 use App\Services\MaintenanceCommands;
 use App\Services\UpdateChecker;
 use App\Support\CurrentUser;
@@ -21,6 +23,7 @@ use UnitEnum;
  *
  * @property-read array<string, mixed> $update
  * @property-read array<int, array{label: string, value: string, warning?: bool}> $environment
+ * @property-read array{status: string, checks: list<array{key: string, label: string, status: string, message: string, meta: array<string, scalar|null>}>} $health
  * @property-read array<string, array{label: string, command: string, arguments: array<string, mixed>, description: string, destructive: bool, icon: string}> $commands
  */
 class System extends Page
@@ -63,6 +66,27 @@ class System extends Page
     public function update(): array
     {
         return app(UpdateChecker::class)->check();
+    }
+
+    /**
+     * Health checks (same as /health), shown only to users with 'system.health'.
+     *
+     * @return array{status: string, checks: list<array{key: string, label: string, status: string, message: string, meta: array<string, scalar|null>}>}
+     */
+    #[Computed]
+    public function health(): array
+    {
+        $checks = app(HealthChecker::class)->run();
+
+        return [
+            'status' => HealthChecker::overall($checks),
+            'checks' => array_map(fn (HealthCheck $check): array => $check->toArray(), $checks),
+        ];
+    }
+
+    public function canSeeHealth(): bool
+    {
+        return CurrentUser::get()->can('system.health');
     }
 
     /**

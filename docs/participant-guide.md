@@ -140,6 +140,16 @@ e-mail.
 
 ![Reset your password](images/participant/forgot-password.webp)
 
+## Your pass on your phone (works offline)
+
+**My pass** (in the menu, or **My pass (works offline)** on the dashboard) shows your name,
+participant ID, a large check-in QR code and your events. Open it once while you have internet and
+it keeps working without a connection — handy in a crowded hall.
+
+**Install the app:** on Android (Chrome) use **Install the app** on the pass page, or the browser
+menu → *Install app / Add to Home screen*. On iPhone (Safari) tap **Share → Add to Home Screen**.
+The app opens straight to your dashboard. Signing out removes the saved copy of your pages.
+
 ## At the venue
 
 - Bring your participant pass (on your phone is fine). Staff scan it to check you in and mark you

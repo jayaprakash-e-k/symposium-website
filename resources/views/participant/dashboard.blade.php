@@ -3,6 +3,7 @@
     <x-page-header :eyebrow="__('Participant') . ' / ' . $participant->code" :title="__('Hello, :name', ['name' => $participant->user->name])" :subtitle="__('Your participant ID is :code. Show it at the registration desk.', ['code' => $participant->code])">
         <div class="mt-6 flex flex-wrap gap-3">
             <a href="{{ route('events.index') }}" class="btn-ink">{{ __('Register for events') }}</a>
+            <a href="{{ route('pass.card') }}" class="btn-line">{{ __('My pass (works offline)') }}</a>
             <a href="{{ route('pass.download') }}" class="btn-line">{{ __('Download participant pass (PDF)') }}</a>
         </div>
     </x-page-header>

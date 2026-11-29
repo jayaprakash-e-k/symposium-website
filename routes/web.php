@@ -10,12 +10,16 @@ use App\Http\Controllers\ContactController;
 use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\GalleryController;
+use App\Http\Controllers\HealthController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\ManifestController;
+use App\Http\Controllers\OfflineController;
 use App\Http\Controllers\OnspotRegistrationController;
 use App\Http\Controllers\Participant\CertificateController;
 use App\Http\Controllers\Participant\DashboardController;
 use App\Http\Controllers\Participant\FeedbackController;
 use App\Http\Controllers\Participant\PaperSubmissionController;
+use App\Http\Controllers\Participant\PassCardController;
 use App\Http\Controllers\Participant\PassController;
 use App\Http\Controllers\Participant\PaymentController;
 use App\Http\Controllers\Participant\ProfileController;
@@ -24,10 +28,19 @@ use App\Http\Controllers\Participant\TeamMemberController;
 use App\Http\Controllers\PosterController;
 use App\Http\Controllers\RazorpayWebhookController;
 use App\Http\Controllers\SeoController;
+use App\Http\Controllers\ServiceWorkerController;
 use App\Http\Controllers\SignatureImageController;
 use App\Http\Controllers\TeamController;
 use App\Http\Controllers\VerifyEmailController;
 use Illuminate\Support\Facades\Route;
+
+// Installable participant app (manifest, service worker covering the app's base path, offline page).
+Route::get('/manifest.webmanifest', ManifestController::class)->name('pwa.manifest');
+Route::get('/sw.js', ServiceWorkerController::class)->name('pwa.sw');
+Route::get('/offline', OfflineController::class)->name('offline');
+
+// Uptime monitoring (works before setup; details only with the token or the 'system.health' permission).
+Route::get('/health', HealthController::class)->middleware('throttle:health')->name('health');
 
 // Public site (shows a coming-soon page until the setup wizard is completed)
 Route::middleware('site.ready')->group(function (): void {
@@ -85,6 +98,7 @@ Route::get('/profile', [ProfileController::class, 'edit'])->middleware(['auth', 
 Route::middleware(['auth', 'participant', 'verified.otp'])->group(function (): void {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::get('/pass', PassController::class)->middleware('throttle:pass')->name('pass.download');
+    Route::get('/pass/card', PassCardController::class)->name('pass.card');
     Route::get('/certificates', [CertificateController::class, 'index'])->name('participant.certificates');
 
     Route::middleware('throttle:participant-actions')->group(function (): void {

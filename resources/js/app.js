@@ -246,7 +246,45 @@ function bindLightboxes() {
     });
 }
 
+// Installable participant app: register the service worker (URL and scope come from the page, so
+// it also works when the site lives in a sub-folder) and offer an "Install the app" button.
+function registerServiceWorker() {
+    const meta = document.querySelector('meta[name="sw-url"]');
+
+    if (!meta || !('serviceWorker' in navigator) || !window.isSecureContext) {
+        return;
+    }
+
+    const url = new URL(meta.content, window.location.href);
+    const scope = url.pathname.replace(/sw\.js$/, '');
+
+    navigator.serviceWorker.register(url.pathname, { scope }).catch(() => {});
+
+    let deferredPrompt = null;
+    const buttons = document.querySelectorAll('[data-install-app]');
+
+    window.addEventListener('beforeinstallprompt', (event) => {
+        event.preventDefault();
+        deferredPrompt = event;
+        buttons.forEach((button) => button.classList.remove('hidden'));
+    });
+
+    buttons.forEach((button) => button.addEventListener('click', async () => {
+        if (!deferredPrompt) {
+            return;
+        }
+
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+        deferredPrompt = null;
+        buttons.forEach((b) => b.classList.add('hidden'));
+    }));
+
+    window.addEventListener('appinstalled', () => buttons.forEach((b) => b.classList.add('hidden')));
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+    registerServiceWorker();
     bindLightboxes();
     bindReveals();
     bindCounters();

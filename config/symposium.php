@@ -32,6 +32,12 @@ return [
         : array_values(array_filter(array_map('trim', explode(',', (string) env('REQUIRE_TWO_FACTOR_ROLES'))))),
 
     /*
+     * Secret for the detailed /health output (uptime monitors). Without it /health only reports
+     * ok / degraded / down.
+     */
+    'health_token' => env('HEALTH_CHECK_TOKEN'),
+
+    /*
      * Chromium / Chrome binary used to render the generated poster (php artisan poster:generate).
      * Leave empty to auto-detect chromium, google-chrome or chrome-headless-shell on the PATH.
      */

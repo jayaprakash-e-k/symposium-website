@@ -1,5 +1,19 @@
 @php $update = $this->update; @endphp
 <x-filament-panels::page>
+    @if ($this->canSeeHealth())
+        @php $health = $this->health; @endphp
+        <x-filament::section icon="heroicon-o-heart" id="health">
+            <x-slot name="heading">{{ __('Health') }}</x-slot>
+            <x-slot name="description">{{ __('The same checks uptime monitors see at /health.') }}</x-slot>
+            <x-slot name="afterHeader">
+                <x-filament::badge :color="match ($health['status']) { 'ok' => 'success', 'degraded' => 'warning', default => 'danger' }" size="lg">
+                    {{ match ($health['status']) { 'ok' => __('Healthy'), 'degraded' => __('Needs attention'), default => __('Down') } }}
+                </x-filament::badge>
+            </x-slot>
+            <x-health-checks :checks="$health['checks']" />
+        </x-filament::section>
+    @endif
+
     <div class="grid gap-6 lg:grid-cols-5">
         {{-- Updates --}}
         <x-filament::section class="lg:col-span-3" icon="heroicon-o-arrow-up-circle">

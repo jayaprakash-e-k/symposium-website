@@ -9,10 +9,12 @@ use App\Policies\RolePolicy;
 use App\Services\Payments\PaymentGateway;
 use App\Services\Payments\RazorpayGateway;
 use App\Services\Poster\PosterGenerator;
+use App\Support\SubpathAwareVite;
 use App\View\Composers\AuthLayoutComposer;
 use App\View\Composers\SiteComposer;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Foundation\Vite;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
@@ -33,6 +35,9 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(PaymentGateway::class, RazorpayGateway::class);
+
+        // Font CSS works when the site is served from a sub-folder.
+        $this->app->singleton(Vite::class, SubpathAwareVite::class);
     }
 
     /**
@@ -103,6 +108,7 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('register', fn (Request $request): Limit => Limit::perHour(10)->by('register|'.$request->ip()));
 
         // Heavy renders (poster HTML with inlined fonts, pass PDF, certificate ZIPs) get their own counters.
+        RateLimiter::for('health', fn (Request $request): Limit => Limit::perMinute(30)->by('health|'.$request->ip()));
         RateLimiter::for('poster', fn (Request $request): Limit => Limit::perMinute(20)->by('poster|'.$request->ip()));
         RateLimiter::for('pass', fn (Request $request): Limit => Limit::perMinute(10)->by('pass|'.self::requester($request)));
         RateLimiter::for('certificate-archive', fn (Request $request): Limit => Limit::perMinute(3)->by('certificate-archive|'.self::requester($request)));

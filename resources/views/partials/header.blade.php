@@ -63,11 +63,12 @@
     </div>
 
     @auth
-        @if (auth()->user()->participant && request()->routeIs('dashboard', 'registrations.*', 'papers.*', 'feedback.*', 'payments.*', 'profile.*', 'participant.certificates', 'events.register'))
+        @if (auth()->user()->participant && request()->routeIs('dashboard', 'registrations.*', 'papers.*', 'feedback.*', 'payments.*', 'profile.*', 'participant.certificates', 'pass.card', 'events.register'))
             <div class="border-t border-rule bg-paper-2/60">
                 <ul class="mx-auto flex max-w-7xl gap-6 overflow-x-auto px-4 py-2.5 whitespace-nowrap sm:px-8">
                     @foreach ([
                         'dashboard' => __('Overview'),
+                        'pass.card' => __('My pass'),
                         'registrations.index' => __('My events'),
                         'payments.index' => __('Payments'),
                         'feedback.index' => __('Feedback'),

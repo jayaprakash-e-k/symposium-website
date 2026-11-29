@@ -50,6 +50,7 @@ class SecurityHeaders
             "img-src 'self' data: blob: https:".$appOrigin.$dev,
             "media-src 'self' blob:".$appOrigin,
             "worker-src 'self' blob:",
+            "manifest-src 'self'",
             "connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com".$dev,
             'frame-src https://api.razorpay.com https://checkout.razorpay.com https://www.google.com https://maps.google.com',
             "frame-ancestors 'self'",
