@@ -162,6 +162,9 @@ return [
         'settings.mail' => ['group' => 'settings', 'label' => 'Mail', 'description' => 'Sender name, address and signature.'],
         'settings.content' => ['group' => 'settings', 'label' => 'Website content', 'description' => 'Homepage text and section visibility.'],
         'system.maintenance' => ['group' => 'settings', 'label' => 'System & updates', 'description' => 'Check for new releases and run maintenance commands (cache, migrations, storage link).'],
+        'backups.view' => ['group' => 'settings', 'label' => 'View backups', 'description' => 'See the backup list and status, and download backups.'],
+        'backups.manage' => ['group' => 'settings', 'label' => 'Manage backups', 'description' => 'Run, delete and configure backups (destinations, schedule, retention).'],
+        'system.health' => ['group' => 'settings', 'label' => 'View system health', 'description' => 'See the health checks (database, storage, queue, scheduler, disk space).'],
         'settings.setup' => ['group' => 'settings', 'label' => 'Run setup wizard', 'description' => 'Complete (or re-run) the first-time setup wizard.'],
     ],
 
@@ -191,6 +194,7 @@ return [
                 'coordinators.*',
                 'users.view', 'roles.view', 'audit.view',
                 'certificates.*',
+                'backups.*', 'system.health',
                 'settings.*',
             ],
         ],
